@@ -13,6 +13,7 @@
 /evidence-graph/evaluation/governance_validation_tasks.json text eol=lf
 /evidence-graph/evaluation/governance_change_tasks.json text eol=lf
 /evidence-graph/evaluation/fixtures/governance-scenarios-v2.json text eol=lf
+/evidence-graph/evaluation/reports/*.json text eol=lf
 
 # Preserve upstream contract and license bytes and binary fonts as supplied.
 /evidence-graph/caso-stripe/sources/** -text !eol

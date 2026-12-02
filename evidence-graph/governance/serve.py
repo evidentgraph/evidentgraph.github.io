@@ -26,6 +26,7 @@ SCENARIOS_PATH = "/evidence-graph/governance/scenarios.json"
 MAX_REQUEST_BYTES = 4096
 MAX_QUESTION_CHARS = 500
 MAX_PROVIDER_BYTES = 64 * 1024
+GEMINI_REASONING_EFFORT_ENV = "EG_GEMINI_REASONING_EFFORT"
 SELECTION_VERSION = "eg-evidence-selection-v2"
 FACT_CONTEXT_FIELDS = ("attribute", "subjects", "source", "coverage")
 ABSTENTION = "Os fatos deste cenário são insuficientes para responder à pergunta."
@@ -129,9 +130,10 @@ class AISettings:
     endpoint: str
     model: str
     api_key: str = field(repr=False)
+    reasoning_effort: str | None = None
 
     @classmethod
-    def from_environment(cls, environment):
+    def from_environment(cls, environment, *, reasoning_effort=None):
         base_url = environment.get("EG_AI_BASE_URL", "").strip()
         model = environment.get("EG_AI_MODEL", "").strip()
         key = environment.get("EG_AI_API_KEY", "").strip()
@@ -154,7 +156,7 @@ class AISettings:
             raise ValueError("Defina a chave para o provedor remoto.")
         if key and re.fullmatch(r"[!-~]+", key) is None:
             raise ValueError("A chave contém caracteres inválidos.")
-        return cls(f"{base_url.rstrip('/')}/chat/completions", model, key)
+        return cls(f"{base_url.rstrip('/')}/chat/completions", model, key, reasoning_effort)
 
 
 def configured_providers(environment):
@@ -165,11 +167,14 @@ def configured_providers(environment):
         if not key:
             continue
         try:
+            effort = environment.get(GEMINI_REASONING_EFFORT_ENV, "").strip() if provider == "gemini" else ""
+            if effort not in ("", "medium"):
+                raise ValueError("Use medium para o nível de raciocínio do Gemini.")
             providers[provider] = AISettings.from_environment({
                 "EG_AI_BASE_URL": base_url,
                 "EG_AI_MODEL": environment.get(model_env, "").strip() or default_model,
                 "EG_AI_API_KEY": key,
-            })
+            }, reasoning_effort=effort or None)
         except ValueError:
             invalid.append(provider)
     try:
@@ -192,7 +197,10 @@ def assistant_status(providers, default_provider, scenarios_sha256):
         "selection_version": SELECTION_VERSION,
         "scenarios_sha256": scenarios_sha256,
         "providers": [
-            {"id": name, "label": label, "model": providers[name].model}
+            {
+                "id": name, "label": label, "model": providers[name].model,
+                **({"reasoning_effort": providers[name].reasoning_effort} if providers[name].reasoning_effort else {}),
+            }
             for name, label in PROVIDER_LABELS.items()
             if name in providers
         ],
@@ -252,12 +260,15 @@ def ask_provider(settings, case, question, *, provider="custom"):
             {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
         ],
     }
+    effort = settings.reasoning_effort if provider == "gemini" else None
     if provider in PROVIDER_PRESETS:
         body["response_format"] = EVIDENCE_RESPONSE_FORMAT
     if provider == "openai":
         body["max_completion_tokens"] = 768
     elif provider == "gemini":
-        body["max_tokens"] = 1024
+        body["max_tokens"] = 4096 if effort else 1024
+        if effort:
+            body["reasoning_effort"] = effort
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     if settings.api_key:
         headers["Authorization"] = f"Bearer {settings.api_key}"
@@ -302,6 +313,7 @@ def ask_provider(settings, case, question, *, provider="custom"):
     return {
         "model": settings.model, "evidence_ids": [fact["id"] for fact in cited], "message": message,
         "selection_version": SELECTION_VERSION,
+        **({"reasoning_effort": effort} if effort else {}),
     }
 
 

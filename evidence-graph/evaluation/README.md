@@ -179,20 +179,58 @@ Na pergunta sobre a falha no modelo primário e a alternativa configurada para R
 | Busca por palavras, validação | `faed923ed4cfe5b76243781b91eb0d49418110743490829df3fb42ed4b3448c2` |
 | Terra, validação | `0afddc58f5d87af8d874106ee28f223f9f0d28af6790fafe257a5be2af385877` |
 
+### Comparação com Gemini 3.5 Flash-Lite
+
+Em 02/12/2026, o Gemini 3.5 Flash-Lite recebeu as mesmas 12 perguntas de validação, na mesma ordem e com a revisão `eg-evidence-selection-v2` usada pelo Terra. O servidor do Gemini carregou o catálogo mais recente. A comparação dos objetos do catálogo confirmou que os dois cenários apresentados ao modelo, `cpf` e `modelo`, permaneceram idênticos aos da rodada do Terra.
+
+| Modelo e revisão | Seleções corretas com evidência | Abstenções corretas sem evidência | Erros de API |
+| --- | ---: | ---: | ---: |
+| GPT-6.1 Terra, v2 | 6/6 | 6/6 | 0 |
+| Gemini 3.5 Flash-Lite, v2 | 6/6 | 4/6 | 0 |
+| Gemini 3.5 Flash-Lite, prompt experimental v3 | 5/6 | 4/6 | 0 |
+| Gemini 3.5 Flash-Lite, v2 com raciocínio médio | 6/6 | 5/6 | 0 |
+| Gemini 3.8 Flash, v2 com raciocínio médio | 4/6 | 2/6 | 6 |
+| Gemini 4 Hydrogen, v2 com raciocínio médio | 6/6 | 6/6 | 0 |
+
+O Gemini citou uma leitura feita pelo agente em uma pergunta sobre entrega direta à pessoa operadora. Também citou o impacto da indisponibilidade em uma pergunta sobre a quantidade de novas tentativas. O prompt experimental v3 reforçou a correspondência entre o valor solicitado, os papéis dos participantes e o escopo da fonte. As duas abstenções continuaram incorretas e uma resposta que estava correta passou a citar uma fonte extra. A v2 foi mantida.
+
+O ensaio de raciocínio reutilizou a v2 e enviou `reasoning_effort=medium` com `max_tokens=4096`. O Flash-Lite passou a se abster sobre a quantidade de novas tentativas. Continuou a citar uma leitura feita pelo agente quando a pergunta era sobre a entrega direta à pessoa operadora. [Configuração documentada pelo Google](https://aistudio.google.com/docs/openai#thinking)
+
+O Gemini 3.8 Flash acertou as seis perguntas que completou. As outras seis retornaram HTTP 502 após cerca de 20 s, o limite da chamada ao provedor.
+
+Em uma rodada posterior com o mesmo gabarito, o Gemini 4 Hydrogen igualou o Terra nas 12 perguntas e se absteve no caso de entrega direta de CPF à pessoa operadora. A latência mediana do endpoint local foi de 4,52 s e a maior, de 10,61 s. O relatório confirmou `medium` antes da primeira pergunta e em todas as respostas. O ensaio do Hydrogen cobriu os cenários de CPF e indisponibilidade do modelo.
+
+O ensaio usa cenários sintéticos e mede a seleção de fontes e a abstenção. Os relatórios preservam os resultados por pergunta.
+
+Para reproduzir o perfil do Flash-Lite, inicie o servidor local com `EG_GEMINI_MODEL=gemini-3.5-flash-lite`, `EG_GEMINI_REASONING_EFFORT=medium` e uma chave Gemini. O avaliador verifica o modelo, o nível de raciocínio, a versão da seleção e o catálogo antes de consultar o provedor.
+
+~~~powershell
+python -B evidence-graph/evaluation/evaluate_governance.py --provider gemini --require-model gemini-3.5-flash-lite --require-reasoning-effort medium --require-selection-version eg-evidence-selection-v2 --tasks evidence-graph/evaluation/governance_validation_tasks.json --out evidence-graph/evaluation/runs/gemini-flash-lite-medium-validacao.json
+~~~
+
+| Relatório | SHA-256 |
+| --- | --- |
+| `gemini-20261202070231-terra-validacao.json` | `96a83b2be16d68f2e0aba77cedc804e2c6e7f3f22a02ee65baa3c8e2cb970acd` |
+| `gemini-20261202070603-validacao-v3.json` | `accd9ff9eca58ecbe87a5c61c6a1ccc8921bc9ca29d54ac5c4df3353a95398fb` |
+| `gemini-20261202100840-gemini-3.5-flash-lite-medium-validation.json` | `c54b199adfb795989e3530346c6973fee75f46b07a852774ffd4598c0a992140` |
+| `gemini-20261202100840-gemini-3.8-flash-medium-validation.json` | `d3b333a5820a672ed1df4063f8db06b0f7620e58fad54187392c8babb4ef0f3c` |
+| [Hydrogen, validação](reports/hydrogen-medium-validacao.json) | `e207dcb3958e921a4fe4df7ed8d2459c4cced3b81c3820b4a7c004864cc6daff` |
+| [Hydrogen, troca e revogação](reports/hydrogen-medium-mudancas.json) | `efc9150f4c3b7ef84517c69c189a27a49108a391148e8d00380a2aa2e7e78bc2` |
+
 ### Troca de modelo e revogação de leitura
 
 O catálogo padrão também oferece dois cenários novos. Na troca de modelo, a configuração declara a versão nova, uma execução registrada em produção usa a anterior e o teste com a nova termina em homologação. Falta teste do novo modelo em produção. Na revogação, a política passa a negar a leitura, o teste posterior registra uma recusa e o envio ao modelo continua indeterminado.
 
-O [gabarito de mudanças](governance_change_tasks.json) tem 12 perguntas, seis com fonte pertinente e seis com abstenção esperada. Quatro exigem duas fontes e duas têm como resposta uma lacuna explícita `UNKNOWN`. A busca por palavras obteve **2/6** seleções corretas e **5/6** abstenções corretas. O resultado com o Terra para este conjunto continua pendente.
+O [gabarito de mudanças](governance_change_tasks.json) tem 12 perguntas, seis com fonte pertinente e seis com abstenção esperada. Quatro exigem duas fontes e duas têm como resposta uma lacuna explícita `UNKNOWN`. A busca por palavras obteve **2/6** seleções corretas e **5/6** abstenções corretas. Em 02/12/2026, o Gemini 4 Hydrogen com raciocínio médio obteve **6/6** seleções corretas e **6/6** abstenções corretas, com mediana de 3,94 s e máxima de 7,53 s no endpoint local. Três dessas perguntas já tinham sido consultadas no smoke do Gemini 3.5 Flash-Lite. A comparação com o Terra cobre somente o conjunto anterior.
 
 ~~~powershell
 python -B evidence-graph/evaluation/governance_lexical.py --tasks evidence-graph/evaluation/governance_change_tasks.json --out evidence-graph/evaluation/runs/lexical-mudancas-01.json
 ~~~
 
-Com um servidor recém-iniciado usando o catálogo padrão de quatro cenários e o GPT-6.1 Terra, a mesma rodada usa o comando abaixo. Confira a porta do servidor configurado. A versão do prompt e o hash do catálogo são verificados antes das consultas. Um servidor iniciado com os cenários históricos é recusado.
+Inicie o servidor com o catálogo padrão de quatro cenários, `EG_GEMINI_MODEL=gemini-4-hydrogen` e `EG_GEMINI_REASONING_EFFORT=medium`. A versão do prompt, o identificador do modelo, o nível de raciocínio e o hash do catálogo são verificados antes das consultas.
 
 ~~~powershell
-python -B evidence-graph/evaluation/evaluate_governance.py --base-url http://127.0.0.1:8770 --provider openai --require-model gpt-6.1-terra --require-selection-version eg-evidence-selection-v2 --tasks evidence-graph/evaluation/governance_change_tasks.json --out evidence-graph/evaluation/runs/terra-mudancas-01.json
+python -B evidence-graph/evaluation/evaluate_governance.py --provider gemini --require-model gemini-4-hydrogen --require-reasoning-effort medium --require-selection-version eg-evidence-selection-v2 --tasks evidence-graph/evaluation/governance_change_tasks.json --out evidence-graph/evaluation/runs/hydrogen-mudancas-01.json
 ~~~
 
 | Entrada ou relatório local | SHA-256 |

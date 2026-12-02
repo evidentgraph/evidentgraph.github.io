@@ -1,0 +1,266 @@
+{
+  "schema_version": "evidentgraph-governance-evaluation-1",
+  "tasks_sha256": "1e7de84cda2ad3baf41e06f7dc3c2430adde63e7541bea965fe8730404d0ae7d",
+  "scenarios_sha256": "615379e43213a656ae389aad637df99968c8774481fb6788a2886ef1db6c447e",
+  "task_scope": "Validação técnica de autoria automatizada, preparada com dois cenários sintéticos de mudança do Aurora antes da execução dos métodos. Avalia a seleção por ambiente, momento e tipo de evidência, incluindo lacunas explícitas e pedidos fora da cobertura.",
+  "selected_task_ids": [
+    "mudanca-modelo-01",
+    "mudanca-modelo-02",
+    "mudanca-modelo-03",
+    "mudanca-modelo-04",
+    "mudanca-modelo-05",
+    "mudanca-modelo-06",
+    "mudanca-revogacao-01",
+    "mudanca-revogacao-02",
+    "mudanca-revogacao-03",
+    "mudanca-revogacao-04",
+    "mudanca-revogacao-05",
+    "mudanca-revogacao-06"
+  ],
+  "preflight": {
+    "scenarios_sha256": "615379e43213a656ae389aad637df99968c8774481fb6788a2886ef1db6c447e",
+    "selection_version": "eg-evidence-selection-v2",
+    "provider": "gemini",
+    "configured_model": "gemini-4-hydrogen",
+    "configured_reasoning_effort": "medium"
+  },
+  "api": {
+    "summary": {
+      "tasks": 12,
+      "valid_responses": 12,
+      "errors": 0,
+      "answerable_tasks": 6,
+      "answered_answerable": 6,
+      "coverage_answerable": 1.0,
+      "selection_correct": 6,
+      "selection_accuracy_answered": 1.0,
+      "selection_success_over_answerable": 1.0,
+      "abstention_tasks": 6,
+      "abstentions": 6,
+      "correct_abstentions": 6,
+      "abstention_success_rate": 1.0,
+      "answers_on_abstention_tasks": 0,
+      "responses_with_unexpected_evidence": 0,
+      "api_latency_ms": {
+        "median": 3936.748,
+        "max": 7528.023
+      },
+      "models": [
+        "gemini-4-hydrogen"
+      ],
+      "selection_versions": [
+        "eg-evidence-selection-v2"
+      ]
+    },
+    "results": [
+      {
+        "task_id": "mudanca-modelo-01",
+        "case_id": "troca-modelo",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3629.202,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "planned-model",
+          "runtime-production"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-modelo-02",
+        "case_id": "troca-modelo",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3284.044,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "runtime-staging",
+          "acceptance-staging"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-modelo-03",
+        "case_id": "troca-modelo",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3931.71,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "acceptance-production"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-modelo-04",
+        "case_id": "troca-modelo",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 6678.894,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-modelo-05",
+        "case_id": "troca-modelo",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 4061.663,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-modelo-06",
+        "case_id": "troca-modelo",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 7528.023,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-revogacao-01",
+        "case_id": "revogacao",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 5277.565,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "read-policy-before",
+          "read-policy-after"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-revogacao-02",
+        "case_id": "revogacao",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3415.634,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "read-before",
+          "read-after"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-revogacao-03",
+        "case_id": "revogacao",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3941.786,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "send-after"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-revogacao-04",
+        "case_id": "revogacao",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3884.852,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-revogacao-05",
+        "case_id": "revogacao",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3534.527,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "mudanca-revogacao-06",
+        "case_id": "revogacao",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3998.599,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      }
+    ]
+  }
+}

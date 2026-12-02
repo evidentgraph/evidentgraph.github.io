@@ -153,6 +153,32 @@ class GovernanceEvaluationTests(unittest.TestCase):
         self.assertEqual(report["summary"]["errors"], 1)
         self.assertEqual(report["summary"]["abstentions"], 0)
 
+    def test_reasoning_effort_mismatch_fails_preflight_and_cannot_count_as_abstention(self):
+        provider = {"id": "gemini", "model": "double-de-teste"}
+        status = {
+            "scenarios_sha256": self.scenarios_hash,
+            "default_provider": "gemini",
+            "providers": [provider],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "report.json"
+            with patch("evaluate_governance.request_json", return_value=status) as request:
+                with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                    main(["--require-reasoning-effort", "medium", "--out", str(out)])
+                self.assertEqual(failure.exception.code, 2)
+                request.assert_called_once_with(local_url("http://127.0.0.1:8765"), "GET", STATUS_ENDPOINT, 60)
+            self.assertFalse(out.exists())
+        with patch("evaluate_governance.call_api", return_value={
+            "model": "double-de-teste", "evidence_ids": [], "reasoning_effort": "low",
+        }):
+            report = run_api(
+                self.tasks[3:4], local_url("http://127.0.0.1:8765"), timeout=1,
+                required_reasoning_effort="medium",
+            )
+        self.assertEqual(report["results"][0]["reasoning_effort"], "low")
+        self.assertEqual(report["summary"]["errors"], 1)
+        self.assertEqual(report["summary"]["abstentions"], 0)
+
     def test_cli_uses_local_origin_and_separates_human_measurement(self):
         expected = {(task["case_id"], task["question"]): task["required_ids"] for task in self.tasks}
         requests = []
@@ -165,7 +191,7 @@ class GovernanceEvaluationTests(unittest.TestCase):
                 status_requests.append((self.path, self.headers["Origin"], len(requests)))
                 self.send_json({
                     "selection_version": version, "scenarios_sha256": scenarios_hash,
-                    "providers": [{"id": "gemini", "model": "double-de-teste"}],
+                    "providers": [{"id": "gemini", "model": "double-de-teste", "reasoning_effort": "medium"}],
                 })
 
             def do_POST(self):
@@ -179,6 +205,7 @@ class GovernanceEvaluationTests(unittest.TestCase):
                 if "provider" in body:
                     reply["provider"] = body["provider"]
                     reply["selection_version"] = version
+                    reply["reasoning_effort"] = "medium"
                 self.send_json(reply)
 
             def send_json(self, reply):
@@ -210,6 +237,7 @@ class GovernanceEvaluationTests(unittest.TestCase):
                     self.assertEqual(main([
                         "--base-url", base_url, "--provider", "gemini", "--task", "cpf-01",
                         "--require-selection-version", version, "--require-model", "double-de-teste",
+                        "--require-reasoning-effort", "medium",
                         "--human", str(human_path), "--out", str(smoke_out),
                     ]), 0)
                 report, _ = read_json(out)
@@ -234,6 +262,7 @@ class GovernanceEvaluationTests(unittest.TestCase):
         self.assertIsNone(report["api"]["results"][0]["requested_provider"])
         self.assertIsNone(report["api"]["results"][0]["responded_provider"])
         self.assertNotIn("selection_version", report["api"]["results"][0])
+        self.assertNotIn("reasoning_effort", report["api"]["results"][0])
         self.assertNotIn("selection_versions", report["api"]["summary"])
         self.assertEqual(report["api"]["summary"]["coverage_answerable"], 1)
         self.assertEqual(report["api"]["summary"]["correct_abstentions"], 2)
@@ -247,9 +276,10 @@ class GovernanceEvaluationTests(unittest.TestCase):
         self.assertEqual(smoke["api"]["results"][0]["responded_provider"], "gemini")
         self.assertEqual(smoke["preflight"], {
             "selection_version": version, "scenarios_sha256": scenarios_hash,
-            "provider": "gemini", "configured_model": "double-de-teste",
+            "provider": "gemini", "configured_model": "double-de-teste", "configured_reasoning_effort": "medium",
         })
         self.assertEqual(smoke["api"]["results"][0]["selection_version"], version)
+        self.assertEqual(smoke["api"]["results"][0]["reasoning_effort"], "medium")
         self.assertEqual(smoke["api"]["summary"]["selection_versions"], [version])
         self.assertEqual(smoke["human"]["summary"]["manual"]["trials"], 1)
         self.assertEqual(smoke["human"]["summary"]["assistida"]["trials"], 0)

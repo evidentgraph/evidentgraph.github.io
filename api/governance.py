@@ -12,7 +12,7 @@ GOVERNANCE_ROOT = Path(__file__).resolve().parents[1] / "evidence-graph" / "gove
 sys.path.insert(0, str(GOVERNANCE_ROOT))
 
 from serve import (  # noqa: E402
-    ASK_PATH, STATUS_PATH, GovernanceAPIHandler, PROVIDER_PRESETS,
+    ASK_PATH, STATUS_PATH, GEMINI_REASONING_EFFORT_ENV, GovernanceAPIHandler, PROVIDER_PRESETS,
     active_provider, assistant_status, configured_providers, is_loopback, load_scenarios,
 )
 from web_budget import BudgetUnavailable, configuration_from_env, reserve_request  # noqa: E402
@@ -21,7 +21,7 @@ from web_budget import BudgetUnavailable, configuration_from_env, reserve_reques
 SCENARIO_BYTES, CASES = load_scenarios(GOVERNANCE_ROOT / "scenarios.json")
 SCENARIOS_SHA256 = sha256(SCENARIO_BYTES).hexdigest()
 AUTHORITY_PATTERN = re.compile(r"(?P<host>[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[::1\])(?::(?P<port>[0-9]{1,5}))?")
-PRESET_KEYS = {name for _, key, model, _ in PROVIDER_PRESETS.values() for name in (key, model)}
+PRESET_KEYS = {name for _, key, model, _ in PROVIDER_PRESETS.values() for name in (key, model)} | {GEMINI_REASONING_EFFORT_ENV}
 ROUTES = {STATUS_PATH: "status", ASK_PATH: "ask"}
 
 

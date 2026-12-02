@@ -317,6 +317,14 @@ class GovernanceServerTests(unittest.TestCase):
             "https://api.openai.com/v1/chat/completions", "override-model", "openai-mock",
         ))
 
+    def test_unsupported_gemini_reasoning_keeps_openai_available(self):
+        providers, invalid = configured_providers({
+            "GEMINI_API_KEY": "gemini-mock", "OPENAI_API_KEY": "openai-mock",
+            "EG_GEMINI_REASONING_EFFORT": "invalid",
+        })
+        self.assertEqual(invalid, ["gemini"])
+        self.assertEqual(set(providers), {"openai"})
+
     def test_provider_selection_isolates_requests_and_credentials_without_fallback(self):
         with ThreadingHTTPServer(("127.0.0.1", 0), ProviderStub) as provider:
             provider.calls = []
