@@ -162,9 +162,9 @@
       impactFilter=s.impact;ascending=s.ascending;renderConsumers();
       if(s.change!==s.open){$('changeSelect').value=s.change;meta();$('analysisResult').hidden=true;$('notAnalyzed').hidden=false;analysisStatus(true);}
       $('inventorySearch').value=s.inventory;$('kindFilter').value=s.kind;$('domainFilter').value=s.inventoryArea;inventoryPage=s.page;
+      window.EGGovernance?.restore(s.governanceCase);
       $('investigationDepth').value=String(s.depth);setView('lineage');EGGraph.restore(s);showRepresentation(s.list);setView(s.view);
       window.EGConsumerDemo?.restore(s.example);
-      window.EGGovernance?.restore(s.governanceCase);
       if(s.detail){
         if(s.detail.kind==='relation')EGGraph.openEdge(s.detail.id);else openDetails(s.detail.id,s.detail.kind==='asset');
         const ev=Array.from($('detailBody').querySelectorAll('[data-evidence-id]')).find(el=>el.dataset.evidenceId===s.detail.evidence);
@@ -174,6 +174,9 @@
   }
   function updateCaseNavigation(){
     const current=view==='governance'?'governance':'aurora';
+    const showWorkspace=current==='aurora';
+    $('workspaceLabel').hidden=!showWorkspace;
+    document.querySelector('.sidebar nav[aria-label="Navegação principal"]').hidden=!showWorkspace;
     const scenario=window.EGGovernance?.selection();
     for(const link of document.querySelectorAll('.sidebar-cases [data-case-link]')){
       if(link.dataset.caseLink===current)link.setAttribute('aria-current','page');

@@ -27,15 +27,11 @@
     return node;
   }
 
-  function workspaceHref(relative) {
-    return shortEntry ? new URL(relative, location.href).href : relative;
-  }
-
   function assetLink(id) {
     const link = element('a', assets[id]?.name || id);
     const route = new URLSearchParams({eg_view: 'lineage', eg_focus: id, eg_technical: '1'});
     if (requestedCase) route.set('eg_governance_case', requestedCase);
-    link.href = workspaceHref('?' + route);
+    link.href = (shortEntry ? '/aurora/' : '') + '?' + route;
     const item = element('li', '');
     item.append(link);
     return item;
