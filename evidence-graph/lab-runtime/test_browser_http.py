@@ -112,9 +112,16 @@ class BrowserHTTPTests(unittest.TestCase):
         statuses = []
         self.page.on('response', lambda r: statuses.append((r.url, r.status)))
         self.open()
+        self.assertEqual('impact', self.page.locator('#graphScope').input_value())
+        expect(self.page.locator('[data-node]')).to_have_count(4)
+        expect(self.page.locator('[data-edge]')).to_have_count(3)
+        expect(self.page.locator('[data-node="l1-tbl-customers"]')).to_have_count(0)
+
+        self.page.select_option('#graphScope', 'all')
+        expect(self.page.locator('[data-node]')).to_have_count(5)
+        expect(self.page.locator('[data-edge]')).to_have_count(4)
+        expect(self.page.locator('[data-node="l1-tbl-customers"]')).to_have_count(1)
         ids = self.page.locator('[data-node]').evaluate_all('(xs)=>xs.map(x=>x.dataset.node).sort()')
-        self.assertEqual(5, len(ids))
-        self.assertEqual(4, self.page.locator('[data-edge]').count())
         self.page.click('#graphToList')
         self.assertEqual(ids, self.page.locator('[data-explore-row]').evaluate_all('(xs)=>xs.map(x=>x.dataset.exploreRow).sort()'))
         assets = [(u, s) for u, s in statuses if urlsplit(u).path.endswith(('.js', '.css', '.html'))]
