@@ -82,7 +82,7 @@ PUBLISHED_ASSETS = {
         "sources/after.json", "sources/CONTRACTS_LICENSE.txt",
     )),
     *(f"/evidence-graph/brand/{name}" for name in (
-        "brand.css", "home.css", "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
+        "brand.css", "home.css", "home.js", "navigation.css", "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
         "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2",
         "fonts/roboto-mono-latin.woff2", "fonts/roboto-mono-latin-ext.woff2",
         "fonts/Inter-OFL.txt", "fonts/RobotoMono-OFL.txt",
@@ -99,9 +99,12 @@ DIRECTORIES = {
 
 
 def demo_entry_html(body, directory, view):
-    """Keep a workspace's relative assets available at its short address."""
-    base = f'<head>\n<base href="{directory}" data-entry-view="{view}">'.encode("ascii")
-    return body.replace(b"<head>", base, 1)
+    """Keep workspace assets and navigation styles available at its short address."""
+    entry_head = (
+        f'<head>\n<base href="{directory}" data-entry-view="{view}">\n'
+        '<link rel="stylesheet" href="/evidence-graph/brand/navigation.css">'
+    ).encode("ascii")
+    return body.replace(b"<head>", entry_head, 1)
 
 
 CONTENT_TYPES = {

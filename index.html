@@ -8,6 +8,8 @@
   <title>EvidentGraph · Impacto de mudanças</title>
   <link rel="icon" href="/evidence-graph/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/evidence-graph/brand/home.css">
+  <link rel="stylesheet" href="/evidence-graph/brand/navigation.css">
+  <script src="/evidence-graph/brand/home.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -22,11 +24,11 @@
       <div class="intro-copy">
         <h1 id="intro-title">Entenda o impacto antes de mudar.</h1>
         <p>Investigue com evidências as dependências entre sistemas, o acesso a dados e o impacto de falhas.</p>
-        <a class="enter" href="#casos">Entrar</a>
+        <a class="enter" href="/aurora/">Entrar</a>
       </div>
 
       <div class="graph-preview">
-        <svg class="intro-graph" viewBox="0 0 720 390" role="img" aria-labelledby="graph-title graph-description">
+        <svg class="intro-graph" viewBox="0 0 720 350" role="img" aria-labelledby="graph-title graph-description">
           <title id="graph-title">Exemplo de dependências no EvidentGraph</title>
           <desc id="graph-description">O caminho em destaque conecta uma API a um modelo, aos dados e ao relatório afetado.</desc>
 
@@ -65,11 +67,15 @@
             <text x="46" y="19">Dados</text>
           </g>
           <g class="graph-node graph-impact" transform="translate(581 288)">
+            <circle class="graph-impact-halo" cx="-12" cy="19" r="12"/>
             <circle cx="-12" cy="19" r="7"/>
             <rect width="108" height="38" rx="9"/>
             <text x="54" y="19">Relatório</text>
           </g>
         </svg>
+        <div class="graph-controls">
+          <button class="graph-motion" type="button" hidden>Pausar animação</button>
+        </div>
       </div>
     </section>
 
