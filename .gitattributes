@@ -1,0 +1,20 @@
+# Keep versioned assets and inputs stable when their bytes are hashed.
+/evidence-graph/brand/** text=auto eol=lf
+/evidence-graph/caso-stripe/** text=auto eol=lf
+/evidence-graph/preview-m2/** text=auto eol=lf
+/evidence-graph/demo-data/model.py text eol=lf
+/evidence-graph/contract-case/consumer_demo.py text eol=lf
+/evidence-graph/contract-case/consumer_demo_cases.json text eol=lf
+
+/evidence-graph/governance/scenario_inputs.json text eol=lf
+/evidence-graph/governance/scenarios.json text eol=lf
+/evidence-graph/evaluation/governance_tasks.json text eol=lf
+/evidence-graph/evaluation/governance_relevance_tasks.json text eol=lf
+/evidence-graph/evaluation/governance_validation_tasks.json text eol=lf
+/evidence-graph/evaluation/governance_change_tasks.json text eol=lf
+/evidence-graph/evaluation/fixtures/governance-scenarios-v2.json text eol=lf
+
+# Preserve upstream contract and license bytes and binary fonts as supplied.
+/evidence-graph/caso-stripe/sources/** -text !eol
+/evidence-graph/brand/fonts/*.txt -text !eol
+/evidence-graph/brand/fonts/*.woff2 -text !eol

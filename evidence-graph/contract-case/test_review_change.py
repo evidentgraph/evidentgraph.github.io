@@ -93,6 +93,29 @@ class ReviewChangeTests(unittest.TestCase):
         self.assertIn('eg-consumer-test/v1', run.stderr)
         self.assertEqual(run.stdout, '')
 
+    def test_preserves_optional_ci_run_reference_in_both_formats(self):
+        test = self.record_test('legacy')
+        self.assertNotIn('run_url', self.report(test)['recorded_test']['source'])
+        url = 'https://github.com/example/orders/actions/runs/123'
+        test['run_url'] = url
+        report = self.report(test)
+        self.assertEqual(report['recorded_test']['source']['run_url'], url)
+        self.assertEqual(report['consumer_assessment'], 'REGRESSION_CONFIRMED')
+        rendered = self.run_review(test, output='markdown')
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+        self.assertIn(f'<{url}>', rendered.stdout)
+
+    def test_rejects_ci_run_references_unsuitable_for_sharing(self):
+        test = self.record_test('legacy')
+        for url in (None, 'http://example.org/run', 'https://user@example.org/run',
+                    'https://example.org/run?token=example', 'https://example.org/run#fragment',
+                    'https://example.org/run>'):
+            with self.subTest(url=url):
+                test['run_url'] = url
+                run = self.run_review(test)
+                self.assertEqual(run.returncode, 2)
+                self.assertEqual(run.stdout, '')
+
     def test_markdown_presents_source_names_and_limits(self):
         run = self.run_review(self.record_test('legacy'), output='markdown')
         self.assertEqual(run.returncode, 0, run.stderr)

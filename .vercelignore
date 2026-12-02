@@ -1,0 +1,29 @@
+# Keep credentials, local outputs and evaluation material out of CLI uploads.
+.git/
+.github/
+.agents/
+.vercel/
+dist-public/
+docs/
+*.md
+contexto-privado/
+Sidi - curso/
+Vector.txt
+EvidentGraph-privado/
+EvidentGraph-L7-evidencias-*/
+EvidentGraph_Migracao_*.zip
+.env
+.env.*
+.venv/
+__pycache__/
+node_modules/
+evidence-graph/core/
+evidence-graph/contract-case/
+evidence-graph/demo-data/
+evidence-graph/demo-ui/
+evidence-graph/evaluation/
+evidence-graph/lab-runtime/
+evidence-graph/review-ui/
+evidence-graph/governance/scenario_inputs.json
+evidence-graph/governance/scenario_core.py
+evidence-graph/governance/test_*.py

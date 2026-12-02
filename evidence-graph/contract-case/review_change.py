@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import sys
 
-from build_case import field_at, load_json, sha, validate_openapi
+from build_case import field_at, https_url, load_json, sha, validate_openapi
 
 
 TEST_FORMAT = 'eg-consumer-test/v1'
@@ -38,10 +38,17 @@ def load_test(path):
         if not isinstance(digest, str) or re.fullmatch(r'[a-f0-9]{64}', digest) is None:
             raise ValueError('SHA-256 inválido no teste: ' + stage)
         runs[stage] = {'outcome': run['outcome'], 'contract_sha256': digest}
+    source = {'file': path.name, 'sha256': sha(raw)}
+    if 'run_url' in test:
+        run_url = test['run_url']
+        if (not isinstance(run_url, str) or re.fullmatch(r'[!-~]+', run_url) is None
+                or any(character in run_url for character in '<>"`\\?#')):
+            raise ValueError('Informe em run_url um endereço HTTPS sem parâmetros ou fragmento')
+        source['run_url'] = https_url(run_url)
     return {
         **{key: test[key] for key in fields},
         'scope': {key: test['scope'].get(key) for key in ('method', 'endpoint', 'response_status', 'field')},
-        'source': {'file': path.name, 'sha256': sha(raw)},
+        'source': source,
         **runs,
     }
 
@@ -124,6 +131,8 @@ def markdown(report):
             f"- Antes {inline_code(test['before']['outcome'])} · depois {inline_code(test['after']['outcome'])}",
             f"- Fonte {inline_code(test['source']['file'])} · SHA-256 {inline_code(test['source']['sha256'])}",
         ])
+        if run_url := test['source'].get('run_url'):
+            lines.append(f'- Execução informada: <{run_url}>')
     lines.extend(['', '## Alcance da conclusão', '', *[f'- {note}' for note in report['limitations']]])
     return '\n'.join(lines)
 

@@ -13,3 +13,5 @@ EvidentGraph_Migracao_*.zip
 .venv/
 node_modules/
 __pycache__/
+.vercel/
+dist-public/

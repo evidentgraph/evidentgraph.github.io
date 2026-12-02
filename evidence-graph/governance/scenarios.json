@@ -1,0 +1,405 @@
+{
+  "schema_version": "evidentgraph-governance-1",
+  "cases": [
+    {
+      "id": "cpf",
+      "title": "Leitura de CPF por um agente",
+      "question": "Quem podia ler o campo CPF e quais etapas ficaram registradas?",
+      "summary": "O cenário usa somente o nome do campo CPF. Os registros simulados distinguem permissão, tentativa, leitura e envio ao modelo.",
+      "asset_ids": [
+        "agent-comercial",
+        "identity-comercial-agent",
+        "svc-comercial-clientes",
+        "model-comercial"
+      ],
+      "facts": [
+        {
+          "id": "policy-initiator",
+          "label": "Permissão de quem iniciou",
+          "detail": "Leitura de cpf por pessoa-operadora-demo: negada.",
+          "context": {
+            "attribute": "Decisão de política para leitura do campo cpf pela identidade iniciadora.",
+            "subjects": [
+              "pessoa-operadora-demo",
+              "cpf"
+            ],
+            "source": [
+              "policy"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "policy-effective",
+          "label": "Permissão da identidade efetiva",
+          "detail": "Leitura de cpf por identity-comercial-agent: permitida.",
+          "context": {
+            "attribute": "Decisão de política para leitura do campo cpf pela identidade efetiva.",
+            "subjects": [
+              "identity-comercial-agent",
+              "cpf"
+            ],
+            "source": [
+              "policy"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "permission-gap",
+          "label": "Divergência de permissão",
+          "detail": "As duas identidades recebem decisões de leitura diferentes para o mesmo campo.",
+          "context": {
+            "attribute": "Diferença entre as decisões de política para leitura do campo cpf pelas duas identidades.",
+            "subjects": [
+              "pessoa-operadora-demo",
+              "identity-comercial-agent",
+              "cpf"
+            ],
+            "source": [
+              "policy"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "attempt",
+          "label": "Tentativa de leitura",
+          "detail": "O agente tentou consultar o campo.",
+          "context": {
+            "attribute": "Ocorrência da tentativa de consultar o campo cpf pelo agente.",
+            "subjects": [
+              "agent-comercial",
+              "svc-comercial-clientes",
+              "cpf"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "read",
+          "label": "Leitura do campo",
+          "detail": "O serviço retornou o campo ao agente.",
+          "context": {
+            "attribute": "Ocorrência do retorno do campo cpf pelo serviço ao agente.",
+            "subjects": [
+              "svc-comercial-clientes",
+              "agent-comercial",
+              "cpf"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "send",
+          "label": "Envio ao modelo",
+          "detail": "UNKNOWN. O cenário não contém registro para esta etapa.",
+          "context": {
+            "attribute": "Ocorrência do envio do campo cpf do agente ao modelo.",
+            "subjects": [
+              "agent-comercial",
+              "model-comercial",
+              "cpf"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "id": "modelo",
+      "title": "Indisponibilidade de um modelo",
+      "question": "Quais serviços dependeram do modelo e o fallback completou a tarefa?",
+      "summary": "O cenário simula dependências, registros de disponibilidade e resultados de testes de fallback.",
+      "asset_ids": [
+        "agent-dados-previsao",
+        "model-dados-previsao",
+        "model-dados",
+        "svc-dados-previsao",
+        "svc-operacoes-reposicao"
+      ],
+      "facts": [
+        {
+          "id": "availability",
+          "label": "Disponibilidade do modelo primário",
+          "detail": "O registro do cenário mostra model-dados-previsao indisponível.",
+          "context": {
+            "attribute": "Estado de disponibilidade do modelo primário.",
+            "subjects": [
+              "model-dados-previsao"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "affected-services",
+          "label": "Serviços afetados",
+          "detail": "Falha na chamada ao modelo primário registrada em svc-dados-previsao, svc-operacoes-reposicao.",
+          "context": {
+            "attribute": "Ocorrência de falha na chamada ao modelo primário por serviço com dependência declarada.",
+            "subjects": [
+              "model-dados-previsao",
+              "svc-dados-previsao",
+              "svc-operacoes-reposicao"
+            ],
+            "source": [
+              "configuration",
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "fallback-svc-dados-previsao",
+          "label": "Fallback de svc-dados-previsao",
+          "detail": "Alternativa declarada: model-dados. O teste registrado completou a tarefa com a alternativa.",
+          "context": {
+            "attribute": "Identidade do modelo alternativo configurado e conclusão da tarefa no teste dessa alternativa.",
+            "subjects": [
+              "svc-dados-previsao",
+              "model-dados"
+            ],
+            "source": [
+              "configuration",
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "fallback-svc-operacoes-reposicao",
+          "label": "Fallback de svc-operacoes-reposicao",
+          "detail": "Alternativa declarada: model-dados. UNKNOWN. Falta um teste registrado para saber se a alternativa completou a tarefa.",
+          "context": {
+            "attribute": "Identidade do modelo alternativo configurado e conclusão da tarefa no teste dessa alternativa.",
+            "subjects": [
+              "svc-operacoes-reposicao",
+              "model-dados"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "partial"
+          }
+        }
+      ]
+    },
+    {
+      "id": "troca-modelo",
+      "title": "Troca de modelo em produção",
+      "question": "Qual modelo foi declarado para produção e qual foi observado na execução nesse ambiente?",
+      "summary": "A mudança de modelo é fictícia. Os registros mostram a configuração e as execuções observadas em produção e homologação na janela após a mudança.",
+      "asset_ids": [
+        "agent-dados-previsao",
+        "svc-dados-previsao",
+        "model-dados-previsao",
+        "model-dados"
+      ],
+      "facts": [
+        {
+          "id": "planned-model",
+          "label": "Modelo declarado para produção",
+          "detail": "A configuração da mudança em produção declara trocar model-dados-previsao por model-dados para agent-dados-previsao.",
+          "context": {
+            "attribute": "Mudança de modelo declarada para agent-dados-previsao em produção.",
+            "subjects": [
+              "agent-dados-previsao",
+              "svc-dados-previsao",
+              "model-dados-previsao",
+              "model-dados",
+              "produção"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "runtime-production",
+          "label": "Modelo observado em produção",
+          "detail": "Uma execução registrada em produção após a mudança usou model-dados-previsao.",
+          "context": {
+            "attribute": "Identidade do modelo observado em uma execução de agent-dados-previsao em produção após a mudança.",
+            "subjects": [
+              "agent-dados-previsao",
+              "svc-dados-previsao",
+              "produção",
+              "model-dados-previsao"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "acceptance-production",
+          "label": "Teste com o novo modelo em produção",
+          "detail": "UNKNOWN. Falta teste registrado para saber se model-dados concluiu a tarefa em produção.",
+          "context": {
+            "attribute": "Conclusão da tarefa de svc-dados-previsao no teste com model-dados em produção após a mudança.",
+            "subjects": [
+              "svc-dados-previsao",
+              "agent-dados-previsao",
+              "model-dados",
+              "produção"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "runtime-staging",
+          "label": "Modelo observado em homologação",
+          "detail": "Uma execução registrada em homologação após a mudança usou model-dados.",
+          "context": {
+            "attribute": "Identidade do modelo observado em uma execução de agent-dados-previsao em homologação após a mudança.",
+            "subjects": [
+              "agent-dados-previsao",
+              "svc-dados-previsao",
+              "homologação",
+              "model-dados"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "acceptance-staging",
+          "label": "Teste com o novo modelo em homologação",
+          "detail": "O teste registrado em homologação concluiu a tarefa com model-dados.",
+          "context": {
+            "attribute": "Conclusão da tarefa de svc-dados-previsao no teste com model-dados em homologação após a mudança.",
+            "subjects": [
+              "svc-dados-previsao",
+              "agent-dados-previsao",
+              "model-dados",
+              "homologação"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "revogacao",
+      "title": "Revogação de leitura de CPF",
+      "question": "O que a política passou a determinar e o que aconteceu no teste de leitura após a revogação?",
+      "summary": "Em produção simulada, a mesma identidade consulta o mesmo campo antes e após a mudança. O cenário usa somente o nome do campo CPF.",
+      "asset_ids": [
+        "agent-comercial",
+        "identity-comercial-agent",
+        "svc-comercial-clientes",
+        "model-comercial"
+      ],
+      "facts": [
+        {
+          "id": "read-policy-before",
+          "label": "Política de leitura antes da revogação",
+          "detail": "Leitura de cpf por identity-comercial-agent antes da mudança em produção: permitida.",
+          "context": {
+            "attribute": "Decisão de política de leitura do campo cpf antes da mudança em produção.",
+            "subjects": [
+              "identity-comercial-agent",
+              "cpf",
+              "svc-comercial-clientes",
+              "produção"
+            ],
+            "source": [
+              "policy"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "read-before",
+          "label": "Leitura antes da revogação",
+          "detail": "Em produção, antes da mudança: O serviço retornou o campo cpf ao agente na consulta de identity-comercial-agent.",
+          "context": {
+            "attribute": "Resultado registrado da consulta de identity-comercial-agent ao campo cpf antes da mudança em produção.",
+            "subjects": [
+              "agent-comercial",
+              "identity-comercial-agent",
+              "svc-comercial-clientes",
+              "cpf",
+              "produção"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "read-policy-after",
+          "label": "Política de leitura após a revogação",
+          "detail": "Leitura de cpf por identity-comercial-agent após a mudança em produção: negada.",
+          "context": {
+            "attribute": "Decisão de política de leitura do campo cpf após a mudança em produção.",
+            "subjects": [
+              "identity-comercial-agent",
+              "cpf",
+              "svc-comercial-clientes",
+              "produção"
+            ],
+            "source": [
+              "policy"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "read-after",
+          "label": "Teste de leitura após a revogação",
+          "detail": "Em produção, após a mudança: O serviço negou a consulta de identity-comercial-agent ao campo cpf.",
+          "context": {
+            "attribute": "Resultado registrado da consulta de identity-comercial-agent ao campo cpf após a mudança em produção.",
+            "subjects": [
+              "agent-comercial",
+              "identity-comercial-agent",
+              "svc-comercial-clientes",
+              "cpf",
+              "produção"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "send-after",
+          "label": "Envio ao modelo após a revogação",
+          "detail": "UNKNOWN. Falta registro do envio do campo cpf a model-comercial após a mudança em produção.",
+          "context": {
+            "attribute": "Ocorrência do envio do campo cpf do agente ao modelo após a mudança em produção.",
+            "subjects": [
+              "agent-comercial",
+              "model-comercial",
+              "cpf",
+              "produção"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        }
+      ]
+    }
+  ]
+}

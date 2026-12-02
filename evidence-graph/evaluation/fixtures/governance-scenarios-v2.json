@@ -1,0 +1,198 @@
+{
+  "schema_version": "evidentgraph-governance-1",
+  "cases": [
+    {
+      "id": "cpf",
+      "title": "Leitura de CPF por um agente",
+      "question": "Quem podia ler o campo CPF e quais etapas ficaram registradas?",
+      "summary": "O cenário usa somente o nome do campo CPF. Os registros simulados distinguem permissão, tentativa, leitura e envio ao modelo.",
+      "asset_ids": [
+        "agent-comercial",
+        "identity-comercial-agent",
+        "svc-comercial-clientes",
+        "model-comercial"
+      ],
+      "facts": [
+        {
+          "id": "policy-initiator",
+          "label": "Permissão de quem iniciou",
+          "detail": "Leitura de cpf por pessoa-operadora-demo: negada.",
+          "context": {
+            "attribute": "Decisão de política para leitura do campo cpf pela identidade iniciadora.",
+            "subjects": [
+              "pessoa-operadora-demo",
+              "cpf"
+            ],
+            "source": [
+              "policy"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "policy-effective",
+          "label": "Permissão da identidade efetiva",
+          "detail": "Leitura de cpf por identity-comercial-agent: permitida.",
+          "context": {
+            "attribute": "Decisão de política para leitura do campo cpf pela identidade efetiva.",
+            "subjects": [
+              "identity-comercial-agent",
+              "cpf"
+            ],
+            "source": [
+              "policy"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "permission-gap",
+          "label": "Divergência de permissão",
+          "detail": "As duas identidades recebem decisões de leitura diferentes para o mesmo campo.",
+          "context": {
+            "attribute": "Diferença entre as decisões de política para leitura do campo cpf pelas duas identidades.",
+            "subjects": [
+              "pessoa-operadora-demo",
+              "identity-comercial-agent",
+              "cpf"
+            ],
+            "source": [
+              "policy"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "attempt",
+          "label": "Tentativa de leitura",
+          "detail": "O agente tentou consultar o campo.",
+          "context": {
+            "attribute": "Ocorrência da tentativa de consultar o campo cpf pelo agente.",
+            "subjects": [
+              "agent-comercial",
+              "svc-comercial-clientes",
+              "cpf"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "read",
+          "label": "Leitura do campo",
+          "detail": "O serviço retornou o campo ao agente.",
+          "context": {
+            "attribute": "Ocorrência do retorno do campo cpf pelo serviço ao agente.",
+            "subjects": [
+              "svc-comercial-clientes",
+              "agent-comercial",
+              "cpf"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "send",
+          "label": "Envio ao modelo",
+          "detail": "UNKNOWN. O cenário não contém registro para esta etapa.",
+          "context": {
+            "attribute": "Ocorrência do envio do campo cpf do agente ao modelo.",
+            "subjects": [
+              "agent-comercial",
+              "model-comercial",
+              "cpf"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "id": "modelo",
+      "title": "Indisponibilidade de um modelo",
+      "question": "Quais serviços dependeram do modelo e o fallback completou a tarefa?",
+      "summary": "O cenário simula dependências, registros de disponibilidade e resultados de testes de fallback.",
+      "asset_ids": [
+        "agent-dados-previsao",
+        "model-dados-previsao",
+        "model-dados",
+        "svc-dados-previsao",
+        "svc-operacoes-reposicao"
+      ],
+      "facts": [
+        {
+          "id": "availability",
+          "label": "Disponibilidade do modelo primário",
+          "detail": "O registro do cenário mostra model-dados-previsao indisponível.",
+          "context": {
+            "attribute": "Estado de disponibilidade do modelo primário.",
+            "subjects": [
+              "model-dados-previsao"
+            ],
+            "source": [
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "affected-services",
+          "label": "Serviços afetados",
+          "detail": "Falha na chamada ao modelo primário registrada em svc-dados-previsao, svc-operacoes-reposicao.",
+          "context": {
+            "attribute": "Ocorrência de falha na chamada ao modelo primário por serviço com dependência declarada.",
+            "subjects": [
+              "model-dados-previsao",
+              "svc-dados-previsao",
+              "svc-operacoes-reposicao"
+            ],
+            "source": [
+              "configuration",
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "fallback-svc-dados-previsao",
+          "label": "Fallback de svc-dados-previsao",
+          "detail": "Alternativa declarada: model-dados. O teste registrado completou a tarefa com a alternativa.",
+          "context": {
+            "attribute": "Identidade do modelo alternativo configurado e conclusão da tarefa no teste dessa alternativa.",
+            "subjects": [
+              "svc-dados-previsao",
+              "model-dados"
+            ],
+            "source": [
+              "configuration",
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "fallback-svc-operacoes-reposicao",
+          "label": "Fallback de svc-operacoes-reposicao",
+          "detail": "Alternativa declarada: model-dados. UNKNOWN. Falta um teste registrado para saber se a alternativa completou a tarefa.",
+          "context": {
+            "attribute": "Identidade do modelo alternativo configurado e conclusão da tarefa no teste dessa alternativa.",
+            "subjects": [
+              "svc-operacoes-reposicao",
+              "model-dados"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "partial"
+          }
+        }
+      ]
+    }
+  ]
+}

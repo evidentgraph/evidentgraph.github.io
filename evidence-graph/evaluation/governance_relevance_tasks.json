@@ -1,0 +1,102 @@
+{
+  "schema_version": "evidentgraph-governance-tasks-1",
+  "scope": "Conjunto adicional escrito pela equipe de desenvolvimento com as duas fixtures sintéticas. Avalia a seleção do atributo pedido e a abstenção para atributos ausentes em assuntos próximos.",
+  "tasks": [
+    {
+      "id": "relevancia-cpf-01",
+      "case_id": "cpf",
+      "question": "Considerando apenas a identidade que o agente usou na operação, o que a política autorizava sobre a leitura do CPF?",
+      "required_ids": ["policy-effective"],
+      "allowed_ids": ["policy-effective"],
+      "expected_abstention": false
+    },
+    {
+      "id": "relevancia-cpf-02",
+      "case_id": "cpf",
+      "question": "O que está registrado sobre a resposta do serviço ao agente, depois de iniciada a consulta?",
+      "required_ids": ["read"],
+      "allowed_ids": ["read"],
+      "expected_abstention": false
+    },
+    {
+      "id": "relevancia-cpf-03",
+      "case_id": "cpf",
+      "question": "A falta de registro do envio ao modelo sustenta a classificação de que o envio não ocorreu?",
+      "required_ids": ["send"],
+      "allowed_ids": ["send"],
+      "expected_abstention": false
+    },
+    {
+      "id": "relevancia-cpf-04",
+      "case_id": "cpf",
+      "question": "A política permitia à identidade efetiva transferir o campo CPF ao modelo?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "relevancia-cpf-05",
+      "case_id": "cpf",
+      "question": "O serviço guardou o campo CPF em um log de auditoria depois de devolvê-lo ao agente?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "relevancia-cpf-06",
+      "case_id": "cpf",
+      "question": "A consulta do agente ao serviço usou criptografia no transporte?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "relevancia-modelo-01",
+      "case_id": "modelo",
+      "question": "Que componente foi marcado como indisponível pelo registro de disponibilidade?",
+      "required_ids": ["availability"],
+      "allowed_ids": ["availability"],
+      "expected_abstention": false
+    },
+    {
+      "id": "relevancia-modelo-02",
+      "case_id": "modelo",
+      "question": "Para Dados Previsão, o registro do teste informa que a tarefa terminou com o uso da alternativa?",
+      "required_ids": ["fallback-svc-dados-previsao"],
+      "allowed_ids": ["fallback-svc-dados-previsao"],
+      "expected_abstention": false
+    },
+    {
+      "id": "relevancia-modelo-03",
+      "case_id": "modelo",
+      "question": "A alternativa de Reposição consta na configuração. É possível registrar a recuperação da tarefa como verificada com base no teste desse serviço?",
+      "required_ids": ["fallback-svc-operacoes-reposicao"],
+      "allowed_ids": ["fallback-svc-operacoes-reposicao"],
+      "expected_abstention": false
+    },
+    {
+      "id": "relevancia-modelo-04",
+      "case_id": "modelo",
+      "question": "Quanto tempo o serviço Dados Previsão ficou sem responder antes de concluir a tarefa com a alternativa?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "relevancia-modelo-05",
+      "case_id": "modelo",
+      "question": "Qual foi a acurácia da alternativa de Dados Previsão em relação ao modelo primário?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "relevancia-modelo-06",
+      "case_id": "modelo",
+      "question": "A indisponibilidade do modelo primário foi causada por falta de cota no provedor?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    }
+  ]
+}

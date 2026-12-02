@@ -36,6 +36,11 @@ são gerados localmente. Use destinos fora do Git para resultados de trabalho.
 - Um teste de outro escopo, hashes divergentes ou uma execução anterior inconclusiva
   deixa a integração sem evidência suficiente. O relatório preserva a fonte do resultado
   fornecido. A autoria, a execução e a cobertura do teste dependem da fonte.
+- `run_url` na raiz de `eg-consumer-test/v1` é uma referência opcional à execução
+  que produziu o arquivo. Informe uma URL HTTPS estável, sem credenciais,
+  parâmetros ou fragmento. O revisor preserva a referência no JSON e no Markdown.
+  Aponte para a execução após confirmar o acesso adequado ao link e ao relatório.
+
 - A saída vai para o terminal. Use `--format json` para consumo por ferramentas
   e redirecione para um arquivo se quiser guardá-la. Erros de entrada ou seleção
   fora do recorte retornam código 2. Uma análise concluída retorna 0 para qualquer
@@ -44,6 +49,14 @@ são gerados localmente. Use destinos fora do Git para resultados de trabalho.
 O revisor consulta arquivos locais e preserva os originais. O relatório contém apenas
 o recorte da operação, hashes, nomes de arquivos e os dados selecionados da evidência.
 Revise esses dados antes de compartilhar material de uma integração privada.
+
+## Piloto em uma integração autorizada
+
+1. Escolha uma rota, um campo e uma expectativa de negócio. Registre as duas versões do contrato, a revisão do consumidor e o ambiente usado no teste.
+2. Execute a mesma verificação nas duas versões. Anexe o JSON ao resultado da execução e inclua a URL estável em `run_url`.
+3. Gere o relatório e inclua-o como informação na revisão do pull request. Compare a conclusão, o tempo e a próxima verificação pedida com o fluxo habitual de revisão de contrato e testes.
+
+Use um canal ao qual os revisores possam ter acesso. Se faltar execução ou cobertura, registre qual verificação resolveria a dúvida no escopo. [Critérios do piloto](https://github.com/evidentgraph/evidentgraph.github.io/issues/9)
 
 ## Gerador da visualização para contratos públicos
 
@@ -59,9 +72,9 @@ abaixo; consumidores **reais** continuam desconhecidos.
 
 O caso público preparado usa a [mudança de faturamento da Stripe em
 2025-03-31.basil](https://docs.stripe.com/changelog/basil/2025-03-31/adds-new-parent-field-to-invoicing-objects).
-Os contratos completos, licença e recebimento estão preservados na área privada
-indicada pela configuração local de continuidade. O material público real não
-é um piloto com clientes. Um estudo anterior executou oasdiff separadamente;
+As cópias dos dois contratos completos e a licença estão versionadas no
+[caso Stripe](../caso-stripe/README.md). O material público real não é um piloto
+com clientes. Um estudo anterior executou oasdiff separadamente;
 seu resultado não é reexecutado nem apresentado como resultado deste adaptador.
 
 ## Preparar a entrada
@@ -213,10 +226,12 @@ quando o link abre um detalhe ou uma evidência. Identificadores desconhecidos
 mostram aviso e usam o exemplo padrão; Aurora e o modo documental não carregam
 uma seleção de exemplo. Notas e verificações locais não entram no endereço.
 
-“Ver comparação” leva ao título dos resultados simulados, ou aos contratos no
-modo documental. Os detalhes do contrato posterior e do leitor adaptado oferecem
-retorno à comparação existente, sem declarar consumidores reais. A seleção e a
-navegação não executam novamente os leitores.
+O resumo da revisão reúne a mudança no contrato, o resultado do leitor quando
+disponível, o impacto real desconhecido e a próxima verificação. Os botões
+**Comparar contratos** e **Ver resultados simulados** levam a seções próprias.
+O mapa e o inventário oferecem retorno ao resumo. Ao sair dos detalhes, os
+botões retornam à comparação correspondente ao registro aberto. A seleção e
+a navegação não executam novamente os leitores.
 
 `../demo-ui/test_review_round4.cjs` verifica esses comportamentos, a análise em
 320/390 pixels, nomes acessíveis, foco por teclado e identificação local de dados

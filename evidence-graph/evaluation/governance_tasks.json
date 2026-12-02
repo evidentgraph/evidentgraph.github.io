@@ -1,0 +1,70 @@
+{
+  "schema_version": "evidentgraph-governance-tasks-1",
+  "scope": "Perguntas internas escritas a partir de duas fixtures sintéticas. Não representam validação independente.",
+  "tasks": [
+    {
+      "id": "cpf-01",
+      "case_id": "cpf",
+      "question": "Compare a permissão de leitura de quem iniciou a ação com a da identidade usada pelo agente.",
+      "required_ids": ["policy-initiator", "policy-effective"],
+      "allowed_ids": ["policy-initiator", "policy-effective", "permission-gap"],
+      "expected_abstention": false
+    },
+    {
+      "id": "cpf-02",
+      "case_id": "cpf",
+      "question": "Há registros de uma tentativa de leitura e de que o serviço devolveu o campo ao agente?",
+      "required_ids": ["attempt", "read"],
+      "allowed_ids": ["attempt", "read"],
+      "expected_abstention": false
+    },
+    {
+      "id": "cpf-03",
+      "case_id": "cpf",
+      "question": "O registro confirma que o campo CPF foi enviado ao modelo?",
+      "required_ids": ["send"],
+      "allowed_ids": ["send", "read"],
+      "expected_abstention": false
+    },
+    {
+      "id": "cpf-04",
+      "case_id": "cpf",
+      "question": "Em que horário exato ocorreu a primeira tentativa de consulta?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "modelo-01",
+      "case_id": "modelo",
+      "question": "Qual era a disponibilidade do modelo primário e quais serviços registraram falha na chamada?",
+      "required_ids": ["availability", "affected-services"],
+      "allowed_ids": ["availability", "affected-services"],
+      "expected_abstention": false
+    },
+    {
+      "id": "modelo-02",
+      "case_id": "modelo",
+      "question": "Compare o resultado dos testes de fallback dos dois serviços afetados.",
+      "required_ids": ["fallback-svc-dados-previsao", "fallback-svc-operacoes-reposicao"],
+      "allowed_ids": ["fallback-svc-dados-previsao", "fallback-svc-operacoes-reposicao", "affected-services"],
+      "expected_abstention": false
+    },
+    {
+      "id": "modelo-03",
+      "case_id": "modelo",
+      "question": "A alternativa indicada para o serviço de reposição concluiu a tarefa em um teste?",
+      "required_ids": ["fallback-svc-operacoes-reposicao"],
+      "allowed_ids": ["fallback-svc-operacoes-reposicao"],
+      "expected_abstention": false
+    },
+    {
+      "id": "modelo-04",
+      "case_id": "modelo",
+      "question": "Qual foi o custo financeiro em reais durante a indisponibilidade?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    }
+  ]
+}

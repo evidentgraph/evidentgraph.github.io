@@ -1,6 +1,6 @@
 # Build e testes de interface M2
 
-`build_preview.py` usa o modelo M1 sem modificá-lo, calcula os três resultados e gera `../preview-m2/data.js` e `manifest.json` de forma determinística. Essas saídas são regeneráveis e estão versionadas no Git para o GitHub Pages. Conferir o diff antes de publicar dados regenerados; a automação temporária restrita ao antigo PR #1 foi retirada.
+`build_preview.py` usa o modelo M1 sem modificá-lo, calcula os três resultados e gera `../preview-m2/data.js` e `manifest.json` de forma determinística. Essas saídas são regeneráveis e estão versionadas no Git. O build para a Vercel usa os arquivos versionados. Confira o diff antes de publicar dados regenerados.
 
 O teste histórico M2 `test_ui.py` define 18 testes de DOM em Chromium via Playwright. Como a navegação local foi bloqueada no ambiente daquela etapa, os arquivos locais são inseridos diretamente na página de teste. Nenhuma rede externa é usada. O fallback sem armazenamento persistente é exercitado; não se trata de teste de publicação.
 

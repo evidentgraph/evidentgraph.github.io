@@ -1,12 +1,17 @@
 .workspace-picker{display:block;padding:0 18px 20px;font-size:12px;color:#c6d5e5}
 .workspace-picker select{display:block;width:100%;margin-top:8px;padding:9px 4px;border-radius:5px}
 .case-notice{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px;padding:16px;border:1px solid #b8cbe1;border-radius:7px;background:#f0f5fb;color:#294264}
-.case-notice p{font-size:13px;margin-top:7px}
 .case-notice .primary{white-space:normal}
+.conclusion.case-overview{display:block;border-color:#b8cbe1;border-left-color:#4677ab;background:#f0f5fb;color:#294264}
+.case-findings{display:grid;gap:10px;margin:12px 0 16px;font-size:14px;line-height:1.45}
+.case-findings>div{display:grid;grid-template-columns:10rem minmax(0,1fr);gap:10px}
+.case-findings dt{font-weight:700}
+.case-findings dd{margin:0;overflow-wrap:anywhere}
+.case-evidence-links{display:flex;flex-wrap:wrap;gap:8px}
 .contract-comparison{border:1px solid var(--line);background:#fff;border-radius:7px;padding:18px;margin:18px 0}
 .contract-comparison>h2{margin-bottom:16px}
-#contractComparisonTitle,#consumerDemoTitle{scroll-margin-top:16px}
-#contractComparisonTitle:focus-visible,#consumerDemoTitle:focus-visible{outline:2px solid #265ca7;outline-offset:4px}
+.case-overview h2,#contractComparisonTitle,#consumerDemoTitle{scroll-margin-top:16px}
+.case-overview h2:focus-visible,#contractComparisonTitle:focus-visible,#consumerDemoTitle:focus-visible{outline:2px solid #265ca7;outline-offset:4px}
 #demoLinkStatus:empty{display:none}
 .contract-versions{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .contract-versions h3{font-size:15px;margin:0 0 8px}.contract-versions p{margin:8px 0;font-size:13px}
@@ -17,4 +22,16 @@
 .contract-comparison details p{margin-top:12px;overflow-wrap:anywhere}
 .contract-comparison a{color:#245795;text-decoration:underline}
 .contract-case .investigate-actions,.contract-case .inspector-consumers{display:none}
-@media(max-width:780px){.case-notice{align-items:flex-start;flex-direction:column}.contract-versions{grid-template-columns:1fr}.contract-versions article+article{border-top:1px solid var(--line);padding-top:16px}}
+.contract-case .sidebar a[href*="caso-stripe"]{display:none}
+@media(max-width:780px){
+  .case-notice{align-items:flex-start;flex-direction:column}
+  .case-findings>div{grid-template-columns:1fr;gap:2px}
+  .contract-versions{grid-template-columns:1fr}
+  .contract-versions article+article{border-top:1px solid var(--line);padding-top:16px}
+  .contract-case .workspace-picker{padding:0}
+  .contract-case .sidebar nav{margin-top:10px}
+  .contract-case .topbar{min-height:0;padding-block:8px}
+  .contract-case .topbar .workspace-tools{gap:4px}
+  .contract-case .topbar .workspace-tools .text-btn{margin:0}
+  .contract-case .topbar>div:first-child{display:none}
+}

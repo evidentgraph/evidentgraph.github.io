@@ -1,6 +1,6 @@
 # EvidentGraph
 
-EvidentGraph é um protótipo de pesquisa aplicada para **revisar mudanças em APIs e dependências com evidência rastreável**. Uma equipe de software ou plataforma pode usar o protótipo para investigar o que mudou, quais integrações podem ser afetadas e o que falta verificar antes de aprovar a mudança.
+EvidentGraph é um protótipo de pesquisa aplicada para **investigar o impacto de mudanças em APIs, dados, sistemas e agentes com evidência rastreável**. Uma equipe de software ou plataforma pode usar o protótipo para investigar o que mudou, quais integrações podem ser afetadas e o que falta verificar antes de aprovar a mudança.
 
 O EvidentGraph é um **projeto em equipe da Residência em TIC do SiDi**. O trabalho na residência começou na Disciplina de Projetos e segue voltado a investigar um problema de engenharia, testar hipóteses técnicas e avaliar a compreensão da solução por outras pessoas. A tese técnica reúne configuração e catálogos, código e contratos, autorização, lineage e registros de execução para responder **o que pode acessar**, **o que foi observado** e **o que uma mudança pode afetar**. [Contexto da residência e entregas](docs/sidi/README.md)
 
@@ -8,8 +8,9 @@ O EvidentGraph é um **projeto em equipe da Residência em TIC do SiDi**. O trab
 
 | Experiência | O que você pode verificar |
 | --- | --- |
-| [Caso Stripe](https://evidentgraph.github.io/evidence-graph/caso-stripe/) | Contratos públicos Acacia e Basil registram a remoção de `subscription` do mesmo objeto em `GET /v1/invoices/{invoice}`. Leitores próprios, com entradas simuladas, mostram formas de perder ou preservar a associação. São nove cenários e 23 registros de execução. Consumidores reais permanecem `UNKNOWN` e sua execução, `NOT_VERIFIED`. |
-| [Grupo Aurora](https://evidentgraph.github.io/evidence-graph/preview-m2/) | Em um catálogo fictício com 240 ativos e 512 relações, percorra o grafo e a lista de conexões, investigue mudanças, inspecione evidências e exporte recortes. Notas e verificações manuais ficam no navegador. |
+| [Caso Stripe](https://evidentgraph.vercel.app/evidence-graph/caso-stripe/) | Contratos públicos Acacia e Basil registram a remoção de `subscription` do mesmo objeto em `GET /v1/invoices/{invoice}`. Leitores próprios, com entradas simuladas, mostram formas de perder ou preservar a associação. São nove cenários e 23 registros de execução. Consumidores reais permanecem `UNKNOWN` e sua execução, `NOT_VERIFIED`. |
+| [Grupo Aurora](https://evidentgraph.vercel.app/evidence-graph/preview-m2/) | Em um catálogo fictício com 240 ativos e 512 relações, percorra o grafo e a lista de conexões, investigue mudanças, inspecione evidências e exporte recortes. Notas e verificações manuais ficam no navegador. |
+| [Governança de IA no Grupo Aurora](https://evidentgraph.vercel.app/evidence-graph/preview-m2/?eg_view=governance) | Investigue acesso e revogação de leitura, indisponibilidade de um modelo e divergências entre uma troca configurada e a execução observada. O assistente usa as evidências do cenário quando configurado no servidor local ou na Vercel. |
 | [Revisor local para APIs](evidence-graph/contract-case/README.md) | Compare dois contratos OpenAPI 3 em JSON para verificar a remoção de um campo de resposta. Um registro opcional de teste de integração permite informar o resultado no cenário coberto. O comando devolve Markdown ou JSON. |
 | [Laboratório L1–L5](evidence-graph/lab-runtime/README.md), [avaliação L6](evidence-graph/evaluation/README.md) e [revisão L7](evidence-graph/review-ui/README.md) | Experimentos locais com dados fictícios, HTTP real, SQLite e OpenTelemetry. A revisão L7 deixa visíveis o indício de uso, a inferência delimitada e o resultado do teste registrado. O viewer L7 é gerado e executado localmente. |
 
@@ -17,15 +18,48 @@ A remoção de um campo, a execução de um leitor e a quebra de uma expectativa
 
 ## Rodar e testar
 
-Use Git e Python 3.12 ou posterior. No Windows, substitua `python3` por `python`, `py -3` ou pelo caminho do executável disponível. Clone e sirva a raiz para testar as páginas com os mesmos ativos versionados do GitHub Pages.
+Use Git e Python 3.12 ou posterior. No Windows, substitua `python3` por `python`, `py -3` ou pelo caminho do executável disponível. O servidor local abre as mesmas páginas e os mesmos cenários versionados usados na Vercel.
 
 ~~~sh
-git clone -c core.autocrlf=false --branch main https://github.com/evidentgraph/evidentgraph.github.io.git EvidentGraph
+git clone --branch main https://github.com/evidentgraph/evidentgraph.github.io.git EvidentGraph
 cd EvidentGraph
-python3 -B -m http.server 8765 --bind 127.0.0.1
+python3 -B evidence-graph/governance/serve.py --port 8765
 ~~~
 
-Abra [a entrada local](http://127.0.0.1:8765/evidence-graph/) para acessar Stripe ou selecione Aurora. Encerre o servidor com Ctrl+C ao terminar. A partir da raiz, execute o exemplo sintético do revisor para ver como o relatório trata a análise de contrato sem evidência de teste.
+Abra [a entrada local](http://127.0.0.1:8765/evidence-graph/) para acessar Stripe ou abra [Governança de IA no Aurora](http://127.0.0.1:8765/evidence-graph/preview-m2/?eg_view=governance). A revisão manual usa os mesmos registros sintéticos em ambos os ambientes.
+
+Para testar o Gemini, inicie o mesmo servidor em um terminal interativo e informe a chave quando pedida. O campo fica oculto e vale para aquela execução.
+
+~~~sh
+python -B evidence-graph/governance/serve.py --ask-key gemini
+~~~
+
+Para habilitar Gemini e OpenAI ao mesmo tempo, execute:
+
+~~~sh
+python -B evidence-graph/governance/serve.py --ask-key gemini --ask-key openai
+~~~
+
+Escolha um provedor em **Governança de IA → Assistente de IA**. A seleção muda na próxima pergunta. Para trocar uma chave, reinicie o servidor com as opções dos provedores que deseja usar. O servidor também aceita credenciais fornecidas pelo ambiente.
+
+| Provedor | Chave no ambiente | Variável para trocar o modelo | Modelo inicial |
+| --- | --- | --- | --- |
+| Gemini | `GEMINI_API_KEY` | `EG_GEMINI_MODEL` | `gemini-3.8-flash` |
+| OpenAI | `OPENAI_API_KEY` | `EG_OPENAI_MODEL` | `gpt-5.4-mini` |
+| Compatível ou local | `EG_AI_API_KEY` em HTTPS remoto | `EG_AI_MODEL` | Informe um modelo e `EG_AI_BASE_URL`, por exemplo `http://127.0.0.1:11434/v1`. |
+
+Para comparar o GPT-6.1 Terra com o GPT-5.4 mini, escolha o modelo ao iniciar o servidor. No PowerShell:
+
+~~~powershell
+$env:EG_OPENAI_MODEL = 'gpt-6.1-terra'
+python -B evidence-graph/governance/serve.py --ask-key openai
+~~~
+
+Compare as configurações com as mesmas perguntas e evidências. O acesso ao modelo depende do projeto da OpenAI. [Catálogo da API da OpenAI](https://developers.openai.com/api/docs/models) · [Protocolo de comparação](evidence-graph/evaluation/README.md#comparar-relevância-e-abstenção)
+
+Use `EG_AI_PROVIDER` com `gemini`, `openai` ou `custom` para escolher a opção inicial. Uma falha do provedor escolhido fica visível e a próxima escolha continua com o usuário. A chave fica no servidor. Ao perguntar, o provedor escolhido recebe a pergunta e os fatos sintéticos do caso. Use perguntas fictícias. [Gemini API](https://ai.google.dev/gemini-api/docs/openai) · [OpenAI API](https://developers.openai.com/api/reference/resources/chat) · [Como avaliar as respostas](evidence-graph/evaluation/README.md#avaliação-da-investigação-de-governança)
+
+Encerre o servidor com Ctrl+C. A partir da raiz, execute o exemplo sintético do revisor para ver como o relatório trata a análise de contrato sem evidência de teste.
 
 ~~~sh
 python3 -B evidence-graph/contract-case/review_change.py --before evidence-graph/contract-case/examples/orders/before.json --after evidence-graph/contract-case/examples/orders/after.json --method GET --endpoint "/orders/{id}" --field customer_id
@@ -39,6 +73,29 @@ python3 -B -m unittest -v test_case test_consumer_demo test_review_change
 ~~~
 
 Para executar o laboratório, gerar a L7 ou testar a interface, siga os requisitos e comandos na [skill de validação](.agents/skills/validar-entrega-evidentgraph/SKILL.md), no [laboratório](evidence-graph/lab-runtime/README.md) e na [revisão L7](evidence-graph/review-ui/README.md).
+
+## Publicar o assistente na Vercel
+
+O [site do EvidentGraph](https://evidentgraph.vercel.app/) e a API de IA usam a mesma publicação Vercel. No Aurora, selecione um cenário, faça uma pergunta e abra as fontes citadas na resposta. Cada pergunta usa os fatos sintéticos do cenário selecionado. As chaves dos provedores ficam na função do servidor.
+
+A configuração inicial está no [.env.example](.env.example). A consulta pública usa uma reserva persistente no Vercel Blob privado antes de chamar o provedor. Por padrão são 6 consultas por rede por dia, 40 consultas por dia para todo o site e 200 por mês. Os totais valem para todos os modelos configurados e as janelas usam UTC. Cada chamada tem limite de saída. O controle conta reservas de consultas e o custo em dinheiro depende do modelo escolhido.
+
+A revisão manual continua utilizável com a IA desativada ou com a cota esgotada. Cadastre as variáveis no projeto da Vercel. Em um projeto novo, crie e conecte um Vercel Blob privado em Production para receber `BLOB_READ_WRITE_TOKEN` e informe `BLOB_STORE_ID` quando necessário. Em desenvolvimento, use um armazenamento separado para os testes de cota. [Vercel Blob](https://vercel.com/docs/vercel-blob) · [Referência do Copiloto de Entregas](https://github.com/ASCCJR/copiloto-de-entregas/blob/main/lib/budget.ts)
+
+Este exemplo configura OpenAI em um projeto Vercel já vinculado, com Blob privado em Production. Execute na raiz do clone atualizado em um PowerShell autenticado na Vercel. O comando `env add` solicita a chave interativamente.
+
+~~~powershell
+npx.cmd --yes vercel@68.2.0 env add OPENAI_API_KEY --environment production --sensitive
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao cadastrar a chave da OpenAI.' }
+npx.cmd --yes vercel@68.2.0 env add EG_OPENAI_MODEL --environment production --value gpt-5.4-mini-2026-03-17 --force --yes
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao configurar o modelo.' }
+npx.cmd --yes vercel@68.2.0 env add EG_WEB_ASSISTANT --environment production --value enabled --force --yes
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao habilitar o assistente.' }
+npx.cmd --yes vercel@68.2.0 deploy --prod
+if ($LASTEXITCODE -ne 0) { throw 'Falha na publicação.' }
+~~~
+
+Para usar Gemini, cadastre `GEMINI_API_KEY` e `EG_GEMINI_MODEL` com um modelo disponível na sua conta, como `gemini-3.5-flash-lite`. Para configurar o Terra, use `gpt-6.1-terra` em `EG_OPENAI_MODEL`. Troque uma variável já cadastrada com `vercel env update`. Após alterar Production, faça novo deploy. O endpoint `/api/governance/status` confirma a configuração sem consultar o provedor. [Comandos da Vercel](https://vercel.com/docs/projects/deploy-from-cli) · [Variáveis na Vercel](https://vercel.com/docs/cli/env) · [Modelos OpenAI](https://developers.openai.com/api/docs/models) · [Modelos Gemini](https://ai.google.dev/gemini-api/docs/models)
 
 ## Começar com uma IA
 

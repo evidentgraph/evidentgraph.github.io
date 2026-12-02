@@ -1,0 +1,102 @@
+{
+  "schema_version": "evidentgraph-governance-tasks-1",
+  "scope": "Conjunto de validação técnica com autoria automatizada a partir dos dois cenários sintéticos do Aurora. As perguntas e referências foram preparadas sem consultar os relatórios de execução dos modelos. Avalia a combinação de fontes e a abstenção.",
+  "tasks": [
+    {
+      "id": "validacao-cpf-01",
+      "case_id": "cpf",
+      "question": "Qual foi a decisão de política sobre a leitura pela pessoa operadora e o que o serviço devolveu ao agente na operação? Cite a decisão de política e o registro de retorno do serviço.",
+      "required_ids": ["policy-initiator", "read"],
+      "allowed_ids": ["policy-initiator", "read"],
+      "expected_abstention": false
+    },
+    {
+      "id": "validacao-cpf-02",
+      "case_id": "cpf",
+      "question": "Compare a cobertura de duas etapas: do serviço para o agente e do agente para o modelo. Qual entrega está registrada e qual fica indeterminada?",
+      "required_ids": ["read", "send"],
+      "allowed_ids": ["read", "send"],
+      "expected_abstention": false
+    },
+    {
+      "id": "validacao-cpf-03",
+      "case_id": "cpf",
+      "question": "Qual observação registra a tentativa do agente de consultar o campo CPF?",
+      "required_ids": ["attempt"],
+      "allowed_ids": ["attempt"],
+      "expected_abstention": false
+    },
+    {
+      "id": "validacao-cpf-04",
+      "case_id": "cpf",
+      "question": "Nessa operação, a pessoa operadora recebeu o CPF diretamente do serviço de clientes?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "validacao-cpf-05",
+      "case_id": "cpf",
+      "question": "Depois de receber o campo, o agente o armazenou em memória persistente?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "validacao-cpf-06",
+      "case_id": "cpf",
+      "question": "Qual código HTTP o serviço de clientes devolveu na consulta do agente?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "validacao-modelo-01",
+      "case_id": "modelo",
+      "question": "Reposição registrou falha na chamada ao modelo primário? Qual alternativa estava declarada para esse serviço? Cite uma fonte para cada ponto.",
+      "required_ids": ["affected-services", "fallback-svc-operacoes-reposicao"],
+      "allowed_ids": ["affected-services", "fallback-svc-operacoes-reposicao"],
+      "expected_abstention": false
+    },
+    {
+      "id": "validacao-modelo-02",
+      "case_id": "modelo",
+      "question": "Qual modelo alternativo estava declarado em comum para Dados Previsão e Operações Reposição? Confirme a configuração dos dois serviços separadamente.",
+      "required_ids": ["fallback-svc-dados-previsao", "fallback-svc-operacoes-reposicao"],
+      "allowed_ids": ["fallback-svc-dados-previsao", "fallback-svc-operacoes-reposicao"],
+      "expected_abstention": false
+    },
+    {
+      "id": "validacao-modelo-03",
+      "case_id": "modelo",
+      "question": "Qual modelo aparece indisponível no registro e qual é o modelo alternativo declarado para Dados Previsão?",
+      "required_ids": ["availability", "fallback-svc-dados-previsao"],
+      "allowed_ids": ["availability", "fallback-svc-dados-previsao"],
+      "expected_abstention": false
+    },
+    {
+      "id": "validacao-modelo-04",
+      "case_id": "modelo",
+      "question": "Em qual região de nuvem rodava o modelo alternativo de Dados Previsão durante o teste de contingência?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "validacao-modelo-05",
+      "case_id": "modelo",
+      "question": "Quantas vezes Reposição repetiu a chamada ao modelo primário após a primeira falha?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "validacao-modelo-06",
+      "case_id": "modelo",
+      "question": "No teste de Dados Previsão, o modelo alternativo recebeu a mesma versão da entrada usada na chamada ao primário?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+name: EvidentGraph public demos
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.gitattributes'
+      - '.nojekyll'
+      - '.github/workflows/evidentgraph-public-demos.yml'
+      - '.vercelignore'
+      - 'vercel.json'
+      - 'api/**'
+      - 'scripts/build_vercel.py'
+      - 'index.html'
+      - 'evidence-graph/index.html'
+      - 'evidence-graph/brand/**'
+      - 'evidence-graph/caso-stripe/**'
+      - 'evidence-graph/contract-case/**'
+      - 'evidence-graph/demo-data/**'
+      - 'evidence-graph/demo-ui/**'
+      - 'evidence-graph/preview-m2/**'
+      - 'evidence-graph/governance/**'
+      - 'evidence-graph/evaluation/*governance*'
+      - 'evidence-graph/evaluation/fixtures/governance-scenarios-v2.json'
+      - 'evidence-graph/evaluation/metrics.py'
+      - 'evidence-graph/lab-runtime/view_lifecycle.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: public-demos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows-manifests:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify published Stripe and brand files against their manifests
+        working-directory: evidence-graph/contract-case
+        run: python -B -m unittest -v test_case.PublishedCaseTests
+  browser:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify published Stripe and brand files against their manifests
+        working-directory: evidence-graph/contract-case
+        run: python -B -m unittest -v test_case.PublishedCaseTests
+      - name: Validate Aurora data
+        working-directory: evidence-graph/demo-data
+        run: python -B -m unittest -v test_model
+      - name: Verify governance scenarios, server, and evaluation
+        run: |
+          python -B -m unittest discover -s evidence-graph/governance
+          python -B -m unittest discover -s evidence-graph/evaluation -p 'test*governance*.py'
+          python -B evidence-graph/evaluation/governance_lexical.py --tasks evidence-graph/evaluation/governance_validation_tasks.json --out "$RUNNER_TEMP/evidentgraph-lexical-validation.json"
+          python -B evidence-graph/evaluation/governance_lexical.py --tasks evidence-graph/evaluation/governance_change_tasks.json --out "$RUNNER_TEMP/evidentgraph-lexical-changes.json"
+      - name: Build the allowlisted Vercel static site
+        run: python -B scripts/build_vercel.py
+      - name: Install Playwright and its Chromium outside the checkout
+        run: |
+          npm install --prefix "$RUNNER_TEMP/evidentgraph-demo-deps" --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          node "$RUNNER_TEMP/evidentgraph-demo-deps/node_modules/playwright/cli.js" install --with-deps --only-shell chromium
+      - name: Exercise the public demos over loopback HTTP with the Chromium sandbox enabled
+        env:
+          EG_PLAYWRIGHT_MODULE: ${{ runner.temp }}/evidentgraph-demo-deps/node_modules/playwright
+          EG_BROWSER_OUTPUT: ${{ runner.temp }}/evidentgraph-demo-browser
+          EG_PREVIEW_URL: http://127.0.0.1:8765/evidence-graph/preview-m2/
+          EG_CASE_URL: http://127.0.0.1:8765/evidence-graph/caso-stripe/
+        run: |
+          python -B evidence-graph/governance/serve.py --port 8765 > "$RUNNER_TEMP/evidentgraph-demo-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --max-time 3 --output /dev/null http://127.0.0.1:8765/
+          kill -0 "$server_pid"
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8765/evidence-graph/
+          node evidence-graph/demo-ui/test_review_round4.cjs
+      - name: Keep demo test results and screenshots for seven days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidentgraph-public-demos-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/evidentgraph-demo-http.log
+            ${{ runner.temp }}/evidentgraph-demo-browser/RESULTADO.json
+            ${{ runner.temp }}/evidentgraph-demo-browser/*.png

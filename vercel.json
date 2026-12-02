@@ -1,0 +1,52 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "python3 -B scripts/build_vercel.py",
+  "outputDirectory": "dist-public",
+  "functions": {
+    "api/governance.py": {
+      "includeFiles": "evidence-graph/governance/{serve.py,scenarios.json,web_budget.py}",
+      "excludeFiles": "{dist-public/**,docs/**,evidence-graph/!(governance)/**,**/test_*.py}",
+      "maxDuration": 30
+    }
+  },
+  "redirects": [
+    {
+      "source": "/evidence-graph",
+      "destination": "/evidence-graph/",
+      "permanent": true
+    },
+    {
+      "source": "/evidence-graph/caso-stripe",
+      "destination": "/evidence-graph/caso-stripe/",
+      "permanent": true
+    },
+    {
+      "source": "/evidence-graph/preview-m2",
+      "destination": "/evidence-graph/preview-m2/",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/governance/status",
+      "destination": "/api/governance?operation=status"
+    },
+    {
+      "source": "/api/governance/ask",
+      "destination": "/api/governance?operation=ask"
+    },
+    {
+      "source": "/evidence-graph/",
+      "destination": "/evidence-graph/index.html"
+    },
+    {
+      "source": "/evidence-graph/caso-stripe/",
+      "destination": "/evidence-graph/caso-stripe/index.html"
+    },
+    {
+      "source": "/evidence-graph/preview-m2/",
+      "destination": "/evidence-graph/preview-m2/index.html"
+    }
+  ]
+}
