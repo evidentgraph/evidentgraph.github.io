@@ -1,0 +1,45 @@
+'use strict';
+
+// Embedded in the public entry HTML so the navigation is ready before the dataset.
+(() => {
+  const entry = document.querySelector('base[data-entry-view]');
+  const params = new URLSearchParams(location.search);
+  const stripeEntry = entry.getAttribute('href') === '/evidence-graph/caso-stripe/';
+  const stripe = stripeEntry && params.get('source') !== 'aurora';
+  const titles = {
+    lineage: 'Mapa de dependências',
+    analysis: 'Análises de mudança',
+    inventory: 'Inventário',
+    governance: 'Governança de IA'
+  };
+  const requestedView = params.get('eg_view') ?? entry.dataset.entryView;
+  const view = Object.hasOwn(titles, requestedView) && !(stripeEntry && requestedView === 'governance')
+    ? requestedView : 'lineage';
+  const governance = view === 'governance';
+  const currentCase = governance ? 'governance' : stripe ? 'stripe' : 'aurora';
+
+  for (const link of document.querySelectorAll('[data-demo-entry]')) {
+    link.href = link.dataset.demoEntry;
+    if (!link.dataset.caseLink) continue;
+    if (link.dataset.caseLink === currentCase) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+
+  const sidebar = document.querySelector('.sidebar');
+  sidebar.querySelector(':scope > .workspace-label').hidden = governance;
+  sidebar.querySelector(':scope > nav').hidden = governance;
+  for (const button of sidebar.querySelectorAll('[data-view]')) {
+    const active = button.dataset.view === view;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  document.getElementById('breadcrumb').textContent = titles[view];
+  if (stripe) {
+    document.getElementById('contextName').textContent = 'Caso + simulação';
+    document.getElementById('workspaceEnvironment').textContent = 'Contratos públicos + consumidor simulado';
+    sidebar.querySelector('.side-foot .workspace-label').textContent = 'REVISÃO DOCUMENTAL';
+  }
+
+  document.documentElement.dataset.entryNavigation = 'ready';
+})();

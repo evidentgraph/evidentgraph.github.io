@@ -102,12 +102,17 @@ DIRECTORIES = {
 
 
 def demo_entry_html(body, directory, view):
-    """Keep workspace assets and navigation styles available at its short address."""
+    """Prepare navigation at the short address before deferred workspace scripts run."""
     entry_head = (
         f'<head>\n<base href="{directory}" data-entry-view="{view}">\n'
-        '<link rel="stylesheet" href="/evidence-graph/brand/navigation.css">'
+        '<link rel="stylesheet" href="/evidence-graph/brand/navigation.css">\n'
+        '<style>html:not([data-entry-navigation]) :is(.topbar, .sidebar-cases, '
+        '.sidebar > .workspace-label, .sidebar > nav) { visibility: hidden }</style>'
     ).encode("ascii")
-    return body.replace(b"<head>", entry_head, 1)
+    navigation = (ROOT / "evidence-graph" / "brand" / "entry-navigation.js").read_bytes()
+    return body.replace(b"<head>", entry_head, 1).replace(
+        b"</header>", b"</header>\n<script>\n" + navigation + b"</script>", 1,
+    )
 
 
 CONTENT_TYPES = {
