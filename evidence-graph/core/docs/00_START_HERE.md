@@ -1,37 +1,39 @@
-# START HERE — EvidentGraph Core
+# Índice técnico do EvidentGraph
 
-## Leitura atual — 10/11/2026
+## Começar
 
-**Primeiro acesso de equipe, orientação ou IA:** ler [CONTEXTO_PARA_IA.md](../../../CONTEXTO_PARA_IA.md). Ele é a síntese pública atual, disponível no clone padrão. Não requer Drive nem chat anterior.
+O [README da raiz](../../../README.md) descreve as demonstrações e traz os comandos para abrir o site e testar o adaptador. O [Core](../README.md) explica o problema, as hipóteses, a arquitetura implementada e como interpretar as evidências.
 
-**Desenvolvimento integral:** usar `codex/continuidade-20261109` e a [RETOMADA.md dessa branch](https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/evidence-graph/RETOMADA.md). A main contém o site; não contém todos os arquivos do laboratório. O guia descreve o que está em cada uma.
+A `main` publica o site. Para desenvolver, use a [branch de continuidade][continuidadesource]. Confira o Git e leia as instruções do repositório e os documentos da área antes de alterar arquivos. Em caso de divergência, priorize a orientação atual do responsável, o estado verificável do código e os checkpoints datados.
 
-Estado consolidado: Stripe e Aurora publicados com identidade Fenda; L7 integrada no desenvolvimento integral, sem reaplicar patches. O fluxo chat → GitHub → Pages → Edge foi conferido com o PR #4 em 10/11. A organização atual retira a demo Acme, preserva sua URL por redirecionamento e melhora a entrada documental. O PR #3 permanece separado; conferir seu estado antes de qualquer decisão futura.
+| Tarefa | Fonte |
+| --- | --- |
+| Rever a direção do produto | [Visão de produto e UX](12_PRODUCT_UX_VISION.md) · [Roadmap](07_MVP_ROADMAP.md) · [Decisões](08_DECISION_LOG.md) |
+| Entender a hipótese de pesquisa | [Contexto canônico](01_CANONICAL_CONTEXT.md) · [Registro de pesquisa](09_RESEARCH_LOG.md) |
+| Usar o adaptador com contratos locais | [Adaptador de contratos][contractsource] |
+| Conferir interface e laboratório | [Interface M3](../demo-ui/README.md) · [Laboratório][labsource] · [Checkpoint L7][l7source] |
 
-Ordem para resolver divergências: instrução atual do responsável e estado verificável do Git/código; guia e retomada atualizados; decisões e checkpoints datados; propostas históricas. Um status antigo de “somente local” não revoga uma publicação posterior. Esta orientação de leitura não transforma hipótese em capacidade implementada.
+## Estado do site e da validação
+
+- O [site](https://evidentgraph.github.io/) abre no caso Stripe. A entrada `/evidence-graph/` também encaminha para Stripe. Aurora tem atalho no seletor e [entrada direta](https://evidentgraph.github.io/evidence-graph/preview-m2/). O Git conserva a antiga demonstração Acme no [registro histórico](https://github.com/evidentgraph/evidentgraph.github.io/tree/756002f14f6d3c704f371247a965cfc431781830/evidence-graph).
+- Em 10/11, o [PR #4](https://github.com/evidentgraph/evidentgraph.github.io/pull/4) publicou o marcador do item ativo. No Edge foram conferidas as duas entradas, a navegação e Tab/Enter, com cinco arquivos conferidos por SHA-256. O [PR #5](https://github.com/evidentgraph/evidentgraph.github.io/pull/5) organizou a entrada documental, retirou oito arquivos obsoletos e encaminhou a entrada para Stripe. O Edge conferiu redirecionamento, Inventário, troca de fonte, mapa e acesso direto. Em 13/11, o [site foi transferido para a organização EvidentGraph](https://github.com/evidentgraph/evidentgraph.github.io/commit/b24b356e014ea6b441eac441b754035bef50c30d).
+- Em 24/11, o gerador passou a abrir e gravar texto em UTF-8 explicitamente. A [nova geração Stripe](https://github.com/evidentgraph/evidentgraph.github.io/commit/ef285a67aef8d265ec449c64519628971d972cfb) conservou as entradas e saídas dos 23 registros simulados. O [GitHub Pages](https://github.com/evidentgraph/evidentgraph.github.io/actions/runs/45525031013) publicou cinco arquivos. A conferência incluiu 47 arquivos por SHA-256, redirecionamentos e troca Stripe/Aurora no Edge. A branch de continuidade espelhou os cinco arquivos em [26/11](https://github.com/evidentgraph/evidentgraph.github.io/commit/5b99fdc80e7d705bb772685b6ffe371c3c42f03b).
+- A L7 está integrada na continuidade. O fechamento histórico em `41b2826` registrou 249 testes Python e 36 casos HTTP distintos, com três repetições do cenário de inicialização. Os resultados de UX, marca e publicação têm recortes próprios. O [PR #3](https://github.com/evidentgraph/evidentgraph.github.io/pull/3) fica separado, e seu estado remoto deve ser conferido antes de uma decisão de merge. Use o [checkpoint L7][l7source] para reproduzir aquele teste no ambiente documentado.
+
+O próximo passo de produto está no [roadmap](07_MVP_ROADMAP.md). Validação funcional, avaliação experimental, compreensão por usuários e validação comercial exigem evidências próprias.
+
+[continuidadesource]: https://github.com/evidentgraph/evidentgraph.github.io/tree/codex/continuidade-20261109
+[contractsource]: https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/evidence-graph/core/contract-case/README.md
+[labsource]: https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/evidence-graph/core/lab-runtime/README.md
+[l7source]: https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/evidence-graph/core/docs/30_L7_EVIDENCE_REVIEW.md
 
 ## Documentação histórica preservada
 
 As seções abaixo registram seus respectivos momentos. Afirmações antigas de trabalho pendente, somente local ou de demo preservada não substituem o estado atual acima.
 
-**Retomada em outro computador (09/11/2026):** ler primeiro
-[RETOMADA.md](../../RETOMADA.md). A branch `codex/continuidade-20261109`
-consolida o Core existente, fontes/testes antes locais e a publicação Fenda
-`83b3936`. As afirmações abaixo de “ainda somente local” descrevem a época
-dos registros; a consolidação de código está nesta branch, sem merge/deploy.
-Memória integral e relatórios privados exigem o pacote separado.
+Em 20/10/2026, o Core, o contexto da CTE-IA e as evidências finais da L7 foram reconciliados com o repositório. Em 09/11/2026, a branch de continuidade consolidou código e testes que antes estavam locais e incorporou a publicação Fenda `83b3936`. O [registro da CTE-IA](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/opportunities/cte-ia-2026/README.md) e as decisões D-013 e D-014 no [registro de decisões](08_DECISION_LOG.md) documentam o recorte da oportunidade à época.
 
-Persistent public memory of the canonical project. Public documents and separately preserved private sources sustain continuity; chat history is not required.
-
-## Integral continuity — received 2026-10-20
-
-All EvidentGraph work continues in this environment: research, architecture, implementation, product, UX, business, documentation, presentations, academic activities and opportunities. The integral transfer memory and CTE-IA context were read and reconciled with the existing repository. The original ZIP, its verified manifest, original call PDF and historical captures are preserved privately, together with the existing final L7 evidence. This preserves consolidated project context, not every message of the old chat.
-
-Read [the scoped instructions](../../AGENTS.md), decisions D-013/D-014 in [08_DECISION_LOG.md](./08_DECISION_LOG.md), and the [CTE-IA workspace](../../opportunities/cte-ia-2026/README.md). Its rules are a dated reading of the supplied PDF v1, not confirmation of current deadlines or eligibility. The private source directory is available through the repository-local `evidentgraph.privateContext` setting; exact paths and receipt records stay outside public Git.
-
-The technical handoff is complete. Instructions to return outputs to the previous assistant, reapply L7 or treat it as unsent are superseded. Preserve those records as history. Preparation of the CTE-IA proposal does not require a new L8 or release. Merge, deploy, publication, destructive actions, spending, third-party contact and application submission still require the user's specific approval here.
-
-## Current checkpoint — L7, 2026-10-19
+## Checkpoint histórico — L7, 2026-10-19
 
 **Consolidated UI corrections, 2026-10-23:** seven issues from the two automated
 reviews are implemented: mobile consumer details, comparison navigation, a return
@@ -40,7 +42,7 @@ sharing and fictional-data labels inside shared details. Twenty-three scoped
 local browser scenarios passed. Commit `de1cab2` updates the existing public
 preview and Stripe case; Pages built that commit, 34 public resources matched
 their prepared bytes and 19 applicable scenarios passed again over HTTPS. See
-[36_M3_CONSOLIDATED_UX_FIXES.md](./36_M3_CONSOLIDATED_UX_FIXES.md).
+[36_M3_CONSOLIDATED_UX_FIXES.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/36_M3_CONSOLIDATED_UX_FIXES.md).
 The earlier seven-item correction queue is superseded by this implementation;
 participant retesting remains pending. Feature checkout/index, PR #3 and L7
 remain preserved. Adapter, tests and complementary docs are still local.
@@ -53,7 +55,7 @@ license and explicitly synthetic consumer results. Pages built that commit;
 34 public resources matched their prepared bytes and eleven focused scenarios
 passed over HTTPS. The existing preview URL remains valid, with a link to
 `/evidence-graph/caso-stripe/`. See
-[35_PUBLIC_UI_AND_STRIPE_CASE.md](./35_PUBLIC_UI_AND_STRIPE_CASE.md).
+[35_PUBLIC_UI_AND_STRIPE_CASE.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/35_PUBLIC_UI_AND_STRIPE_CASE.md).
 This supersedes the unpublished status of the viewer increments below, while
 the adapter, tests and complementary docs remain locally modified. PR #3 and
 historical L7 are unmerged and unchanged; the authorization is for this release.
@@ -65,7 +67,7 @@ loss of a subscription association without an exception and a limited migrated
 reader, including review requests for insufficient input. Nine authored scenarios
 produce 23 execution records, shown in the existing review, graph/list, details
 and exports. Real consumers remain UNKNOWN; this is not Stripe runtime or
-customer validation. See [34_SIMULATED_CONSUMER.md](./34_SIMULATED_CONSUMER.md).
+customer validation. See [34_SIMULATED_CONSUMER.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/34_SIMULATED_CONSUMER.md).
 The documentary-only mode and Aurora 240/512 remain available. This increment
 is local and unpublished; it does not modify L7.
 
@@ -76,8 +78,8 @@ orientation, a narrow-screen list and links to specific details/evidence, and
 clears stale history notifications. A bounded OpenAPI adapter renders a public
 contract change in an isolated copy of the same experience, with consumers
 UNKNOWN and execution NOT_VERIFIED. See
-[33_M3_REVIEW_AND_PUBLIC_CASE.md](./33_M3_REVIEW_AND_PUBLIC_CASE.md) and
-[the adapter](../contract-case/README.md). This work is local; the public release
+[33_M3_REVIEW_AND_PUBLIC_CASE.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/33_M3_REVIEW_AND_PUBLIC_CASE.md) and
+[the adapter](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/contract-case/README.md). This work is local; the public release
 remains a147eaf. It does not reopen L7 or establish customer validation.
 
 **M3 review round 2, 2026-10-22 — published and checked:** the owner authorized
@@ -85,7 +87,7 @@ corrections after the internal reports and an AI interface review. The graph now
 opens on the selected change's paths at a readable scale; map controls, text
 contrast, field names and view labels were improved. URL/history restore section,
 change, selection and filters without sharing local notes. Read
-[32_M3_REVIEW_ROUND_2.md](./32_M3_REVIEW_ROUND_2.md) for the scoped checks and limits.
+[32_M3_REVIEW_ROUND_2.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/32_M3_REVIEW_ROUND_2.md) for the scoped checks and limits.
 The owner then authorized publication. Five UI files were published on `main` in
 [`a147eaf`](https://github.com/evidentgraph/evidentgraph.github.io/commit/a147eaf8a0f89758fce84760c1a6495214bd9f77).
 Pages built that commit, ten public resources matched the tested sources, and the
@@ -101,13 +103,13 @@ Five evaluation UI files were published on `main` in
 Pages completed that build; ten public resources matched the release and the
 eight focused browser scenarios passed over public HTTPS. Documentation and the
 new DOM test remain local on the feature checkout. Read
-[31_M3_USABILITY_ADJUSTMENTS.md](./31_M3_USABILITY_ADJUSTMENTS.md) for navigation,
+[31_M3_USABILITY_ADJUSTMENTS.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/31_M3_USABILITY_ADJUSTMENTS.md) for navigation,
 explanations and checks. The local browser dependency failure was resolved without
 privileged installation; actual captures were inspected. A new participant retest
 remains pending. This does not
 reopen L7 or replace its historical validation below.
 
-Read [30_L7_EVIDENCE_REVIEW.md](./30_L7_EVIDENCE_REVIEW.md) and [review-ui/README.md](../review-ui/README.md). PR [#3](https://github.com/evidentgraph/evidentgraph.github.io/pull/3) remains a draft on `feat/core-runtime-lab-20261015`. **L7 pronta para revisão de merge; publicação não autorizada.** No merge, deploy or push to `main` is authorized.
+Read [30_L7_EVIDENCE_REVIEW.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/30_L7_EVIDENCE_REVIEW.md) and [review-ui/README.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/review-ui/README.md). PR [#3](https://github.com/evidentgraph/evidentgraph.github.io/pull/3) remains a draft on `feat/core-runtime-lab-20261015`. **L7 pronta para revisão de merge; publicação não autorizada.** No merge, deploy or push to `main` is authorized.
 
 L7 presents indication, bounded inference and recorded test outcomes separately in the existing graph/list and operational review. Aurora Revisão (13 assets/12 relations) and Aurora Validação (9/8) are separate from the preserved Grupo Aurora (240/512). Showing historical results does not execute tests; UNKNOWN remains inconclusive. Notes do not change evidence or outcomes.
 
@@ -127,7 +129,7 @@ The original `41b2826` documentation commit changed this file, checkpoint 30 and
 
 ## Previous checkpoint — L6-B, 2026-10-16
 
-Read [29_L6B_INFERENCE_AND_SEMANTICS.md](./29_L6B_INFERENCE_AND_SEMANTICS.md) and [refinement/PROTOCOL.md](../evaluation/refinement/PROTOCOL.md). Work is in PR #3, branch `feat/core-runtime-lab-20261015`; no automatic merge or deploy.
+Read [29_L6B_INFERENCE_AND_SEMANTICS.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/29_L6B_INFERENCE_AND_SEMANTICS.md) and [refinement/PROTOCOL.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/evaluation/refinement/PROTOCOL.md). Work is in PR #3, branch `feat/core-runtime-lab-20261015`; no automatic merge or deploy.
 
 L6-B separates declared requirements, observed field access, potential impact, bounded exception inference, execution confirmation and semantic correctness. It adds source evidence S through a deliberately limited AST analyzer, under exact local response assumptions. Unsupported syntax and invalid scope/hash/validity produce UNKNOWN.
 
@@ -137,7 +139,7 @@ Eight new cases: 3 correct exception predictions, 5 unknown. Three tasks violate
 
 229 local tests passed: 124 previous lab regressions, 43 L6-A, 62 L6-B. The workflow includes all three groups; consult the actual commit/run for CI status. No new UI/Pages/browser claim. The five new Python blobs match the locally tested files.
 
-## Resume here
+## Orientação histórica após L7
 
 1. Review PR #3, checkpoint 30 and the exact successful runs above; keep the PR a draft until the owner decides otherwise.
 2. Read checkpoint 29 and `evaluation/refinement/README.md` for the unchanged experimental limits.
@@ -165,15 +167,15 @@ from Core and Campus Mobile.
 - [M1: data/reference model](./15_M1_VALIDATION.md).
 - [M2: review](./16_M2_PREVIEW.md), [graph/list restoration](./17_M2_GRAPH_REVIEW.md).
 - [M3: asset investigation](./18_ASSET_INVESTIGATION.md). Evaluation at `/evidence-graph/preview-m2/`; older `/evidence-graph/` preserved.
-- [L1: real local HTTP/SQLite/OTel](./21_RETOMADA_CORE_E_LABORATORIO.md).
-- [L2: capture adapter](./23_LAB_EVIDENCE_UI.md).
-- [L3: source, notes and HTTP tests](./25_L3_BROWSER_VALIDATION.md).
-- [L4: capture history](./26_L4_CAPTURE_HISTORY.md), limited to L1 schema.
-- [L5: local endpoint authorization](./27_L5_LOCAL_AUTHORIZATION.md), separate schema/viewer.
-- [L6-A: baseline source evaluation](./28_L6_EVIDENCE_EXPERIMENT.md), unchanged.
-- [L6-B: bounded inference and semantics](./29_L6B_INFERENCE_AND_SEMANTICS.md), unchanged.
-- [L7: review by evidence level and HTTP validation](./30_L7_EVIDENCE_REVIEW.md).
-- [Roadmap](./24_CORE_NEXT_STEPS.md), [user evaluation script](./22_ROTEIRO_AVALIACAO_M3.md).
+- [L1: real local HTTP/SQLite/OTel](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/21_RETOMADA_CORE_E_LABORATORIO.md).
+- [L2: capture adapter](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/23_LAB_EVIDENCE_UI.md).
+- [L3: source, notes and HTTP tests](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/25_L3_BROWSER_VALIDATION.md).
+- [L4: capture history](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/26_L4_CAPTURE_HISTORY.md), limited to L1 schema.
+- [L5: local endpoint authorization](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/27_L5_LOCAL_AUTHORIZATION.md), separate schema/viewer.
+- [L6-A: baseline source evaluation](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/28_L6_EVIDENCE_EXPERIMENT.md), unchanged.
+- [L6-B: bounded inference and semantics](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/29_L6B_INFERENCE_AND_SEMANTICS.md), unchanged.
+- [L7: review by evidence level and HTTP validation](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/30_L7_EVIDENCE_REVIEW.md).
+- [Roadmap](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/24_CORE_NEXT_STEPS.md), [user evaluation script](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/22_ROTEIRO_AVALIACAO_M3.md).
 
 ## Rules
 

@@ -1,5 +1,19 @@
 # MVP & Roadmap
 
+## Trabalho atual
+
+A **revisão local de um campo removido** está implementada no checkout de desenvolvimento. A CLI `review_change.py` recebe dois contratos OpenAPI e o escopo da mudança, inclui um registro de teste opcional e devolve uma análise em Markdown ou JSON. [Adaptador e exemplos](https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/evidence-graph/core/contract-case/README.md)
+
+**Aceite local, 02/12/2026.** O exemplo sintético de pedidos reproduz regressão confirmada, teste sem regressão observada e evidência insuficiente. A suíte do adaptador, leitores simulados e revisor passou com 29 testes no Windows. O QA independente reproduziu casos ambíguos de schema, conferiu a correção pelo comando e repetiu a suíte. Os resultados se limitam aos cenários executados.
+
+**Próxima ação proposta.** Avaliar o relatório em uma mudança de API real com uma integração autorizada. Usar os resultados dessa revisão para decidir se vale executar o mesmo comando em um pull request.
+
+O reteste humano da jornada Stripe segue aberto. Peça à pessoa que identifique, sem orientação, a associação que mudou, a evidência que a sustenta e quando seria preciso pedir revisão. Em paralelo, o discovery deve investigar como equipes revisam mudanças hoje e o que autorizariam medir em um piloto delimitado. Amplie a trilha temporal, o contexto de identidade ou a extração documental com IA somente depois de confirmar a necessidade e definir critérios de avaliação. [Roteiro do reteste](https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/evidence-graph/core/docs/34_SIMULATED_CONSUMER.md#implicação-para-produto-e-próximo-limite)
+
+## Registro histórico — M1, outubro de 2026
+
+O plano abaixo preserva a sequência original. Consulte [o índice técnico](00_START_HERE.md) para as etapas executadas e o estado atual.
+
 **Updated:** 2026-10-13, M1 checkpoint  
 **Status:** M0 documented; M1 synthetic data/reference implementation tested; replacement UI and real PoC pending  
 **Product specification:** [12_PRODUCT_UX_VISION.md](./12_PRODUCT_UX_VISION.md)

@@ -1,10 +1,10 @@
 # EvidentGraph — Grupo Aurora
 
-## Leitura atual — 10/11/2026
+## Experiência pública
 
 Esta é a entrada atual do **Grupo Aurora**, com 240 ativos e 512 relações fictícios. `preview-m2` é o nome histórico da pasta, não indicação de que a experiência esteja abandonada. O site usa identidade Fenda, mantém grafo/lista e revisão operacional e foi conferido no Edge no teste de publicação de 10/11.
 
-Abrir [Aurora](https://evidentgraph.github.io/evidence-graph/preview-m2/) ou o [caso Stripe](https://evidentgraph.github.io/evidence-graph/caso-stripe/). A antiga entrada `/evidence-graph/` agora encaminha para Stripe. Para contexto e limites, ler o [guia para IA e pessoas](../../CONTEXTO_PARA_IA.md).
+Abra [Aurora](https://evidentgraph.github.io/evidence-graph/preview-m2/) ou o [caso Stripe](https://evidentgraph.github.io/evidence-graph/caso-stripe/). A entrada `/evidence-graph/` encaminha para Stripe. O [README da raiz](../../README.md) apresenta ambas as experiências, e o [Core](../core/README.md) explica seus limites.
 
 Os dados e o manifesto deste diretório estão versionados para o GitHub Pages. Servir a raiz do checkout para carregar os ativos compartilhados. Resultados e tempos de rodadas anteriores abaixo são históricos; o teste básico recente não equivale a uma revalidação integral das suítes nem a validação com usuários.
 
@@ -17,14 +17,14 @@ implementados, publicados e conferidos por HTTPS.
 Incluem análise legível no celular, foco de teclado, aviso de dados fictícios
 nos detalhes e preservação do exemplo Stripe nos links. Os 23 cenários locais
 passaram; 19 aplicáveis passaram novamente no site e 34 recursos públicos
-conferiram por hash. Ver [escopo e resultados](../core/docs/36_M3_CONSOLIDATED_UX_FIXES.md).
+conferiram por hash. Ver [escopo e resultados](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/36_M3_CONSOLIDATED_UX_FIXES.md).
 Reteste com pessoas continua pendente.
 
 **Publicação em 22/10/2026, commit 64fa503:** orientação do mapa, entrada em lista
 no estreito, links de detalhe/evidência e histórico corrigido estão publicados.
 O menu inclui um atalho para o [caso Stripe com consumidor simulado](https://evidentgraph.github.io/evidence-graph/caso-stripe/?source=case&eg_view=analysis&eg_change=CASE-001&eg_scope=all&eg_technical=1),
-em página separada do catálogo fictício. Ver [publicação e verificação HTTPS](../core/docs/35_PUBLIC_UI_AND_STRIPE_CASE.md)
-e [rodada 3](../core/docs/33_M3_REVIEW_AND_PUBLIC_CASE.md). Este README e os registros
+em página separada do catálogo fictício. Ver [publicação e verificação HTTPS](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/35_PUBLIC_UI_AND_STRIPE_CASE.md)
+e [rodada 3](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/33_M3_REVIEW_AND_PUBLIC_CASE.md). Este README e os registros
 complementares continuam localmente modificados; o commit publica a interface
 e os arquivos estáticos do caso, preservando a distinção entre fontes e simulação.
 
@@ -32,11 +32,13 @@ Versão de avaliação com grafo, lista, investigação por ativo e análise de 
 
 ## Abrir
 
-Depois de gerados/versionados os dados, abrir `index.html` ou o endereço do GitHub Pages. Não há backend ou credenciais. Para regenerar:
+Para abrir a experiência com os dados versionados, sirva a raiz do checkout.
 
 ```sh
-python3 evidence-graph/core/demo-ui/build_preview.py
+python3 -m http.server 8765 --bind 127.0.0.1
 ```
+
+Abra [Aurora local](http://127.0.0.1:8765/evidence-graph/preview-m2/). No Windows, use `python` ou `py -3` se for o executável instalado. Para regenerar os dados durante o desenvolvimento, consulte [o gerador e seus testes](../core/demo-ui/README.md).
 
 ## Funcionalidades
 
@@ -61,7 +63,7 @@ Os cinco arquivos da interface foram publicados com autorização em
 com conferência de dez recursos e oito cenários de navegador sobre HTTPS público.
 Este README, o registro da rodada e o teste DOM ainda têm alterações locais.
 Resultados, dados sintéticos e limites da análise não mudaram. Evidências em
-[31_M3_USABILITY_ADJUSTMENTS.md](../core/docs/31_M3_USABILITY_ADJUSTMENTS.md).
+[31_M3_USABILITY_ADJUSTMENTS.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/31_M3_USABILITY_ADJUSTMENTS.md).
 
 ## Testes
 
@@ -107,4 +109,4 @@ dez recursos públicos conferidos por hash e os mesmos 16 cenários aprovados em
 HTTPS. Essas repetições não aumentam os totais. Reteste com pessoas e nova revisão
 pela IA pendentes; textos foram preparados, sem envio. Este README e os registros
 de verificação permanecem no checkout local. Registro:
-[32_M3_REVIEW_ROUND_2.md](../core/docs/32_M3_REVIEW_ROUND_2.md).
+[32_M3_REVIEW_ROUND_2.md](https://github.com/evidentgraph/evidentgraph.github.io/blob/5b99fdc80e7d705bb772685b6ffe371c3c42f03b/evidence-graph/core/docs/32_M3_REVIEW_ROUND_2.md).

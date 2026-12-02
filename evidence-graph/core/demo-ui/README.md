@@ -13,4 +13,4 @@ Informe `CHROMIUM_PATH` quando Chromium não estiver em `/usr/bin/chromium`. Pla
 
 ## Contexto e versões
 
-Ler [CONTEXTO_PARA_IA.md](../../../CONTEXTO_PARA_IA.md) para o estado atual. A [branch de continuidade](https://github.com/evidentgraph/evidentgraph.github.io/tree/codex/continuidade-20261109/evidence-graph/core/demo-ui) contém testes posteriores de navegação e do consumidor simulado. A existência de um arquivo de teste não comprova uma execução atual.
+O [README da raiz](../../../README.md) mostra como abrir o site com os arquivos versionados. Para estado e histórico, consulte [o índice técnico](../docs/00_START_HERE.md). A [branch de continuidade](https://github.com/evidentgraph/evidentgraph.github.io/tree/codex/continuidade-20261109/evidence-graph/core/demo-ui) contém testes posteriores de navegação e do consumidor simulado. Compare cada resultado com a revisão e o ambiente registrados.

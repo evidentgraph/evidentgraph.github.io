@@ -9,6 +9,17 @@ import unittest
 from build_case import build, inspect_case, make_bundle
 
 
+class PublishedCaseTests(unittest.TestCase):
+    def test_published_case_and_brand_match_their_manifests(self):
+        site = Path(__file__).resolve().parents[2]
+        for directory, field in [('caso-stripe', 'outputs_sha256'), ('brand', 'files_sha256')]:
+            folder = site / directory
+            manifest = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
+            for name, digest in manifest[field].items():
+                with self.subTest(asset=f'{directory}/{name}'):
+                    self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), digest)
+
+
 class ContractCaseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -76,6 +87,35 @@ class ContractCaseTests(unittest.TestCase):
                        {'$ref': '#/components/schemas/Response'}]:
             with self.subTest(schema=schema):
                 self.after['components']['schemas']['Response'] = schema
+                self.write()
+                with self.assertRaises(ValueError):
+                    inspect_case(self.path)
+
+    def test_structural_siblings_cannot_be_ignored_when_resolving_schemas(self):
+        self.after['openapi'] = '3.1.0'
+        target = self.after['paths']['/items/{id}']['get']['responses']['200']['content']['application/json']
+        for wrapper in [
+            {'$ref': '#/components/schemas/Response'},
+            {'anyOf': [self.after['components']['schemas']['Response']]},
+        ]:
+            with self.subTest(wrapper=wrapper):
+                target['schema'] = {**wrapper, 'properties': {'old_id': {'type': 'string'}},
+                                    'required': ['old_id']}
+                self.write()
+                with self.assertRaisesRegex(ValueError, 'Structural siblings'):
+                    inspect_case(self.path)
+
+    def test_array_and_conditional_responses_require_manual_review(self):
+        self.after['openapi'] = '3.1.0'
+        target = self.after['paths']['/items/{id}']['get']['responses']['200']['content']['application/json']
+        for schema in [
+            {'type': 'array', 'items': {'type': 'object', 'properties': {'old_id': {'type': 'string'}}},
+             'properties': {}},
+            {'type': 'object', 'properties': {}, 'if': {'required': ['active']},
+             'then': {'properties': {'old_id': {'type': 'string'}}}},
+        ]:
+            with self.subTest(schema=schema):
+                target['schema'] = schema
                 self.write()
                 with self.assertRaises(ValueError):
                     inspect_case(self.path)

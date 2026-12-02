@@ -1,4 +1,51 @@
-# Revisão local de um campo removido de contrato
+# Revisão de remoção de um campo de API
+
+## Relatório local de mudança e teste
+
+`review_change.py` recebe dois contratos OpenAPI 3 em JSON, uma operação e um caminho
+de campo. Confere a remoção na declaração da resposta JSON escolhida e produz Markdown
+ou JSON. Um resultado de teste opcional acrescenta a evidência sobre uma integração.
+O comando usa Python 3.12 ou posterior e a biblioteca padrão.
+
+A partir deste diretório, rode o exemplo sintético de pedidos para gerar os resultados
+dos leitores antigo e adaptado. Cada execução compara a mesma expectativa de negócio nas
+duas versões do contrato.
+
+```sh
+python -B examples/orders/run_test.py legacy > teste-legado.json
+python -B examples/orders/run_test.py adapted > teste-adaptado.json
+python -B review_change.py --before examples/orders/before.json --after examples/orders/after.json --method GET --endpoint "/orders/{id}" --field customer_id --evidence teste-legado.json
+python -B review_change.py --before examples/orders/before.json --after examples/orders/after.json --method GET --endpoint "/orders/{id}" --field customer_id --evidence teste-adaptado.json --format json
+python -B review_change.py --before examples/orders/before.json --after examples/orders/after.json --method GET --endpoint "/orders/{id}" --field customer_id
+```
+
+O primeiro relatório mostra **regressão confirmada no cenário testado**. O segundo
+registra **sem regressão observada no cenário testado**. O terceiro registra **evidência
+insuficiente**, mesmo com a remoção documentada. Os dois arquivos de teste do exemplo
+são gerados localmente. Use destinos fora do Git para resultados de trabalho.
+
+- `--field` recebe um segmento. Para `parent.details.id`, passe
+  `--field parent --field details --field id`. `--status` escolhe a resposta e tem valor
+  padrão `200`. A mídia deve ser `application/json`.
+- `--evidence` aceita um JSON `eg-consumer-test/v1`, no formato emitido pelo exemplo.
+  Identifique o cenário em `id`, a integração em `integration`, sua revisão em
+  `revision` e o comportamento esperado em `expectation`. O objeto `scope` contém
+  `method` em maiúsculas, `endpoint`, `response_status` como texto e `field` como lista de
+  segmentos. `before` e `after` guardam `contract_sha256` dos arquivos OpenAPI exatos e
+  `outcome` com `passed`, `failed` ou `not_run`.
+- Um teste de outro escopo, hashes divergentes ou uma execução anterior inconclusiva
+  deixa a integração sem evidência suficiente. O relatório preserva a fonte do resultado
+  fornecido. A autoria, a execução e a cobertura do teste dependem da fonte.
+- A saída vai para o terminal. Use `--format json` para consumo por ferramentas
+  e redirecione para um arquivo se quiser guardá-la. Erros de entrada ou seleção
+  fora do recorte retornam código 2. Uma análise concluída retorna 0 para qualquer
+  um dos três resultados do consumidor.
+
+O revisor consulta arquivos locais e preserva os originais. O relatório contém apenas
+o recorte da operação, hashes, nomes de arquivos e os dados selecionados da evidência.
+Revise esses dados antes de compartilhar material de uma integração privada.
+
+## Gerador da visualização para contratos públicos
 
 Este adaptador recebe dois contratos OpenAPI 3 JSON e uma descrição delimitada
 do caso. Confere a presença do campo selecionado antes e sua ausência no mesmo
@@ -87,7 +134,8 @@ adotada pela integração, seu uso do campo e um teste pertinente.
 - Dois arquivos JSON de até 10 MiB cada, OpenAPI 3, resposta `application/json`.
 - Caminho de propriedades explícitas de um objeto. Referências internas e
   `anyOf` com uma única alternativa são percorridos; composições ambíguas,
-  ciclos no caminho e pais ausentes exigem revisão manual.
+  condicionais, listas, chaves estruturais junto a essas referências, ciclos
+  e pais ausentes exigem revisão manual.
 - Referências externas, JSON inválido/duplicado, hashes divergentes e um campo
   não removido são recusados. Nenhum endereço externo é resolvido.
 - O hash verifica integridade da cópia, não autentica sua autoria. A classificação
@@ -102,8 +150,9 @@ cd evidence-graph/core/contract-case
 python3 -m unittest -v test_case
 ```
 
-Oito testes usam contratos mínimos fictícios para verificar recusas, hashes,
+Os testes usam contratos mínimos fictícios para verificar recusas, hashes,
 preservação da saída, separação das versões e ausência de consumidores inventados.
+Também conferem os arquivos do caso Stripe e da marca pelos manifestos publicados.
 Os percursos reais de navegador estão em `../demo-ui/test_review_round3.cjs`;
 fornecer `EG_PLAYWRIGHT_MODULE`, `EG_PREVIEW_URL`, `EG_CASE_URL` e uma pasta nova
 externa em `EG_BROWSER_OUTPUT`. Usam sandbox habilitado e não instalam navegador.
@@ -148,12 +197,13 @@ As divergências do leitor antigo são o fenômeno demonstrado, não falhas da s
 
 ```sh
 cd evidence-graph/core/contract-case
-python3 -m unittest -v test_case test_consumer_demo
+python3 -m unittest -v test_case test_consumer_demo test_review_change
 ```
 
-Dezoito testes (oito anteriores e dez do incremento) verificam o adaptador,
-abstenção, recusa de fontes/escopos divergentes, vínculo dos bytes e alterações
-de entrada que mudam a saída. O navegador usa
+As suítes verificam o adaptador, a integridade dos ativos publicados, os leitores
+simulados e o revisor. Cobrem mudanças de entrada, resultados de teste divergentes,
+ausência de evidência e o vínculo entre os hashes dos contratos e o resultado.
+O teste de navegador usa
 `../demo-ui/test_consumer_demo.cjs` com `EG_PLAYWRIGHT_MODULE`, `EG_CASE_URL`
 e uma nova pasta externa em `EG_BROWSER_OUTPUT`.
 

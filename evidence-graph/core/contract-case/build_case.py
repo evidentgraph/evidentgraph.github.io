@@ -58,14 +58,11 @@ def https_url(value):
     return value
 
 
-def spec_input(recipe, key, folder):
-    entry = recipe[key]
-    raw, spec = load_json((folder / entry['file']).resolve())
-    if sha(raw) != entry['sha256']:
-        raise ValueError('Input hash mismatch: ' + key)
+def validate_openapi(spec):
     if not isinstance(spec, dict) or not str(spec.get('openapi', '')).startswith('3.'):
         raise ValueError('Expected OpenAPI 3 JSON')
-    if not isinstance(spec.get('info', {}).get('version'), str):
+    info = spec.get('info')
+    if not isinstance(info, dict) or not isinstance(info.get('version'), str) or not info['version'].strip():
         raise ValueError('Missing contract version')
     queue = [spec]
     while queue:
@@ -76,6 +73,14 @@ def spec_input(recipe, key, folder):
             queue.extend(item.values())
         elif isinstance(item, list):
             queue.extend(item)
+
+
+def spec_input(recipe, key, folder):
+    entry = recipe[key]
+    raw, spec = load_json((folder / entry['file']).resolve())
+    if sha(raw) != entry['sha256']:
+        raise ValueError('Input hash mismatch: ' + key)
+    validate_openapi(spec)
     return raw, spec, {'id': key, 'url': https_url(entry['url']), 'sha256': sha(raw),
                        'version': spec['info']['version'], 'file': 'sources/' + key + '.json'}
 
@@ -85,11 +90,20 @@ def token(value):
 
 
 def dereference(spec, node, pointer):
+    annotations = {
+        'title', 'summary', 'description', 'default', 'example', 'examples', '$comment',
+        'deprecated', 'readOnly', 'writeOnly', 'nullable', 'xml', 'externalDocs',
+    }
     visited = set()
     for _ in range(64):
         if not isinstance(node, dict):
             raise ValueError('Unsupported response schema')
-        if '$ref' in node:
+        wrapper = '$ref' if '$ref' in node else 'anyOf' if 'anyOf' in node else None
+        if wrapper is not None and any(
+            key != wrapper and key not in annotations and not key.startswith('x-') for key in node
+        ):
+            raise ValueError('Structural siblings in the selected schema require manual review')
+        if wrapper == '$ref':
             ref = node['$ref']
             if ref in visited:
                 raise ValueError('Cyclic reference in the selected path')
@@ -99,10 +113,13 @@ def dereference(spec, node, pointer):
                 key = part.replace('~1', '/').replace('~0', '~')
                 node = node[int(key)] if isinstance(node, list) else node[key]
             pointer = ref
-        elif 'anyOf' in node and len(node['anyOf']) == 1:
+        elif wrapper == 'anyOf' and isinstance(node['anyOf'], list) and len(node['anyOf']) == 1:
             node = node['anyOf'][0]
             pointer += '/anyOf/0'
-        elif any(key in node for key in ['allOf', 'oneOf', 'anyOf', 'not']):
+        elif any(key in node for key in (
+            'allOf', 'oneOf', 'anyOf', 'not', 'if', 'then', 'else', 'dependentSchemas', 'dependencies',
+            '$dynamicRef', '$recursiveRef',
+        )):
             raise ValueError('Composite selected schemas require manual review')
         else:
             return node, pointer
@@ -116,7 +133,7 @@ def field_at(spec, recipe, fields):
     for index, name in enumerate(fields):
         node, pointer = dereference(spec, node, pointer)
         props = node.get('properties')
-        if not isinstance(props, dict):
+        if node.get('type', 'object') != 'object' or not isinstance(props, dict):
             raise ValueError('Selected path must have explicit object properties')
         if name not in props:
             if index != len(fields) - 1:
