@@ -1,0 +1,159 @@
+{
+  "schema_version": "evidentgraph-governance-evaluation-1",
+  "tasks_sha256": "0ed760202ae97f726d15b2f99a3f9f354048e4a709c309c146a29b4332df5f15",
+  "scenarios_sha256": "615379e43213a656ae389aad637df99968c8774481fb6788a2886ef1db6c447e",
+  "task_scope": "Três entradas públicas, com uma seleção de evidências e uma abstenção esperada em cada uma.",
+  "selected_task_ids": [
+    "stripe-01",
+    "aurora-01",
+    "governanca-01",
+    "stripe-02",
+    "aurora-02",
+    "governanca-02"
+  ],
+  "server": "https://evidentgraph.vercel.app",
+  "demo_scenarios_sha256": "a6449cc8c737a99a0269d754b49a71148a07bbc11c4dd05e45bd48e83d4d09d5",
+  "preflight": {
+    "scenarios_sha256": "615379e43213a656ae389aad637df99968c8774481fb6788a2886ef1db6c447e",
+    "demo_scenarios_sha256": "a6449cc8c737a99a0269d754b49a71148a07bbc11c4dd05e45bd48e83d4d09d5",
+    "selection_version": "eg-evidence-selection-v2",
+    "provider": "gemini",
+    "configured_model": "gemini-4-hydrogen",
+    "configured_reasoning_effort": "medium"
+  },
+  "api": {
+    "summary": {
+      "tasks": 6,
+      "valid_responses": 6,
+      "errors": 0,
+      "answerable_tasks": 3,
+      "answered_answerable": 3,
+      "coverage_answerable": 1.0,
+      "selection_correct": 3,
+      "selection_accuracy_answered": 1.0,
+      "selection_success_over_answerable": 1.0,
+      "abstention_tasks": 3,
+      "abstentions": 3,
+      "correct_abstentions": 3,
+      "abstention_success_rate": 1.0,
+      "answers_on_abstention_tasks": 0,
+      "responses_with_unexpected_evidence": 0,
+      "api_latency_ms": {
+        "median": 3532.1345,
+        "max": 4390.967
+      },
+      "models": [
+        "gemini-4-hydrogen"
+      ],
+      "selection_versions": [
+        "eg-evidence-selection-v2"
+      ]
+    },
+    "results": [
+      {
+        "task_id": "stripe-01",
+        "case_id": "stripe-subscription-id",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 4026.348,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "after-legacy"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "aurora-01",
+        "case_id": "aurora-CHG-001",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3358.628,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "consumer-svc-comercial-pedidos"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "governanca-01",
+        "case_id": "cpf",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 4390.967,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "permission-gap",
+          "policy-initiator",
+          "policy-effective"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "stripe-02",
+        "case_id": "stripe-subscription-id",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3705.641,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "aurora-02",
+        "case_id": "aurora-CHG-001",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3243.444,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "governanca-02",
+        "case_id": "cpf",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3337.809,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      }
+    ]
+  }
+}

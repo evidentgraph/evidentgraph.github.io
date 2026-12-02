@@ -291,3 +291,5 @@ python -B evidence-graph/evaluation/evaluate_governance.py --public-site --provi
 ~~~
 
 Para testar um servidor local com a mesma configuração, omita --public-site. Se necessário, indique a URL local com --base-url.
+
+Em 2 de dezembro de 2026, na versão 4fd1aad publicada na Vercel, o Gemini 4 Hydrogen com raciocínio médio selecionou as evidências esperadas nas três perguntas respondíveis e se absteve nas três sem evidência. A mediana de latência da API foi de 3,53 s. A rodada cobre um recorte por entrada. [Relatório de produção](reports/hydrogen-tres-entradas-producao-20261202.json)
