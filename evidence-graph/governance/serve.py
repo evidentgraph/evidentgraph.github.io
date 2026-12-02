@@ -275,7 +275,7 @@ def ask_provider(settings, case, question, *, provider="custom"):
     request = Request(settings.endpoint, json.dumps(body, ensure_ascii=False).encode("utf-8"), headers)
     try:
         opener = build_opener(ProxyHandler({}), NoRedirect())
-        with opener.open(request, timeout=20) as response:
+        with opener.open(request, timeout=30 if effort else 20) as response:
             raw = response.read(MAX_PROVIDER_BYTES + 1)
     except HTTPError as error:
         error.close()
