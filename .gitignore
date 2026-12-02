@@ -1,0 +1,15 @@
+# Contexto de trabalho e dados privados
+contexto-privado/
+Sidi - curso/
+Vector.txt
+EvidentGraph-privado/
+EvidentGraph-L7-evidencias-*/
+EvidentGraph_Migracao_*.zip
+.env
+.env.*
+!.env.example
+
+# Ambientes de desenvolvimento
+.venv/
+node_modules/
+__pycache__/

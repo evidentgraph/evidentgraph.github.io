@@ -1,54 +1,55 @@
 # EvidentGraph
 
-Protótipo de pesquisa aplicada para **revisar mudanças em APIs e dependências com evidência rastreável**. Contratos, código, permissões, catálogos e registros de execução descrevem partes diferentes de uma dependência. O EvidentGraph investiga como reuni-las para que quem revisa uma mudança consiga entender o que pode ser afetado, em que evidência se apoiar e o que verificar a seguir.
+EvidentGraph é um protótipo de pesquisa aplicada para **revisar mudanças em APIs e dependências com evidência rastreável**. Uma equipe de software ou plataforma pode usar o protótipo para investigar o que mudou, quais integrações podem ser afetadas e o que falta verificar antes de aprovar a mudança.
 
-A primeira jornada é a revisão de mudanças por equipes de software e plataforma. O projeto reúne demonstrações e um laboratório controlado. A utilidade para equipes reais, o ganho de tempo e a hipótese de valor comercial seguem em avaliação. Leia [o Core](evidence-graph/core/README.md) para a arquitetura e os limites de cada evidência.
+O EvidentGraph é um **projeto em equipe da Residência em TIC do SiDi**. O trabalho na residência começou na Disciplina de Projetos e segue voltado a investigar um problema de engenharia, testar hipóteses técnicas e avaliar a compreensão da solução por outras pessoas. A tese técnica reúne configuração e catálogos, código e contratos, autorização, lineage e registros de execução para responder **o que pode acessar**, **o que foi observado** e **o que uma mudança pode afetar**. [Contexto da residência e entregas](docs/sidi/README.md)
 
 ## Experimentar
 
-- [Caso Stripe](https://evidentgraph.github.io/evidence-graph/caso-stripe/?source=case&eg_view=analysis&eg_change=CASE-001). Compara dois contratos públicos e mostra como uma mudança no campo de assinatura aparece para leitores próprios com entradas simuladas. São nove cenários e 23 registros de execução. Consumidores reais permanecem `UNKNOWN` e sua execução, `NOT_VERIFIED`.
-- [Grupo Aurora](https://evidentgraph.github.io/evidence-graph/preview-m2/). Catálogo fictício com 240 ativos e 512 relações. Explore grafo, lista de conexões e inventário, revise mudanças, inspecione evidências e exporte recortes. Notas e verificações ficam no navegador.
-
-Execute o comando abaixo na raiz de um checkout para abrir o site localmente.
-
-```sh
-python3 -m http.server 8765 --bind 127.0.0.1
-```
-
-Abra [a entrada local](http://127.0.0.1:8765/evidence-graph/). Ela encaminha para Stripe, onde o seletor também abre Aurora. A [entrada direta de Aurora](http://127.0.0.1:8765/evidence-graph/preview-m2/) continua disponível. As páginas são estáticas.
-
-No Windows, confira qual comando retorna a versão instalada do Python. Use `python`, `py -3` ou o caminho completo do executável no lugar de `python3` nos exemplos abaixo.
-
-## Código e testes
-
-| Branch | Conteúdo |
+| Experiência | O que você pode verificar |
 | --- | --- |
-| [`main`](https://github.com/evidentgraph/evidentgraph.github.io/tree/main) | Site publicado pelo GitHub Pages, documentação, skill de QA e revisor local de mudanças de API. |
-| [`codex/continuidade-20261109`](https://github.com/evidentgraph/evidentgraph.github.io/tree/codex/continuidade-20261109) | Desenvolvimento integral público, com adaptador de contratos, laboratório L1–L7, experimentos, testes e registros técnicos. |
+| [Caso Stripe](https://evidentgraph.github.io/evidence-graph/caso-stripe/) | Contratos públicos Acacia e Basil registram a remoção de `subscription` do mesmo objeto em `GET /v1/invoices/{invoice}`. Leitores próprios, com entradas simuladas, mostram formas de perder ou preservar a associação. São nove cenários e 23 registros de execução. Consumidores reais permanecem `UNKNOWN` e sua execução, `NOT_VERIFIED`. |
+| [Grupo Aurora](https://evidentgraph.github.io/evidence-graph/preview-m2/) | Em um catálogo fictício com 240 ativos e 512 relações, percorra o grafo e a lista de conexões, investigue mudanças, inspecione evidências e exporte recortes. Notas e verificações manuais ficam no navegador. |
+| [Revisor local para APIs](evidence-graph/contract-case/README.md) | Compare dois contratos OpenAPI 3 em JSON para verificar a remoção de um campo de resposta. Um registro opcional de teste de integração permite informar o resultado no cenário coberto. O comando devolve Markdown ou JSON. |
+| [Laboratório L1–L5](evidence-graph/lab-runtime/README.md), [avaliação L6](evidence-graph/evaluation/README.md) e [revisão L7](evidence-graph/review-ui/README.md) | Experimentos locais com dados fictícios, HTTP real, SQLite e OpenTelemetry. A revisão L7 deixa visíveis o indício de uso, a inferência delimitada e o resultado do teste registrado. O viewer L7 é gerado e executado localmente. |
 
-Clone o repositório para executar as demonstrações e o revisor com a `main`. Para trabalhar no laboratório completo, use a branch de continuidade. `core.autocrlf=false` preserva os bytes dos arquivos conferidos por hash.
+A remoção de um campo, a execução de um leitor e a quebra de uma expectativa de negócio são evidências diferentes. Os testes caracterizam cenários preparados. A hipótese de que a combinação de fontes produz revisões mais úteis ainda precisa de avaliação independente, assim como o valor para equipes reais. O projeto mantém configuração, código e resultados verificáveis no Git. [Arquitetura, semântica e limites da avaliação](docs/arquitetura.md)
 
-```sh
-git clone -c core.autocrlf=false https://github.com/evidentgraph/evidentgraph.github.io.git EvidentGraph
+## Rodar e testar
+
+Use Git e Python 3.12 ou posterior. No Windows, substitua `python3` por `python`, `py -3` ou pelo caminho do executável disponível. Clone e sirva a raiz para testar as páginas com os mesmos ativos versionados do GitHub Pages.
+
+~~~sh
+git clone -c core.autocrlf=false --branch main https://github.com/evidentgraph/evidentgraph.github.io.git EvidentGraph
 cd EvidentGraph
-git status --short --branch
-```
+python3 -B -m http.server 8765 --bind 127.0.0.1
+~~~
 
-Os testes do adaptador usam apenas a biblioteca padrão. Execute os comandos abaixo na raiz do checkout com Python 3.12 ou posterior.
+Abra [a entrada local](http://127.0.0.1:8765/evidence-graph/) para acessar Stripe ou selecione Aurora. Encerre o servidor com Ctrl+C ao terminar. A partir da raiz, execute o exemplo sintético do revisor para ver como o relatório trata a análise de contrato sem evidência de teste.
 
-```sh
-cd evidence-graph/core/contract-case
-python3 -m unittest -v test_case test_consumer_demo test_review_change
-```
+~~~sh
+python3 -B evidence-graph/contract-case/review_change.py --before evidence-graph/contract-case/examples/orders/before.json --after evidence-graph/contract-case/examples/orders/after.json --method GET --endpoint "/orders/{id}" --field customer_id
+~~~
 
-### Revisar uma mudança em seus contratos
+Rode os testes do adaptador e do consumidor simulado em `evidence-graph/contract-case/`. As três suítes usam somente a biblioteca padrão.
 
-`evidence-graph/core/contract-case/review_change.py` analisa um campo removido de uma resposta de API a partir de dois contratos OpenAPI 3 em JSON. O comando aceita um registro de teste opcional e emite Markdown ou JSON. Para ver os parâmetros, execute `python3 review_change.py --help` na pasta dos testes. O `README.md` dessa pasta traz um exemplo reproduzível com pedidos. [Comando completo e exemplos](evidence-graph/core/contract-case/README.md)
+~~~sh
+cd evidence-graph/contract-case
+python3 -B -m unittest -v test_case test_consumer_demo test_review_change
+~~~
 
-## Onde continuar a leitura
+Para executar o laboratório, gerar a L7 ou testar a interface, siga os requisitos e comandos na [skill de validação](.agents/skills/validar-entrega-evidentgraph/SKILL.md), no [laboratório](evidence-graph/lab-runtime/README.md) e na [revisão L7](evidence-graph/review-ui/README.md).
 
-- [Mapa técnico e histórico](evidence-graph/core/docs/00_START_HERE.md)
-- [Visão de produto e UX](evidence-graph/core/docs/12_PRODUCT_UX_VISION.md), [decisões](evidence-graph/core/docs/08_DECISION_LOG.md) e [roadmap](evidence-graph/core/docs/07_MVP_ROADMAP.md)
-- [Disciplina e equipe](evidence-graph/core/academic/project-discipline/README.md)
+## Contribuir
 
-A leitura pública é autocontida, e as fontes privadas permanecem fora do Git.
+A URL do repositório basta para outra IA entender o projeto. Comece por este README, leia a [arquitetura](docs/arquitetura.md) e siga para as [decisões](docs/decisoes.md), o [contexto do SiDi](docs/sidi/README.md) e a Issue relevante conforme a tarefa. Use código, contratos e resultados de testes como evidências dentro do escopo de cada fonte. Trate as hipóteses de pesquisa e de produto como questões abertas.
+
+A `main` é a referência do projeto e a fonte do site. Use [Issues](https://github.com/evidentgraph/evidentgraph.github.io/issues) para descrever o comportamento, a fonte e o critério de aceite. Em um [pull request](https://github.com/evidentgraph/evidentgraph.github.io/pulls), vincule a Issue quando houver, explique a mudança e inclua as verificações com seus resultados e limites. Para trabalhar com IA, informe o objetivo e consulte o [AGENTS.md](AGENTS.md) e a [skill de validação](.agents/skills/validar-entrega-evidentgraph/SKILL.md). Escopo, revisão e ações no remoto seguem as autorizações registradas nas instruções.
+
+| Caminho | Conteúdo |
+| --- | --- |
+| [`evidence-graph/`](evidence-graph/README.md) | Páginas públicas e módulos Python e JavaScript para contratos, dados da demo, interface, laboratório, avaliação e revisão. |
+| [`docs/`](docs/arquitetura.md) | Arquitetura, [decisões vigentes e próximos passos](docs/decisoes.md) e [documentação da residência](docs/sidi/README.md). |
+| [`.agents/skills/`](.agents/skills/validar-entrega-evidentgraph/SKILL.md) | Procedimento de validação e entrega. |
+
+O repositório público contém o contexto técnico para começar. Credenciais, dados pessoais e materiais privados permanecem fora do Git público.

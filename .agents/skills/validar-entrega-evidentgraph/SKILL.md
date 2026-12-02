@@ -5,26 +5,28 @@ description: Seleciona e executa verificações do EvidentGraph ao implementar o
 
 # Validar entrega do EvidentGraph
 
-Leia as [instruções do projeto](../../../AGENTS.md) e confira a tarefa, o comportamento esperado e o `git status --short --branch`. Se uma revisão independente for útil, dê ao subagente de QA os critérios de aceite e os arquivos relevantes para leitura. O responsável pela implementação avalia os achados e confirma as correções.
+Leia as [instruções do projeto](../../../AGENTS.md). Confira a tarefa, o comportamento esperado, as fontes e o `git status --short --branch`. Se uma revisão independente for útil, dê ao subagente de QA os critérios de aceite e os arquivos da tarefa para leitura. A pessoa ou o agente responsável pela implementação avalia os achados e confirma as correções.
 
 ## Escolher as verificações
 
-Escolha as linhas ligadas ao comportamento alterado. Os diretórios abaixo partem da raiz do checkout. Use o Python 3.12 ou posterior disponível para o projeto. Em uma tarefa de documentação, confira conteúdo, referências e consistência entre os arquivos afetados. As suítes de laboratório, avaliação e revisão L7 ficam na [branch de continuidade](https://github.com/evidentgraph/evidentgraph.github.io/tree/codex/continuidade-20261109).
+Use as linhas ligadas ao comportamento alterado. Os diretórios partem da raiz do checkout. Use Python 3.12 ou posterior. Para documentação, confira conteúdo, links, exemplos de comando e coerência com código e fontes.
 
 | Área | Diretório | Comando ou referência |
 | --- | --- | --- |
-| Adaptador, consumidor simulado e revisor local | `evidence-graph/core/contract-case` | `python -B -X utf8=0 -m unittest -v test_case test_consumer_demo test_review_change` |
-| Captura, autorização e regressões do laboratório | `evidence-graph/core/lab-runtime` | `python -B -m unittest -v test_lab test_adapter test_capture_history test_auth` |
-| Experimento de evidências | `evidence-graph/core/evaluation` | `python -B -m unittest -v test_experiment` |
-| Inferência delimitada e referência semântica | `evidence-graph/core/evaluation/refinement` | `python -B -m unittest -v test_refinement` |
-| Revisão L7 | `evidence-graph/core/review-ui` | `python -B -m unittest -v test_review` |
+| Contratos, leitor simulado e revisor | `evidence-graph/contract-case` | `python -B -X utf8=0 -m unittest -v test_case test_consumer_demo test_review_change` |
+| Modelo Aurora | `evidence-graph/demo-data` | `python -B -m unittest -v test_model` |
+| Interface pública | `evidence-graph/demo-ui` | Consulte os [testes de interface](../../../evidence-graph/demo-ui/README.md) e a [verificação do caso público](../../../evidence-graph/contract-case/README.md#verificação). |
+| Captura, autorização e regressões | `evidence-graph/lab-runtime` | `python -B -m unittest -v test_lab test_adapter test_capture_history test_auth` |
+| Experimento de evidências | `evidence-graph/evaluation` | `python -B -m unittest -v test_experiment` |
+| Inferência e referência semântica | `evidence-graph/evaluation/refinement` | `python -B -m unittest -v test_refinement` |
+| Revisão L7 | `evidence-graph/review-ui` | `python -B -m unittest -v test_review` |
 
-Para mudanças de interface, confira por HTTP local o caminho que a pessoa usa e os estados relevantes. Sirva a raiz com `python -B -m http.server 8765 --bind 127.0.0.1` ou use outra porta livre e encerre o servidor ao concluir. A [documentação do caso Stripe](../../../evidence-graph/core/contract-case/README.md#verificação) referencia as suítes Node em `core/demo-ui/`, incluindo `test_consumer_demo.cjs`, `test_review_round3.cjs` e `test_review_round4.cjs`. Use as URLs e o diretório de saída externo indicados para a suíte selecionada.
+As suítes do laboratório, da avaliação e da L7 usam os [requisitos do laboratório](../../../evidence-graph/lab-runtime/requirements.txt). Instale-os em um ambiente virtual ao preparar uma execução. Para mudanças nas páginas públicas, sirva a raiz com `python -B -m http.server 8765 --bind 127.0.0.1`, ou use outra porta livre. Confira por HTTP a rota e os estados relevantes e encerre o servidor ao terminar. As suítes Node do caso público informam as URLs e o diretório de saída esperado.
 
-Para validar o navegador do laboratório ou da L7, confira a capacidade com `python -B evidence-graph/core/lab-runtime/check_browser_environment.py` a partir da raiz. Em ambiente com Playwright e Chromium compatíveis e sandbox ativo, use `python -B -m unittest -v test_browser_http test_auth_browser` no laboratório ou `python -B -m unittest -v test_review_http` na revisão. Consulte os workflows de [runtime](https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/.github/workflows/evidentgraph-runtime-lab.yml) e [revisão](https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/.github/workflows/evidentgraph-review.yml) para os requisitos e os artefatos. Se faltar uma dependência, registre o bloqueio e conclua as verificações disponíveis que cobrem a tarefa.
+Para validar o navegador do laboratório ou da L7, use o Playwright e o Chromium correspondentes em uma plataforma suportada, com sandbox ativo. Na raiz rode `python -B evidence-graph/lab-runtime/check_browser_environment.py`. Depois rode `python -B -m unittest -v test_browser_http test_auth_browser` no laboratório ou `python -B -m unittest -v test_review_http` na L7. Os workflows de [runtime](../../../.github/workflows/evidentgraph-runtime-lab.yml) e [revisão](../../../.github/workflows/evidentgraph-review.yml) registram o ambiente e os artefatos de teste. Se faltar uma dependência, registre o bloqueio e faça as verificações disponíveis para a tarefa.
 
 ## Registrar a entrega
 
-- Registre a revisão ou o estado local testado, os comandos com os diretórios e o ambiente relevante, e o resultado de cada verificação. Indique falhas, saltos e limitações. Quando consultar CI, confira o SHA executado. Trate registros anteriores como histórico.
-- Vincule os resultados aos critérios de aceite. Diferencie inspeção, simulação, execução local, teste no navegador e validação com usuários. Quando for útil, inclua caminhos ou links de evidências, mantendo material privado fora do Git público.
-- Confira novamente `git status --short --branch` e o diff. Preserve alterações alheias à tarefa. Aplique as autorizações definidas nas instruções do projeto para qualquer ação posterior.
+- Registre a revisão ou o estado local testado, os comandos com os diretórios e o ambiente relevante, e o resultado de cada verificação. Indique falhas, saltos e limitações. Quando consultar CI, confira o SHA executado. Use resultados históricos como referência datada.
+- Vincule os resultados aos critérios de aceite. Identifique quais evidências vêm de inspeção, simulação, execução local, teste no navegador ou validação com usuários. Use referências verificáveis e mantenha conteúdo privado fora do Git público.
+- Confira novamente `git status --short --branch` e o diff. Preserve alterações alheias à tarefa. Aplique as autorizações das instruções do projeto para cada ação posterior.

@@ -1,21 +1,15 @@
-# EvidentGraph
+# Módulos do EvidentGraph
 
-O [README da raiz](../README.md) descreve o projeto, as demonstrações e os comandos para abrir o site e testar o adaptador.
+Comece pelo [README da raiz](../README.md) para entender o projeto e executar o exemplo inicial. A [arquitetura](../docs/arquitetura.md) descreve quando cada demonstração ou experimento sustenta uma conclusão.
 
-## Experiências públicas
-
-| Experiência | Conteúdo |
+| Pasta | Responsabilidade |
 | --- | --- |
-| [Caso Stripe](caso-stripe/README.md) | Contratos públicos, campo removido e resultado dos leitores simulados. |
-| [Grupo Aurora](preview-m2/README.md) | Catálogo fictício, grafo e lista de conexões, inventário e análise de mudanças. |
-| [Identidade Fenda](brand/manifest.json) | Arquivos, fontes e licenças da identidade visual usada nos dois exemplos. |
+| [`caso-stripe/`](caso-stripe/README.md) | Página Stripe, fontes preservadas, leitores simulados e resultados publicados. |
+| [`preview-m2/`](preview-m2/README.md) | Página estática do Grupo Aurora, grafo, lista, inventário e triagem de mudanças. |
+| [`contract-case/`](contract-case/README.md) | Geração documental do caso público, exemplo de consumidor e revisor de contratos locais. |
+| [`demo-data/`](demo-data/README.md) e [`demo-ui/`](demo-ui/README.md) | Gerador de dados sintéticos, resultados esperados, build e testes da interface. |
+| [`lab-runtime/`](lab-runtime/README.md) | Coleta e autorização em laboratório local, capturas e adaptadores. |
+| [`evaluation/`](evaluation/README.md) e [`review-ui/`](review-ui/README.md) | Experimentos L6-A/B e interface gerada da L7 para revisar os níveis de evidência. |
+| [`brand/`](brand/manifest.json) | Identidade Fenda usada nas duas experiências, com fontes e licenças. |
 
-O [site público](https://evidentgraph.github.io/) abre no caso Stripe. Para testar as duas experiências e os ativos compartilhados localmente, sirva a raiz do checkout com `python3 -m http.server 8765 --bind 127.0.0.1` e abra [a entrada local](http://127.0.0.1:8765/evidence-graph/).
-
-## Desenvolvimento e pesquisa
-
-A `main` hospeda o site e inclui o adaptador de contratos com seus testes. A [branch de continuidade](https://github.com/evidentgraph/evidentgraph.github.io/tree/codex/continuidade-20261109) contém também o laboratório L1–L7 e seus testes.
-
-- [Core](core/README.md) e [índice técnico](core/docs/00_START_HERE.md) para arquitetura, semântica de evidências, estado e histórico.
-- [Disciplina e equipe](core/academic/project-discipline/README.md) para o trabalho acadêmico que utiliza o Core.
-- [CTE-IA](https://github.com/evidentgraph/evidentgraph.github.io/blob/codex/continuidade-20261109/evidence-graph/opportunities/cte-ia-2026/README.md) e [Campus Mobile](opportunities/claro-campus-mobile-2026/README.md) têm escopos próprios. As regras e os prazos dessas oportunidades dependem das fontes vigentes.
+A entrada pública encaminha ao [caso Stripe](https://evidentgraph.github.io/evidence-graph/caso-stripe/), e o seletor dá acesso ao [Grupo Aurora](https://evidentgraph.github.io/evidence-graph/preview-m2/). Os módulos de geração e teste ficam ao lado do conteúdo estático. Para alterar código ou documentação desta pasta, consulte as [instruções da área](AGENTS.md).
