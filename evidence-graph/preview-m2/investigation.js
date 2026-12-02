@@ -109,7 +109,7 @@
       search:$('search').value,sort:ascending===null?'':ascending?'asc':'desc',
       inventory:$('inventorySearch').value,kind:$('kindFilter').value,inventoryArea:$('domainFilter').value,
       page:inventoryPage?String(inventoryPage):'',example:window.EGConsumerDemo?.selection()||'',
-      governance_case:view==='governance'?(window.EGGovernance?.selection()||''):'',
+      governance_case:window.EGGovernance?.selection()||'',
       detail:$('detailDialog').open?detailContext?.id||'':'',detailKind:$('detailDialog').open?detailContext?.kind||'':'',evidence:$('detailDialog').open?detailContext?.evidence||'':''};
     for(const [key,value] of Object.entries(values))if(value!=='')url.searchParams.set('eg_'+key,value);
     return url;
@@ -162,7 +162,7 @@
       $('inventorySearch').value=s.inventory;$('kindFilter').value=s.kind;$('domainFilter').value=s.inventoryArea;inventoryPage=s.page;
       $('investigationDepth').value=String(s.depth);setView('lineage');EGGraph.restore(s);showRepresentation(s.list);setView(s.view);
       window.EGConsumerDemo?.restore(s.example);
-      if(s.view==='governance')window.EGGovernance?.restore(s.governanceCase);
+      window.EGGovernance?.restore(s.governanceCase);
       if(s.detail){
         if(s.detail.kind==='relation')EGGraph.openEdge(s.detail.id);else openDetails(s.detail.id,s.detail.kind==='asset');
         const ev=Array.from($('detailBody').querySelectorAll('[data-evidence-id]')).find(el=>el.dataset.evidenceId===s.detail.evidence);
