@@ -1,4 +1,4 @@
-"""Avalia a seleção de evidências pela API local em perguntas de referência."""
+"""Avalia a seleção de evidências pela API local e agrega medições de revisores."""
 
 import argparse
 import hashlib
@@ -302,6 +302,7 @@ def main(argv=None):
     )
     parser.add_argument("--scenarios", type=Path, default=CASES_FILE, help="Catálogo local de referência, igual ao usado pelo servidor")
     parser.add_argument("--human", type=Path, help="Tempos e acertos humanos opcionais, em JSON")
+    parser.add_argument("--human-only", action="store_true", help="Agrega as medições de --human sem consultar a API")
     parser.add_argument("--timeout", type=float, default=60, help="Limite de espera por pergunta, em segundos")
     parser.add_argument("--out", required=True, type=Path, help="Caminho novo para o relatório JSON")
     args = parser.parse_args(argv)
@@ -309,9 +310,17 @@ def main(argv=None):
     try:
         if args.out.exists():
             raise ValueError("O caminho de saída já existe")
-        if args.timeout <= 0 or not math.isfinite(args.timeout):
-            raise ValueError("O limite de espera precisa ser positivo e finito")
-        url = local_url(args.base_url)
+        if args.human_only:
+            if args.human is None:
+                raise ValueError("--human-only exige --human")
+            if any(value is not None for value in (
+                args.provider, args.require_selection_version, args.require_model, args.require_reasoning_effort,
+            )):
+                raise ValueError("--human-only não aceita --provider nem opções --require-*")
+        else:
+            if args.timeout <= 0 or not math.isfinite(args.timeout):
+                raise ValueError("O limite de espera precisa ser positivo e finito")
+            url = local_url(args.base_url)
         task_bundle, tasks_hash = read_json(args.tasks)
         scenarios, case_hash = read_json(args.scenarios)
         tasks = validate_tasks(task_bundle, scenarios)
@@ -330,21 +339,22 @@ def main(argv=None):
             trials, trials_hash = read_json(args.human)
             report["human"] = {"source_sha256": trials_hash, "summary": aggregate_human(trials, tasks, selected_task_ids)}
 
-        if args.require_selection_version is not None and not args.require_selection_version.strip():
-            raise ValueError("Informe uma versão de seleção válida")
-        if args.require_model is not None and not args.require_model.strip():
-            raise ValueError("Informe o identificador do modelo")
-        if args.require_reasoning_effort is not None and not args.require_reasoning_effort.strip():
-            raise ValueError("Informe o nível de raciocínio")
-        if args.require_selection_version or args.require_model or args.require_reasoning_effort:
-            report["preflight"] = check_api(
-                url, args.timeout, args.require_selection_version, case_hash, provider=args.provider, model=args.require_model,
-                reasoning_effort=args.require_reasoning_effort,
+        if not args.human_only:
+            if args.require_selection_version is not None and not args.require_selection_version.strip():
+                raise ValueError("Informe uma versão de seleção válida")
+            if args.require_model is not None and not args.require_model.strip():
+                raise ValueError("Informe o identificador do modelo")
+            if args.require_reasoning_effort is not None and not args.require_reasoning_effort.strip():
+                raise ValueError("Informe o nível de raciocínio")
+            if args.require_selection_version or args.require_model or args.require_reasoning_effort:
+                report["preflight"] = check_api(
+                    url, args.timeout, args.require_selection_version, case_hash, provider=args.provider, model=args.require_model,
+                    reasoning_effort=args.require_reasoning_effort,
+                )
+            report["api"] = run_api(
+                selected_tasks, url, args.timeout, args.provider, args.require_selection_version, required_model=args.require_model,
+                required_reasoning_effort=args.require_reasoning_effort,
             )
-        report["api"] = run_api(
-            selected_tasks, url, args.timeout, args.provider, args.require_selection_version, required_model=args.require_model,
-            required_reasoning_effort=args.require_reasoning_effort,
-        )
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("x", encoding="utf-8", newline="\n") as output:
             json.dump(report, output, ensure_ascii=False, indent=2)
@@ -352,7 +362,7 @@ def main(argv=None):
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
     print(args.out)
-    return int(report["api"]["summary"]["errors"] > 0)
+    return int(not args.human_only and report["api"]["summary"]["errors"] > 0)
 
 
 if __name__ == "__main__":

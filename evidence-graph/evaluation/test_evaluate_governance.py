@@ -291,6 +291,56 @@ class GovernanceEvaluationTests(unittest.TestCase):
             self.assertEqual(failure.exception.code, 2)
             api.assert_not_called()
 
+    def test_human_only_preserves_metadata_and_aggregates_without_http(self):
+        trials = {"trials": [
+            {"reviewer_id": "r1", "task_id": "cpf-01", "condition": "manual", "seconds": 35, "correct": True},
+            {"reviewer_id": "r2", "task_id": "cpf-01", "condition": "manual", "seconds": 45, "correct": False},
+            {"reviewer_id": "r1", "task_id": "cpf-02", "condition": "assistida", "seconds": 30, "correct": True},
+        ]}
+        with tempfile.TemporaryDirectory() as folder, patch("evaluate_governance.request_json") as request:
+            human_path = Path(folder) / "trials.json"
+            human_path.write_text(json.dumps(trials), encoding="utf-8")
+            out = Path(folder) / "human-report.json"
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--human-only", "--human", str(human_path), "--out", str(out)]), 0)
+            report, _ = read_json(out)
+            _, trials_hash = read_json(human_path)
+            request.assert_not_called()
+        self.assertEqual(report, {
+            "schema_version": "evidentgraph-governance-evaluation-1",
+            "tasks_sha256": self.tasks_hash,
+            "scenarios_sha256": self.scenarios_hash,
+            "task_scope": self.bundle["scope"],
+            "selected_task_ids": [task["id"] for task in self.tasks],
+            "human": {
+                "source_sha256": trials_hash,
+                "summary": {
+                    "manual": {"trials": 2, "reviewers": 2, "correct": 1, "accuracy": 0.5, "median_seconds": 40},
+                    "assistida": {"trials": 1, "reviewers": 1, "correct": 1, "accuracy": 1, "median_seconds": 30},
+                },
+            },
+        })
+
+    def test_human_only_rejects_missing_trials_incompatible_flags_and_invalid_trials(self):
+        with tempfile.TemporaryDirectory() as folder, patch("evaluate_governance.request_json") as request:
+            human_path = Path(folder) / "invalid-trials.json"
+            human_path.write_text('{"trials": []}', encoding="utf-8")
+            out = Path(folder) / "report.json"
+            flags = ["--human", str(human_path)]
+            for extra, message in (
+                ([], "--human-only exige --human"),
+                ([*flags, "--require-model", "model-test"], "--human-only não aceita"),
+                (flags, "O arquivo humano precisa incluir o array trials"),
+            ):
+                with self.subTest(extra=extra):
+                    stderr = io.StringIO()
+                    with redirect_stderr(stderr), self.assertRaises(SystemExit) as failure:
+                        main(["--human-only", "--out", str(out), *extra])
+                    self.assertEqual(failure.exception.code, 2)
+                    self.assertIn(message, stderr.getvalue())
+                    self.assertFalse(out.exists())
+            request.assert_not_called()
+
     def test_human_rows_require_distinct_trials_and_boolean_correctness(self):
         trial = {"reviewer_id": "r1", "task_id": "cpf-01", "condition": "manual", "seconds": 40, "correct": True}
         with self.assertRaisesRegex(ValueError, "repete"):
