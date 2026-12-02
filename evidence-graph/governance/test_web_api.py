@@ -143,6 +143,7 @@ class GovernanceWebTests(unittest.TestCase):
                     upstream = json.loads(opener.return_value.open.call_args.args[0].data)
                     self.assertEqual(upstream["reasoning_effort"], "medium")
                     self.assertEqual(upstream["max_tokens"], 4096)
+                    self.assertEqual(opener.return_value.open.call_args.kwargs["timeout"], 30)
             self.assertEqual(opener.return_value.open.call_count, 3)
             self.assertEqual(reserve.call_count, 3)
 
