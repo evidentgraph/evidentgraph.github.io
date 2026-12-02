@@ -53,7 +53,7 @@
     "demo/replay_consumer.py": "b826dac42e4c5e7c5b8d5d0898b9c34fbf101c3a8ffa6858f866da40049d11ca",
     "demo/result.json": "400f1d2920de1079ff2252e8b5a3a3777709a73e1a99168d13c0b66e8deb2eb9",
     "exploration.js": "8c428651296725dfc4c51272d0d84a8293d117da10654d30b1cd73d2926df708",
-    "index.html": "b3bcb9eb8804da09951cd87259c6941d11804789e8ac5dba183f75a5f3ee63c3",
+    "index.html": "139729e62e2cf74c92391b3bef0a79fb12b7a4d48bd01dbf7da411090ff0716f",
     "investigation.css": "4782831f34d3c460b540a2720da54c137889a461824d5bfa06a8183f73bb9df8",
     "investigation.js": "131a689d72e74d311bbe3cd81c2f9d0311d8ac283641749a76fb5072c5e018ec",
     "lineage.css": "ab8f37216dc863ca048e8f864fe7731ec41d7c1c386644a93caad22e05072cc8",
@@ -81,7 +81,7 @@
       "consumer_demo.js": "3cf8c0459a60695b",
       "consumer_demo.css": "317f1e8b6a5d3e2e",
       "view_bootstrap.js": "e10487de5b5e0b73",
-      "../brand/brand.css": "982bd057fe9223ea",
+      "../brand/brand.css": "2681b9d4ddca7877",
       "../brand/favicon.svg": "e4fd1542565591fd",
       "../brand/assistant.css": "150488b5fa7af242",
       "../brand/assistant.js": "8a893133925297c4"
@@ -91,7 +91,7 @@
     "visual_identity": {
       "name": "Fenda",
       "manifest": "../brand/manifest.json",
-      "sha256": "a3745ce4c8365bf52ee7a9ca3b62a97160ebc825db84441505c37dd8705dbcd7",
+      "sha256": "cc7f93a3c0b8aca48bb007a6d2ac5d333f99aea929fa9d40566c8a6d631309ea",
       "behavior_changed": false
     }
   }

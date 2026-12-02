@@ -62,6 +62,8 @@ async function main(){
    const assertSidebar=async current=>{
     assert.deepEqual(await sidebar.getByRole('link').allTextContents().then(labels=>labels.map(label=>label.replace(/^[^A-Za-z]+/,''))),caseNames);
     assert.equal(await sidebar.locator('[aria-current=page]').count(),1);
+    assert(!(await p.locator('.sidebar .company').isVisible()));
+    assert.match(await p.locator('.topbar').innerText(),current==='Caso Stripe'?/Caso público|Caso \+ simulação/:/Grupo Aurora/);
     const active=caseLink(p,current);
     assert.equal(await active.getAttribute('aria-current'),'page');
     assert.equal(await p.getByRole('link',{name:'EvidentGraph · Início'}).getAttribute('href'),'/');
