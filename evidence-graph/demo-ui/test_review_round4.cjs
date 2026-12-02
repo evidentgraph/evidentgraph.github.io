@@ -117,6 +117,76 @@ async function main(){
    await p.getByRole('link',{name:'EvidentGraph · Início'}).click();
    await p.waitForURL(entry('/'),{waitUntil:'networkidle'});
   },preview);
+  if(process.env.EG_TEST_SHORT_DEMOS)await check('entry navigation is correct before the demo data loads',async p=>{
+   const entry=path=>new URL(path,preview).href;
+   const dataScript=/\/(?:caso-stripe|preview-m2)\/data\.js(?:[?]|$)/;
+   const map='Mapa de dependências';
+   const review='Análises de mudança';
+   const governance='Governança de IA';
+   const destinations=[
+    {path:'/stripe/',card:'Caso Stripe',current:'Caso Stripe',breadcrumb:map,heading:map},
+    {path:'/aurora/',card:'Grupo Aurora',current:'Grupo Aurora',breadcrumb:map,heading:map},
+    {path:'/governanca/',card:governance,current:governance,breadcrumb:governance,heading:'Leitura de CPF por um agente'},
+    {path:'/stripe/?eg_view=analysis&eg_example=explicit-null',current:'Caso Stripe',breadcrumb:review,heading:/Stripe · referência de assinatura/,example:'explicit-null'},
+    {path:'/governanca/?eg_view=governance&eg_governance_case=modelo',current:governance,breadcrumb:governance,heading:'Indisponibilidade de um modelo'},
+   ];
+   for(const destination of destinations){
+    if(destination.card)await p.goto(entry('/'),{waitUntil:'networkidle'});
+    let releaseData, requestContinued;
+    const heldData=new Promise(resolve=>{releaseData=resolve;});
+    const waitForRelease=route=>{
+     requestContinued=heldData.then(()=>route.continue());
+     return requestContinued;
+    };
+    await p.route(dataScript,waitForRelease);
+    try{
+     const navigate=async()=>{
+      if(destination.card){
+       await p.locator('.case-link').filter({hasText:destination.card}).click({noWaitAfter:true});
+       await p.waitForURL(entry(destination.path),{waitUntil:'commit'});
+      }else{
+       assert.equal((await p.goto(entry(destination.path),{waitUntil:'commit'})).status(),200);
+      }
+     };
+     await Promise.all([p.waitForRequest(dataScript),navigate()]);
+     await p.waitForFunction(label=>document.querySelector('#breadcrumb')?.textContent.trim()===label,destination.breadcrumb);
+     assert(!(await p.evaluate(()=>window.EG_READY===true)),destination.path);
+     assert(await p.locator('#loadStatus').isVisible(),destination.path);
+     assert(await p.locator('#breadcrumb').isVisible(),destination.path);
+
+     const cases=p.getByRole('navigation',{name:'Casos',exact:true});
+     assert.equal(await cases.getByRole('link').count(),3,destination.path);
+     for(const name of ['Caso Stripe','Grupo Aurora',governance]){
+      assert(await cases.getByRole('link',{name,exact:true}).isVisible(),name);
+     }
+     assert.equal(await cases.locator('[aria-current="page"]').count(),1,destination.path);
+     assert.equal(await caseLink(p,destination.current).getAttribute('aria-current'),'page',destination.path);
+     const workspace=p.getByRole('navigation',{name:'Navegação principal',exact:true});
+     if(destination.current===governance){
+      assert.equal(await workspace.count(),0,destination.path);
+      assert(await p.locator('#workspaceLabel').isHidden(),destination.path);
+     }else{
+      const active=workspace.getByRole('button',{name:destination.breadcrumb,exact:true});
+      assert(await active.isVisible(),destination.path);
+      assert.equal(await active.getAttribute('aria-current'),'page',destination.path);
+     }
+     if(destination.current==='Caso Stripe'){
+      assert.equal(await p.locator('#contextName').innerText(),'Caso + simulação');
+      assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos + consumidor simulado');
+     }
+     assert.equal(p.url(),entry(destination.path));
+    }finally{
+     releaseData();
+     try{await requestContinued;}
+     finally{await p.unroute(dataScript,waitForRelease);}
+    }
+    await p.waitForFunction(()=>window.EG_READY&&window.EGNavigation);
+    await p.getByRole('heading',{name:destination.heading,exact:true}).waitFor();
+    assert(await p.locator('#loadStatus').isHidden(),destination.path);
+    if(destination.example)assert.equal(await p.locator('#demoCaseSelect').inputValue(),destination.example);
+    await p.waitForLoadState('networkidle');
+   }
+  },preview);
   await check('all nine examples keep selection and outcomes in a copied link opened in a fresh context',async(p,ctx)=>{
    const ids=await p.locator('#demoCaseSelect option').evaluateAll(options=>options.map(o=>o.value));assert.equal(ids.length,9);
    for(const id of ids){await example(p,id);const before=await state(p);assert.equal(before.id,id);const url=await copy(p,ctx);assert.equal(new URL(url).searchParams.get('eg_example'),id);

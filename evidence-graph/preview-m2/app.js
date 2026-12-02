@@ -131,6 +131,10 @@ function report(){const rows=visibleRows(),c=result.change;let lines=[`# ${c.id}
 }
 function download(){const content=report(),blob=new Blob([content],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=result.change.id+'_EvidentGraph_revisao.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Relatório exportado com os filtros e as notas locais.');}
 async function boot(){try{
+  // Public entries already show the right navigation. Wait for the view listeners.
+  if (document.querySelector('base[data-entry-view]')) {
+    await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
+  }
   if(!window.EG_PACKED)throw new Error('O arquivo data.js não foi carregado. Extraia todos os arquivos do ZIP.');
   if(!window.DecompressionStream)throw new Error('Este navegador não oferece descompressão local. Abra em uma versão recente do Chrome, Edge ou Firefox.');
   const bytes=Uint8Array.from(atob(window.EG_PACKED),c=>c.charCodeAt(0));data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
