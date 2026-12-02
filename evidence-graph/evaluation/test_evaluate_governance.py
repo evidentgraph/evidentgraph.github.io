@@ -9,7 +9,7 @@ from threading import Thread
 from unittest.mock import patch
 
 from evaluate_governance import (
-    CASES_FILE, ENDPOINT, HERE, STATUS_ENDPOINT, aggregate_human, local_url, main, read_json,
+    APIStatusError, CASES_FILE, ENDPOINT, HERE, PUBLIC_ORIGIN, STATUS_ENDPOINT, aggregate_human, local_url, main, read_json,
     run_api, score_selection, validate_tasks,
 )
 
@@ -74,6 +74,34 @@ class GovernanceEvaluationTests(unittest.TestCase):
         self.assertEqual(report["summary"]["answers_on_abstention_tasks"], 1)
         self.assertEqual(report["summary"]["responses_with_unexpected_evidence"], 2)
         self.assertEqual(report["summary"]["selection_versions"], ["eg-evidence-selection-v2"])
+
+    def test_public_evaluation_checks_both_catalogs_and_stops_at_quota(self):
+        demo_catalog = HERE.parent / "governance" / "demo-scenarios.json"
+        _, demo_hash = read_json(demo_catalog)
+        tasks_file = HERE / "assistant_demo_tasks.json"
+        args = ["--public-site", "--demo-scenarios", str(demo_catalog), "--tasks", str(tasks_file)]
+        status = {"scenarios_sha256": self.scenarios_hash, "demo_scenarios_sha256": demo_hash}
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "report.json"
+            missing_hash = {"scenarios_sha256": self.scenarios_hash}
+            with patch("evaluate_governance.request_json", return_value=missing_hash) as request:
+                with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                    main(args + ["--out", str(output)])
+                self.assertEqual(failure.exception.code, 2)
+                request.assert_called_once()
+                self.assertFalse(output.exists())
+            with patch("evaluate_governance.request_json", side_effect=[status, APIStatusError(429)]) as request:
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(main(args + ["--out", str(output)]), 1)
+                self.assertEqual([item.args[1] for item in request.call_args_list], ["GET", "POST"])
+            report, _ = read_json(output)
+        self.assertEqual(report["server"], PUBLIC_ORIGIN)
+        self.assertEqual(report["preflight"]["demo_scenarios_sha256"], demo_hash)
+        self.assertEqual(report["scenarios_sha256"], self.scenarios_hash)
+        self.assertEqual(report["api"]["summary"]["valid_responses"], 0)
+        self.assertEqual(report["api"]["stopped_on_http"], 429)
+        self.assertEqual(report["api"]["not_attempted_task_ids"], report["selected_task_ids"][1:])
+        self.assertEqual(len(report["selected_task_ids"]), 6)
 
     def test_transport_errors_remain_visible_in_denominators(self):
         with patch("evaluate_governance.call_api", side_effect=[

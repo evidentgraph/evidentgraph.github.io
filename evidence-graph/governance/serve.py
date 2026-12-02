@@ -23,6 +23,7 @@ ROOT = HERE.parents[1]
 STATUS_PATH = "/api/governance/status"
 ASK_PATH = "/api/governance/ask"
 SCENARIOS_PATH = "/evidence-graph/governance/scenarios.json"
+DEMO_SCENARIOS_PATH = "/evidence-graph/governance/demo-scenarios.json"
 MAX_REQUEST_BYTES = 4096
 MAX_QUESTION_CHARS = 500
 MAX_PROVIDER_BYTES = 64 * 1024
@@ -72,6 +73,7 @@ PUBLISHED_ASSETS = {
     "/index.html",
     "/evidence-graph/index.html",
     SCENARIOS_PATH,
+    DEMO_SCENARIOS_PATH,
     *(f"/evidence-graph/preview-m2/{name}" for name in (
         *COMMON_DEMO_ASSETS, "governance.js", "governance.css",
     )),
@@ -82,7 +84,8 @@ PUBLISHED_ASSETS = {
         "sources/after.json", "sources/CONTRACTS_LICENSE.txt",
     )),
     *(f"/evidence-graph/brand/{name}" for name in (
-        "brand.css", "home.css", "navigation.css", "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
+        "brand.css", "home.css", "navigation.css", "assistant.css", "assistant.js",
+        "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
         "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2",
         "fonts/roboto-mono-latin.woff2", "fonts/roboto-mono-latin-ext.woff2",
         "fonts/Inter-OFL.txt", "fonts/RobotoMono-OFL.txt",
@@ -141,6 +144,30 @@ def load_scenarios(path):
     if fixture["schema_version"] != "evidentgraph-governance-1":
         raise ValueError("Versão do cenário sintético incompatível.")
     return scenario_bytes, {case["id"]: case for case in fixture["cases"]}
+
+
+def load_demo_scenarios(path=HERE / "demo-scenarios.json"):
+    catalog_bytes = path.read_bytes()
+    catalog = json.loads(catalog_bytes.decode("utf-8"), object_pairs_hook=unique_object)
+    if catalog["schema_version"] != "evidentgraph-demo-assistant-1":
+        raise ValueError("Versão do catálogo do demonstrador incompatível.")
+
+    cases = {}
+    for case in catalog["cases"]:
+        case_id, scope = case["id"], case["scope"]
+        if scope not in ("stripe", "aurora") or not case_id.startswith(scope + "-") or case_id in cases:
+            raise ValueError("Identificador de caso inválido ou duplicado no catálogo.")
+        facts = case["facts"]
+        if not facts or len({fact["id"] for fact in facts}) != len(facts):
+            raise ValueError("O caso precisa de fatos com identificadores únicos.")
+        cases[case_id] = case
+    return catalog_bytes, cases
+
+
+def merge_scenarios(governance_cases, demo_cases):
+    if governance_cases.keys() & demo_cases.keys():
+        raise ValueError("Os catálogos de governança e demonstração repetem identificadores.")
+    return governance_cases | demo_cases
 
 
 @dataclass(frozen=True)
@@ -209,11 +236,12 @@ def active_provider(providers, preference=None):
     return requested if requested in providers else None
 
 
-def assistant_status(providers, default_provider, scenarios_sha256):
+def assistant_status(providers, default_provider, scenarios_sha256, demo_scenarios_sha256):
     status = {
         "available": bool(providers),
         "selection_version": SELECTION_VERSION,
         "scenarios_sha256": scenarios_sha256,
+        "demo_scenarios_sha256": demo_scenarios_sha256,
         "providers": [
             {
                 "id": name, "label": label, "model": providers[name].model,
@@ -475,9 +503,10 @@ class GovernanceHandler(GovernanceAPIHandler):
         if path not in PUBLISHED_ASSETS:
             self.reject(404, "not_found")
             return
-        if path == SCENARIOS_PATH:
+        catalog_bytes = self.server.catalogs.get(path)
+        if catalog_bytes is not None:
             self.send_payload(
-                200, CONTENT_TYPES[".json"], self.server.scenario_bytes,
+                200, CONTENT_TYPES[".json"], catalog_bytes,
                 head=self.command == "HEAD", headers={"Cache-Control": "no-store"},
             )
             return
@@ -498,8 +527,12 @@ class GovernanceServer(ThreadingHTTPServer):
     def __init__(
         self, port, settings=None, *, providers=None, default_provider=None, scenarios_file=HERE / "scenarios.json",
     ):
-        self.scenario_bytes, self.cases = load_scenarios(scenarios_file)
-        self.scenarios_sha256 = sha256(self.scenario_bytes).hexdigest()
+        scenario_bytes, governance_cases = load_scenarios(scenarios_file)
+        demo_scenario_bytes, demo_cases = load_demo_scenarios()
+        self.catalogs = {SCENARIOS_PATH: scenario_bytes, DEMO_SCENARIOS_PATH: demo_scenario_bytes}
+        self.cases = merge_scenarios(governance_cases, demo_cases)
+        self.scenarios_sha256 = sha256(scenario_bytes).hexdigest()
+        self.demo_scenarios_sha256 = sha256(demo_scenario_bytes).hexdigest()
         if providers is not None and settings is not None:
             raise ValueError("Use settings ou providers.")
         self.providers = dict(providers) if providers is not None else ({"custom": settings} if settings else {})
@@ -507,7 +540,9 @@ class GovernanceServer(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), GovernanceHandler)
 
     def assistant_status(self):
-        return assistant_status(self.providers, self.default_provider, self.scenarios_sha256)
+        return assistant_status(
+            self.providers, self.default_provider, self.scenarios_sha256, self.demo_scenarios_sha256,
+        )
 
 
 def main():

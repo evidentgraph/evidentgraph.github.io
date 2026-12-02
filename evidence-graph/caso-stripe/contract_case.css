@@ -22,14 +22,13 @@
 .contract-comparison details p{margin-top:12px;overflow-wrap:anywhere}
 .contract-comparison a{color:#245795;text-decoration:underline}
 .contract-case .investigate-actions,.contract-case .inspector-consumers{display:none}
-.contract-case .sidebar a[href*="caso-stripe"]{display:none}
 @media(max-width:780px){
   .case-notice{align-items:flex-start;flex-direction:column}
   .case-findings>div{grid-template-columns:1fr;gap:2px}
   .contract-versions{grid-template-columns:1fr}
   .contract-versions article+article{border-top:1px solid var(--line);padding-top:16px}
   .contract-case .workspace-picker{padding:0}
-  .contract-case .sidebar nav{margin-top:10px}
+  .contract-case .workspace-picker + nav{margin-top:10px}
   .contract-case .topbar{min-height:0;padding-block:8px}
   .contract-case .topbar .workspace-tools{gap:4px}
   .contract-case .topbar .workspace-tools .text-btn{margin:0}

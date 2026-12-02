@@ -277,3 +277,17 @@ Na branch local, passaram 20 testes de governança, 14 de avaliação e 13 de na
 | Chromium via HTTP, com sandbox | 49 |
 
 Os 49 testes de navegador incluem 13 das demonstrações públicas, 22 do laboratório e 14 da revisão L7. Em 320 e 1440 pixels, a conferência da governança verificou a cobertura dos fatos, contraste, operação por teclado e ausência de rolagem horizontal. Os testes de links simbólicos passaram no Ubuntu via WSL. Em um checkout temporário com `core.autocrlf=true`, os hashes dos catálogos e gabaritos foram preservados. O ensaio com Terra para os casos novos segue pendente. [Comandos de verificação por área](../../.agents/skills/validar-entrega-evidentgraph/SKILL.md)
+
+## Avaliação do assistente nas três entradas
+
+O [gabarito por caso](assistant_demo_tasks.json) reúne seis perguntas, duas por entrada. Uma pede evidência de um fato registrado e a outra pede uma informação ausente. Os casos cobrem um resultado do leitor simulado em Stripe, a classificação de um consumidor no Aurora e a comparação de permissões em Governança. A pontuação registra a seleção de fatos obrigatórios, citações adicionais fora do gabarito, abstenções e erros HTTP.
+
+A avaliação confere os hashes do [catálogo de Governança](../governance/scenarios.json) e do [catálogo de Stripe e Aurora](../governance/demo-scenarios.json) antes de consultar o modelo. No navegador, a suíte usa respostas de teste para conferir o escopo da pergunta, a abertura das citações e a limpeza da resposta ao mudar de contexto.
+
+Para avaliar o Hydrogen pelo site público, execute na raiz do repositório. A execução usa a cota pública e registra as perguntas restantes se o servidor recusar a próxima consulta.
+
+~~~sh
+python -B evidence-graph/evaluation/evaluate_governance.py --public-site --provider gemini --require-model gemini-4-hydrogen --require-reasoning-effort medium --require-selection-version eg-evidence-selection-v2 --demo-scenarios evidence-graph/governance/demo-scenarios.json --tasks evidence-graph/evaluation/assistant_demo_tasks.json --out evidence-graph/evaluation/runs/hydrogen-tres-entradas.json
+~~~
+
+Para testar um servidor local com a mesma configuração, omita --public-site. Se necessário, indique a URL local com --base-url.

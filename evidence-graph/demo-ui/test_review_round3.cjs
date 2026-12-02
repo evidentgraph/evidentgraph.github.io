@@ -2,6 +2,7 @@
 // Real-browser checks; start the two local viewers first. Artifacts stay outside Git.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium}=require(process.env.EG_PLAYWRIGHT_MODULE||'playwright');
+const {switchWorkspace}=require('./browser_navigation.cjs');
 const base=process.env.EG_PREVIEW_URL,caseURL=process.env.EG_CASE_URL,output=process.env.EG_BROWSER_OUTPUT;
 const documentaryChecks=process.env.EG_DOCUMENTARY_CHECKS!=='0';
 assert(base&&caseURL&&output,'Set EG_PREVIEW_URL, EG_CASE_URL and EG_BROWSER_OUTPUT');
@@ -113,20 +114,22 @@ async function main(){
    await page.locator('#reviewPublicCase').click();await page.locator('[data-contract-detail="response-before"]').click();
    const ev=page.locator('#detailBody [data-evidence-id]').first();await ev.locator('summary').click();await route(page,'eg_evidence=');const url=page.url();
    await page.reload({waitUntil:'networkidle'});assert(await page.locator('#detailDialog').isVisible());assert.equal(await page.locator('[data-evidence-id][open]').getAttribute('data-evidence-id'),'contract-before');
-   const sources=await page.evaluate(()=>data.provenance.facts.sources);
-   for(const source of sources){const response=await page.request.get(new URL(source.file,caseURL).href);assert.equal(response.status(),200);assert.equal(crypto.createHash('sha256').update(await response.body()).digest('hex'),source.sha256);}
+   const {sources,sourceBase}=await page.evaluate(()=>({sources:data.provenance.facts.sources,sourceBase:document.baseURI}));
+   for(const source of sources){const response=await page.request.get(new URL(source.file,sourceBase).href);assert.equal(response.status(),200);assert.equal(crypto.createHash('sha256').update(await response.body()).digest('hex'),source.sha256);}
    assert(url.includes('eg_detail=response-before'));await shot(page,'stripe-source');
   },caseURL);
+  }
   await check('switching sources preserves Aurora and keeps the public case separate',async page=>{
-   await page.locator('#workspaceSource').selectOption('aurora');await page.waitForURL(/source=aurora/);await page.waitForFunction(()=>window.EG_WORKSPACE_READY);
+   const withSimulation=await page.evaluate(()=>!!data.provenance.consumer_demo);
+   await switchWorkspace(page,'aurora');
    assert.match(await page.locator('#workspaceEnvironment').innerText(),/fictícios/);assert(await page.locator('#contractCaseNotice').isHidden());
    await page.locator('#graphScope').selectOption('all');assert.equal(await page.locator('[data-node]').count(),240);assert.equal(await page.locator('[data-edge]').count(),512);
-   await page.locator('#workspaceSource').selectOption('case');await page.waitForURL(/source=case/);await page.waitForFunction(()=>window.EG_WORKSPACE_READY);
-   assert.equal(await page.locator('[data-node]').count(),4);assert.equal(await page.locator('[data-edge]').count(),2);
+   await switchWorkspace(page,'case');
+   if(await page.locator('#analysisView').isVisible())await page.locator('#analysisToGraph').click();
+   assert.equal(await page.locator('[data-node]').count(),withSimulation?6:4);assert.equal(await page.locator('[data-edge]').count(),withSimulation?4:2);
    await page.setViewportSize({width:390,height:900});await page.locator('#reviewPublicCase').click();
    assert(await page.locator('#contractComparison').isVisible());assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await shot(page,'stripe-mobile');
   },caseURL);
-  }
  }finally{await browser.close();record.finished=new Date().toISOString();save();}
  assert(record.checks.every(r=>r.status==='PASS'));assert.deepEqual(record.pageErrors,[]);assert.deepEqual(record.failedRequests,[]);
 }

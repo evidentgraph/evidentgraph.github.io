@@ -6,17 +6,30 @@
 <title>EvidentGraph · Revisão de mudanças</title>
 <link rel="stylesheet" href="styles.css?v=816976e282be9827"><link rel="stylesheet" href="lineage.css?v=ab8f37216dc863ca"><link rel="stylesheet" href="investigation.css?v=4782831f34d3c460">
 <script src="data.js?v=31d44fd5d43d5af1" defer></script><script src="app.js?v=880a942b354ef678" defer></script><script src="lineage.js?v=18da235e4efb8fff" defer></script><script src="exploration.js?v=8c428651296725df" defer></script><script src="investigation.js?v=131a689d72e74d31" defer></script>
-<script src="contract_case.js?v=0fcc050729f48015" defer></script><link rel="stylesheet" href="contract_case.css?v=5c1587047928b70c"><script src="consumer_demo.js?v=3cf8c0459a60695b" defer></script><link rel="stylesheet" href="consumer_demo.css?v=317f1e8b6a5d3e2e"><script src="view_bootstrap.js?v=e10487de5b5e0b73" defer></script><link rel="stylesheet" href="../brand/brand.css?v=7c86c4c17170fff1"><link rel="icon" type="image/svg+xml" href="../brand/favicon.svg?v=e4fd1542565591fd"></head>
+<script src="contract_case.js?v=a2a96096403a54ed" defer></script><link rel="stylesheet" href="contract_case.css?v=2aa549f95b0339bd"><script src="consumer_demo.js?v=3cf8c0459a60695b" defer></script><link rel="stylesheet" href="consumer_demo.css?v=317f1e8b6a5d3e2e">
+<link rel="stylesheet" href="../brand/assistant.css?v=150488b5fa7af242">
+<script src="../brand/assistant.js?v=8a893133925297c4" defer></script>
+<script src="view_bootstrap.js?v=e10487de5b5e0b73" defer></script><link rel="stylesheet" href="../brand/brand.css?v=982bd057fe9223ea"><link rel="icon" type="image/svg+xml" href="../brand/favicon.svg?v=e4fd1542565591fd"></head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <aside class="sidebar">
+  <a class="brand-home" href="../../index.html" data-demo-entry="/" aria-label="EvidentGraph · Início">
   <div class="brand"><svg class="eg-symbol" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" fill="currentColor" aria-hidden="true" focusable="false"><path d="M76 152 167 48C198 14 230 11 266 21L438 74C509 98 543 129 541 200L517 393 432 372C375 360 350 339 332 298L310 255C294 222 263 208 230 198Z"/><path d="m34 213 155 12c53 3 81 21 101 49l27 64c25 46 65 62 118 78l70 40c-11 47-30 71-69 74H207c-68-2-106-12-141-44C26 446 12 393 12 338c-1-49 4-83 22-125Z"/></svg><div>EvidentGraph<small>Impacto de mudanças</small></div></div>
-  <div class="workspace-label">ESPAÇO DE TRABALHO</div><div class="company">Grupo Aurora<small>Comércio e distribuição</small></div>
-  <label class="workspace-picker" for="workspaceSource">Fonte de evidências<select id="workspaceSource" disabled aria-busy="true"><option value="case">Caso público</option><option value="aurora">Grupo Aurora</option><option value="governance">Grupo Aurora · Governança de IA</option></select></label><nav aria-label="Navegação principal">
+  </a>
+  <div class="sidebar-case-group">
+    <div class="workspace-label">Casos</div>
+    <nav class="sidebar-cases" aria-label="Casos">
+      <a class="nav" data-case-link="stripe" href="../caso-stripe/?source=case&amp;eg_view=analysis&amp;eg_change=CASE-001&amp;eg_scope=all&amp;eg_technical=1" data-demo-entry="/stripe/" aria-current="page"><span aria-hidden="true">▤</span> Caso Stripe</a>
+      <a class="nav" data-case-link="aurora" href="../preview-m2/" data-demo-entry="/aurora/"><span aria-hidden="true">◇</span> Grupo Aurora</a>
+      <a class="nav" data-case-link="governance" href="../preview-m2/?eg_view=governance" data-demo-entry="/governanca/"><span aria-hidden="true">✧</span> Governança de IA</a>
+    </nav>
+  </div>
+  <div class="workspace-label">Espaço de trabalho</div>
+  <div class="company">Grupo Aurora<small>Comércio e distribuição</small></div>
+  <nav aria-label="Navegação principal">
     <button data-view="lineage" class="nav"><span aria-hidden="true">◇</span> Mapa de dependências</button>
     <button data-view="analysis" class="nav active" aria-current="page"><span aria-hidden="true">↳</span> Análises de mudança</button>
     <button data-view="inventory" class="nav"><span aria-hidden="true">▦</span> Inventário</button>
-    <a class="nav" href="../caso-stripe/?source=case&amp;eg_view=analysis&amp;eg_change=CASE-001&amp;eg_scope=all&amp;eg_technical=1" aria-label="Caso Stripe — abrir caso público com consumidor simulado"><span aria-hidden="true">↗</span> Caso Stripe</a>
   </nav>
   <div class="side-foot"><span class="workspace-label">COMÉRCIO E DISTRIBUIÇÃO</span><button id="aboutBtn" class="side-link">Sobre o ambiente ↗</button></div>
 </aside>
@@ -26,6 +39,7 @@
     <section id="contractCaseNotice" class="case-notice" hidden></section><div id="loadStatus" role="status" class="notice">Preparando os dados e os controles…</div>
     <section id="lineageView" hidden>
       <div class="page-head"><div><div class="eyebrow">ARQUITETURA · DADOS · IA</div><h1>Mapa de dependências</h1><p>Explore as conexões. Selecione um ativo para entender seu contexto e avaliar mudanças.</p></div><div class="catalog-totals"><strong id="graphCatalogTotal"></strong><small>no catálogo do Grupo Aurora</small></div></div>
+      <div data-assistant-mount="stripe"></div>
       <div class="graph-context-bar"><div class="view-tabs" aria-label="Visualização das conexões"><button id="graphAsGraph" class="selected" aria-pressed="true" disabled>◇ Grafo</button><button id="graphToList" disabled>≡ Lista de conexões</button></div><label>Mudança em revisão<select id="graphChange"></select></label><button id="graphReview" class="primary" disabled>← Lista da análise</button></div>
       <div class="graph-toolbar"><label class="graph-search-label"><span class="sr-only">Encontrar ativo no grafo</span><input id="graphSearch" type="search" placeholder="Encontrar um ativo…" list="graphAssets"><datalist id="graphAssets"></datalist></label><button id="graphFind" class="secondary">Encontrar</button><label>Escopo<select id="graphScope"><option value="context">Contexto do ativo</option><option value="investigation" disabled>Investigação direcionada</option><option value="impact">Caminhos da análise</option><option value="all">Empresa inteira</option></select></label><label>Área<select id="graphDomain"><option value="">Todas as áreas</option></select></label><label class="graph-check"><input type="checkbox" id="graphTechnical">Colunas e identidades</label></div>
       <section class="investigation-context" aria-label="Contexto da exploração"><div><strong id="investigationTitle">Contexto do ativo</strong><p id="investigationNote"></p></div><label id="depthControl" hidden>Alcance<select id="investigationDepth"><option value="1">Diretos</option><option value="2">Até 2 níveis</option><option value="4">Até 4 níveis</option></select></label><button id="exportContext" class="secondary">Exportar recorte .md</button></section>
@@ -43,6 +57,7 @@
     </section>
     <section id="analysisView" hidden>
       <div class="page-head"><div><div class="eyebrow">REVISÃO TÉCNICA</div><h1>O que esta mudança pode afetar?</h1><p>Identifique consumidores, envolva os responsáveis e registre o que precisa ser verificado.</p></div></div>
+      <div data-assistant-mount="stripe"></div>
       <div class="analysis-view-tabs view-tabs" aria-label="Revisão da mudança"><button id="analysisToGraph" disabled>◇ Ver caminhos no grafo</button><button class="selected" aria-pressed="true">≡ Lista da análise</button></div>
       <section class="change-card" aria-label="Mudança selecionada">
         <div class="change-choose"><label for="changeSelect">Mudança</label><select id="changeSelect"></select><button id="openAnalysis" class="primary" disabled>Abrir análise <span aria-hidden="true">→</span></button></div>
@@ -64,6 +79,7 @@
     </section>
     <section id="inventoryView" hidden>
       <div class="page-head"><div><div class="eyebrow">CATÁLOGO DE ATIVOS</div><h1>Inventário</h1><p>Consulte sistemas, dados, modelos e responsáveis. Abra um ativo para explorar suas conexões.</p></div><span id="inventoryTotal" class="total-tag"></span></div>
+      <div data-assistant-mount="stripe"></div>
       <section class="table-card"><div class="toolbar"><label class="sr-only" for="inventorySearch">Buscar ativo</label><input id="inventorySearch" type="search" placeholder="Buscar por nome ou identificador"><label class="filter-label">Tipo<select id="kindFilter"><option value="">Todos os tipos</option></select></label><label class="filter-label">Área<select id="domainFilter"><option value="">Todas as áreas</option></select></label></div>
       <div class="table-scroll"><table><thead><tr><th>Ativo</th><th>Tipo</th><th>Área / responsável</th><th>Ambiente</th><th><span class="sr-only">Detalhes</span></th></tr></thead><tbody id="inventoryRows"></tbody></table></div><div class="table-footer"><span id="inventoryCount" role="status"></span><div class="pager"><button id="prevPage" class="secondary">Anterior</button><span id="pageNumber"></span><button id="nextPage" class="secondary">Próxima</button></div></div></section>
     </section>

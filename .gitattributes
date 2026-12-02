@@ -8,10 +8,12 @@
 
 /evidence-graph/governance/scenario_inputs.json text eol=lf
 /evidence-graph/governance/scenarios.json text eol=lf
+/evidence-graph/governance/demo-scenarios.json text eol=lf
 /evidence-graph/evaluation/governance_tasks.json text eol=lf
 /evidence-graph/evaluation/governance_relevance_tasks.json text eol=lf
 /evidence-graph/evaluation/governance_validation_tasks.json text eol=lf
 /evidence-graph/evaluation/governance_change_tasks.json text eol=lf
+/evidence-graph/evaluation/assistant_demo_tasks.json text eol=lf
 /evidence-graph/evaluation/fixtures/governance-scenarios-v2.json text eol=lf
 /evidence-graph/evaluation/fixtures/governance-scenarios-hydrogen-20261202.json text eol=lf
 /evidence-graph/evaluation/reports/*.json text eol=lf

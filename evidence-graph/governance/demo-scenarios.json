@@ -1,0 +1,1387 @@
+{
+  "schema_version": "evidentgraph-demo-assistant-1",
+  "sources": [
+    {
+      "file": "evidence-graph/caso-stripe/case-bundle.json",
+      "sha256": "f7ff0e3e6831aafa4fe75c46480c3c2906cfb0f4a06fb92f71f4b021a2826781"
+    },
+    {
+      "file": "evidence-graph/caso-stripe/demo/result.json",
+      "sha256": "400f1d2920de1079ff2252e8b5a3a3777709a73e1a99168d13c0b66e8deb2eb9"
+    },
+    {
+      "file": "evidence-graph/preview-m2/data.js",
+      "sha256": "e4a6f53682fa8bcc3785310f0863cf22215e12fc81c8e24f819d125b780553bc"
+    }
+  ],
+  "cases": [
+    {
+      "id": "stripe-subscription-id",
+      "scope": "stripe",
+      "title": "Caso Stripe · Fatura vinculada a uma assinatura",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Fatura vinculada a uma assinatura?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "before-legacy",
+          "label": "Leitor antigo com o contrato anterior",
+          "detail": "No exemplo sintético “Fatura vinculada a uma assinatura”, o leitor antigo com a versão 2025-02-24.acacia obteve assinatura associada (sub_demo_001) e terminou sem exceção. O resultado conferiu com a expectativa de assinatura associada (sub_demo_001).",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Fatura vinculada a uma assinatura",
+              "Leitor antigo",
+              "2025-02-24.acacia"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Fatura vinculada a uma assinatura”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado divergiu com a expectativa de assinatura associada (sub_demo_001).",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Fatura vinculada a uma assinatura",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Fatura vinculada a uma assinatura”, o leitor adaptado com a versão 2025-03-31.basil obteve assinatura associada (sub_demo_001) e terminou sem exceção. O resultado conferiu com a expectativa de assinatura associada (sub_demo_001).",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Fatura vinculada a uma assinatura",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stripe-expanded-subscription",
+      "scope": "stripe",
+      "title": "Caso Stripe · Referência da assinatura como objeto expandido",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Referência da assinatura como objeto expandido?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "before-legacy",
+          "label": "Leitor antigo com o contrato anterior",
+          "detail": "No exemplo sintético “Referência da assinatura como objeto expandido”, o leitor antigo com a versão 2025-02-24.acacia obteve assinatura associada (sub_demo_002) e terminou sem exceção. O resultado conferiu com a expectativa de assinatura associada (sub_demo_002).",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Referência da assinatura como objeto expandido",
+              "Leitor antigo",
+              "2025-02-24.acacia"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Referência da assinatura como objeto expandido”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado divergiu com a expectativa de assinatura associada (sub_demo_002).",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Referência da assinatura como objeto expandido",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Referência da assinatura como objeto expandido”, o leitor adaptado com a versão 2025-03-31.basil obteve assinatura associada (sub_demo_002) e terminou sem exceção. O resultado conferiu com a expectativa de assinatura associada (sub_demo_002).",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Referência da assinatura como objeto expandido",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stripe-explicit-null",
+      "scope": "stripe",
+      "title": "Caso Stripe · Ausência explícita de assinatura",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Ausência explícita de assinatura?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "before-legacy",
+          "label": "Leitor antigo com o contrato anterior",
+          "detail": "No exemplo sintético “Ausência explícita de assinatura”, o leitor antigo com a versão 2025-02-24.acacia obteve sem assinatura e terminou sem exceção. O resultado conferiu com a expectativa de sem assinatura.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Ausência explícita de assinatura",
+              "Leitor antigo",
+              "2025-02-24.acacia"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Ausência explícita de assinatura”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado conferiu com a expectativa de sem assinatura.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Ausência explícita de assinatura",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Ausência explícita de assinatura”, o leitor adaptado com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado conferiu com a expectativa de sem assinatura.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Ausência explícita de assinatura",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stripe-optional-omitted",
+      "scope": "stripe",
+      "title": "Caso Stripe · Campo opcional ausente: pedir revisão",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Campo opcional ausente: pedir revisão?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "before-legacy",
+          "label": "Leitor antigo com o contrato anterior",
+          "detail": "No exemplo sintético “Campo opcional ausente: pedir revisão”, o leitor antigo com a versão 2025-02-24.acacia obteve sem assinatura e terminou sem exceção. O resultado divergiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Campo opcional ausente: pedir revisão",
+              "Leitor antigo",
+              "2025-02-24.acacia"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Campo opcional ausente: pedir revisão”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado divergiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Campo opcional ausente: pedir revisão",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Campo opcional ausente: pedir revisão”, o leitor adaptado com a versão 2025-03-31.basil obteve revisão necessária e terminou sem exceção. O resultado conferiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Campo opcional ausente: pedir revisão",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stripe-quote-origin",
+      "scope": "stripe",
+      "title": "Caso Stripe · Fatura originada de orçamento",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Fatura originada de orçamento?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "before-legacy",
+          "label": "Leitor antigo com o contrato anterior",
+          "detail": "No exemplo sintético “Fatura originada de orçamento”, o leitor antigo com a versão 2025-02-24.acacia obteve sem assinatura e terminou sem exceção. O resultado conferiu com a expectativa de sem assinatura.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Fatura originada de orçamento",
+              "Leitor antigo",
+              "2025-02-24.acacia"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Fatura originada de orçamento”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado conferiu com a expectativa de sem assinatura.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Fatura originada de orçamento",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Fatura originada de orçamento”, o leitor adaptado com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado conferiu com a expectativa de sem assinatura.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Fatura originada de orçamento",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stripe-null-details",
+      "scope": "stripe",
+      "title": "Caso Stripe · Tipo de assinatura com detalhes nulos",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Tipo de assinatura com detalhes nulos?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Tipo de assinatura com detalhes nulos”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado divergiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Tipo de assinatura com detalhes nulos",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Tipo de assinatura com detalhes nulos”, o leitor adaptado com a versão 2025-03-31.basil obteve revisão necessária e terminou sem exceção. O resultado conferiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Tipo de assinatura com detalhes nulos",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stripe-missing-required-reference",
+      "scope": "stripe",
+      "title": "Caso Stripe · Detalhes sem a referência obrigatória",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Detalhes sem a referência obrigatória?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Detalhes sem a referência obrigatória”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado divergiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Detalhes sem a referência obrigatória",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Detalhes sem a referência obrigatória”, o leitor adaptado com a versão 2025-03-31.basil obteve revisão necessária e terminou sem exceção. O resultado conferiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Detalhes sem a referência obrigatória",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stripe-unknown-parent-type",
+      "scope": "stripe",
+      "title": "Caso Stripe · Tipo de origem fora do escopo conhecido",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Tipo de origem fora do escopo conhecido?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Tipo de origem fora do escopo conhecido”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado divergiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Tipo de origem fora do escopo conhecido",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Tipo de origem fora do escopo conhecido”, o leitor adaptado com a versão 2025-03-31.basil obteve revisão necessária e terminou sem exceção. O resultado conferiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Tipo de origem fora do escopo conhecido",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stripe-malformed-reference",
+      "scope": "stripe",
+      "title": "Caso Stripe · Referência em formato inválido",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Referência em formato inválido?",
+      "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
+      "facts": [
+        {
+          "id": "contract-before",
+          "label": "Contrato anterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#contractComparison",
+          "context": {
+            "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "contract-after",
+          "label": "Contrato posterior",
+          "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#contractComparison",
+          "context": {
+            "attribute": "Caminho do campo no contrato posterior",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "subscription",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "migration-documentation",
+          "label": "Orientação do changelog da Stripe",
+          "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#contractComparison",
+          "context": {
+            "attribute": "Condição para acessar a referência no caminho documentado",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "parent.subscription_details.subscription"
+            ],
+            "source": [
+              "documentation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact-unknown",
+          "label": "Cobertura de integrações reais",
+          "detail": "A cobertura de consumidores reais está marcada como UNKNOWN e o funcionamento em integrações reais como NOT_VERIFIED. As execuções usam leitores locais e recortes sintéticos das respostas.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#consumerDemo",
+          "context": {
+            "attribute": "Cobertura e teste de consumidores reais",
+            "subjects": [
+              "GET /v1/invoices/{invoice}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        },
+        {
+          "id": "after-legacy",
+          "label": "Leitor antigo com o contrato novo",
+          "detail": "No exemplo sintético “Referência em formato inválido”, o leitor antigo com a versão 2025-03-31.basil obteve sem assinatura e terminou sem exceção. O resultado divergiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Referência em formato inválido",
+              "Leitor antigo",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "after-migrated",
+          "label": "Leitor adaptado com o contrato novo",
+          "detail": "No exemplo sintético “Referência em formato inválido”, o leitor adaptado com a versão 2025-03-31.basil obteve revisão necessária e terminou sem exceção. O resultado conferiu com a expectativa de revisão necessária.",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#consumerDemo",
+          "context": {
+            "attribute": "Resultado do leitor e comparação com a expectativa do exemplo",
+            "subjects": [
+              "Referência em formato inválido",
+              "Leitor adaptado",
+              "2025-03-31.basil"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "aurora-CHG-001",
+      "scope": "aurora",
+      "title": "Grupo Aurora · CHG-001 · GET /customers/{id} v2",
+      "question": "Quais classificações de impacto e de atividade a revisão registrou para os consumidores deste recorte?",
+      "summary": "Resultados sintéticos e evidências da mudança selecionada no Grupo Aurora.",
+      "facts": [
+        {
+          "id": "change",
+          "label": "Mudança em revisão",
+          "detail": "Em CHG-001, a proposta simulada é remover o campo cliente_id de GET /customers/{id} v2. A revisão usa as versões 1.0 e 2.0 no ambiente de demonstração.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-001&eg_open=CHG-001",
+          "context": {
+            "attribute": "Operação proposta, versões analisadas e recurso alterado",
+            "subjects": [
+              "CHG-001",
+              "GET /customers/{id} v2"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "coverage",
+          "label": "Limites da revisão",
+          "detail": "O recorte sintético de CHG-001 lista 4 consumidores e considera a janela de 2026-09-13T12:00:00Z a 2026-10-13T12:00:00Z. Consumidores conhecidos nas relações selecionadas; não prova cobertura corporativa nem segurança de publicação.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-001&eg_open=CHG-001",
+          "context": {
+            "attribute": "Consumidores conhecidos no recorte e janela de observação",
+            "subjects": [
+              "CHG-001",
+              "GET /customers/{id} v2"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "partial"
+          }
+        },
+        {
+          "id": "consumer-agent-atendimento",
+          "label": "Agente de atendimento",
+          "detail": "Em CHG-001, a revisão sintética registrou para Agente de atendimento “Impacto possível” (POSSIBLE) e “Caminho observado” (OBSERVED). Não há contrato de consumo do campo para este consumidor e recurso. Equipe responsável: Equipe Demo Atendimento. Próxima verificação registrada: Verificar consumo e cobertura com a equipe responsável.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-001&eg_open=CHG-001&eg_detailKind=consumer&eg_detail=agent-atendimento",
+          "context": {
+            "attribute": "Classificação de impacto, atividade, limitações, equipe e próxima verificação do consumidor",
+            "subjects": [
+              "CHG-001",
+              "agent-atendimento",
+              "Agente de atendimento",
+              "api-clientes-v2"
+            ],
+            "source": [
+              "configuration",
+              "observation"
+            ],
+            "coverage": "partial"
+          }
+        },
+        {
+          "id": "consumer-app-atendimento-portal",
+          "label": "Portal de acompanhamento",
+          "detail": "Em CHG-001, a revisão sintética registrou para Portal de acompanhamento “Nenhuma incompatibilidade identificada no contrato avaliado” (NO_INCOMPATIBILITY) e “Caminho observado” (OBSERVED). A conclusão está restrita ao contrato avaliado. Equipe responsável: Equipe Demo Atendimento. Próxima verificação registrada: Registrar limites da verificação.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-001&eg_open=CHG-001&eg_detailKind=consumer&eg_detail=app-atendimento-portal",
+          "context": {
+            "attribute": "Classificação de impacto, atividade, limitações, equipe e próxima verificação do consumidor",
+            "subjects": [
+              "CHG-001",
+              "app-atendimento-portal",
+              "Portal de acompanhamento",
+              "api-clientes-v2"
+            ],
+            "source": [
+              "configuration",
+              "contract",
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "consumer-job-financeiro-conciliacao",
+          "label": "Exportador financeiro",
+          "detail": "Em CHG-001, a revisão sintética registrou para Exportador financeiro “Inconclusivo” (INCONCLUSIVE) e “Cobertura insuficiente” (UNKNOWN). Não há observação correlacionada suficiente deste caminho na janela. Não há contrato de consumo do campo para este consumidor e recurso. Equipe responsável: Equipe Demo Financeiro. Próxima verificação registrada: Verificar consumo e cobertura com a equipe responsável.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-001&eg_open=CHG-001&eg_detailKind=consumer&eg_detail=job-financeiro-conciliacao",
+          "context": {
+            "attribute": "Classificação de impacto, atividade, limitações, equipe e próxima verificação do consumidor",
+            "subjects": [
+              "CHG-001",
+              "job-financeiro-conciliacao",
+              "Exportador financeiro",
+              "api-clientes-v2"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "partial"
+          }
+        },
+        {
+          "id": "consumer-svc-comercial-pedidos",
+          "label": "Serviço de pedidos",
+          "detail": "Em CHG-001, a revisão sintética registrou para Serviço de pedidos “Incompatibilidade de contrato” (INCOMPATIBILITY) e “Caminho observado” (OBSERVED). O contrato de consumo avaliado exige o campo cliente_id que a mudança propõe remover. Equipe responsável: Equipe Demo Comercial. Próxima verificação registrada: Validar migração do contrato.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-001&eg_open=CHG-001&eg_detailKind=consumer&eg_detail=svc-comercial-pedidos",
+          "context": {
+            "attribute": "Classificação de impacto, atividade, limitações, equipe e próxima verificação do consumidor",
+            "subjects": [
+              "CHG-001",
+              "svc-comercial-pedidos",
+              "Serviço de pedidos",
+              "api-clientes-v2"
+            ],
+            "source": [
+              "configuration",
+              "contract",
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "aurora-CHG-002",
+      "scope": "aurora",
+      "title": "Grupo Aurora · CHG-002 · Resultados de previsão",
+      "question": "Quais classificações de impacto e de atividade a revisão registrou para os consumidores deste recorte?",
+      "summary": "Resultados sintéticos e evidências da mudança selecionada no Grupo Aurora.",
+      "facts": [
+        {
+          "id": "change",
+          "label": "Mudança em revisão",
+          "detail": "Em CHG-002, a proposta simulada é remover o campo quantidade_prevista de Resultados de previsão. A revisão usa as versões 1.0 e 2.0 no ambiente de demonstração.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-002&eg_open=CHG-002",
+          "context": {
+            "attribute": "Operação proposta, versões analisadas e recurso alterado",
+            "subjects": [
+              "CHG-002",
+              "Resultados de previsão"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "coverage",
+          "label": "Limites da revisão",
+          "detail": "O recorte sintético de CHG-002 lista 2 consumidores e considera a janela de 2026-09-13T12:00:00Z a 2026-10-13T12:00:00Z. Consumidores conhecidos nas relações selecionadas; não prova cobertura corporativa nem segurança de publicação.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-002&eg_open=CHG-002",
+          "context": {
+            "attribute": "Consumidores conhecidos no recorte e janela de observação",
+            "subjects": [
+              "CHG-002",
+              "Resultados de previsão"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "partial"
+          }
+        },
+        {
+          "id": "consumer-dash-operacoes-portal",
+          "label": "Dashboard de reposição",
+          "detail": "Em CHG-002, a revisão sintética registrou para Dashboard de reposição “Incompatibilidade de contrato” (INCOMPATIBILITY) e “Caminho observado” (OBSERVED). O contrato de consumo avaliado exige o campo quantidade_prevista que a mudança propõe remover. Equipe responsável: Equipe Demo Operacoes. Próxima verificação registrada: Validar migração do contrato.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-002&eg_open=CHG-002&eg_detailKind=consumer&eg_detail=dash-operacoes-portal",
+          "context": {
+            "attribute": "Classificação de impacto, atividade, limitações, equipe e próxima verificação do consumidor",
+            "subjects": [
+              "CHG-002",
+              "dash-operacoes-portal",
+              "Dashboard de reposição",
+              "tbl-previsao-saida"
+            ],
+            "source": [
+              "configuration",
+              "contract",
+              "observation"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "consumer-job-operacoes-reposicao",
+          "label": "Rotina de reposição",
+          "detail": "Em CHG-002, a revisão sintética registrou para Rotina de reposição “Impacto possível” (POSSIBLE) e “Caminho observado” (OBSERVED). Não há contrato de consumo do campo para este consumidor e recurso. Equipe responsável: Equipe Demo Operacoes. Próxima verificação registrada: Verificar consumo e cobertura com a equipe responsável.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-002&eg_open=CHG-002&eg_detailKind=consumer&eg_detail=job-operacoes-reposicao",
+          "context": {
+            "attribute": "Classificação de impacto, atividade, limitações, equipe e próxima verificação do consumidor",
+            "subjects": [
+              "CHG-002",
+              "job-operacoes-reposicao",
+              "Rotina de reposição",
+              "tbl-previsao-saida"
+            ],
+            "source": [
+              "configuration",
+              "observation"
+            ],
+            "coverage": "partial"
+          }
+        }
+      ]
+    },
+    {
+      "id": "aurora-CHG-003",
+      "scope": "aurora",
+      "title": "Grupo Aurora · CHG-003 · API de arquivo legado",
+      "question": "Quais classificações de impacto e de atividade a revisão registrou para os consumidores deste recorte?",
+      "summary": "Resultados sintéticos e evidências da mudança selecionada no Grupo Aurora.",
+      "facts": [
+        {
+          "id": "change",
+          "label": "Mudança em revisão",
+          "detail": "Em CHG-003, a proposta simulada é desativar API de arquivo legado. A revisão usa as versões 1.0 e 2.0 no ambiente de demonstração.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-003&eg_open=CHG-003",
+          "context": {
+            "attribute": "Operação proposta, versões analisadas e recurso alterado",
+            "subjects": [
+              "CHG-003",
+              "API de arquivo legado"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "coverage",
+          "label": "Limites da revisão",
+          "detail": "O recorte sintético de CHG-003 lista 1 consumidor e considera a janela de 2026-09-13T12:00:00Z a 2026-10-13T12:00:00Z. Consumidores conhecidos nas relações selecionadas; não prova cobertura corporativa nem segurança de publicação.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-003&eg_open=CHG-003",
+          "context": {
+            "attribute": "Consumidores conhecidos no recorte e janela de observação",
+            "subjects": [
+              "CHG-003",
+              "API de arquivo legado"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "partial"
+          }
+        },
+        {
+          "id": "consumer-job-financeiro-cobranca",
+          "label": "Rotina de fechamento mensal",
+          "detail": "Em CHG-003, a revisão sintética registrou para Rotina de fechamento mensal “Inconclusivo” (INCONCLUSIVE) e “Cobertura insuficiente” (UNKNOWN). Não há observação correlacionada suficiente deste caminho na janela. Ausência de uso na janela não autoriza desativação; verificar rotinas esporádicas. Equipe responsável: Equipe Demo Financeiro. Próxima verificação registrada: Verificar consumo e cobertura com a equipe responsável.",
+          "href": "/aurora/?eg_view=analysis&eg_change=CHG-003&eg_open=CHG-003&eg_detailKind=consumer&eg_detail=job-financeiro-cobranca",
+          "context": {
+            "attribute": "Classificação de impacto, atividade, limitações, equipe e próxima verificação do consumidor",
+            "subjects": [
+              "CHG-003",
+              "job-financeiro-cobranca",
+              "Rotina de fechamento mensal",
+              "api-legado"
+            ],
+            "source": [
+              "configuration"
+            ],
+            "coverage": "partial"
+          }
+        }
+      ]
+    }
+  ]
+}

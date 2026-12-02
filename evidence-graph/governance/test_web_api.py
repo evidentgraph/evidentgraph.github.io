@@ -48,6 +48,7 @@ class GovernanceWebTests(unittest.TestCase):
                         "providers": [],
                         "selection_version": SELECTION_VERSION,
                         "scenarios_sha256": sha256((web.GOVERNANCE_ROOT / "scenarios.json").read_bytes()).hexdigest(),
+                        "demo_scenarios_sha256": sha256((web.GOVERNANCE_ROOT / "demo-scenarios.json").read_bytes()).hexdigest(),
                     })
                     self.assertEqual(post(port)[0], 503)
 
@@ -145,6 +146,33 @@ class GovernanceWebTests(unittest.TestCase):
                     self.assertEqual(upstream["max_tokens"], 4096)
                     self.assertEqual(opener.return_value.open.call_args.kwargs["timeout"], 30)
             self.assertEqual(opener.return_value.open.call_count, 3)
+            self.assertEqual(reserve.call_count, 3)
+
+    def test_web_uses_the_selected_demo_context_and_reserves_the_shared_budget(self):
+        with (patch.dict(os.environ, OPENAI_ENV, clear=True), patch("serve.build_opener") as opener,
+              patch("api.governance.reserve_request") as reserve):
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.read.return_value = json.dumps({
+                "choices": [{"message": {"content": json.dumps({"evidence_ids": [1]})}}],
+            }).encode()
+            stripe = {"case_id": "stripe-subscription-id", "question": "O que mudou no contrato?"}
+            with listening(ThreadingHTTPServer(("127.0.0.1", 0), web.handler)) as port:
+                reserve.return_value = False
+                self.assertEqual(post(port, payload=stripe)[0], 429)
+                opener.assert_not_called()
+                reserve.return_value = True
+                for payload in (stripe, {"case_id": "aurora-CHG-001", "question": "Qual é a mudança?"}):
+                    with self.subTest(case=payload["case_id"]):
+                        status, _, body = post(port, payload=payload)
+                        self.assertEqual(status, 200)
+                        case = web.CASES[payload["case_id"]]
+                        self.assertEqual(json.loads(body)["evidence_ids"], [case["facts"][0]["id"]])
+                        upstream = json.loads(opener.return_value.open.call_args.args[0].data)
+                        context = json.loads(upstream["messages"][1]["content"])
+                        self.assertEqual(context["scenario"], case["title"])
+                        self.assertEqual([fact["detail"] for fact in context["facts"]],
+                                         [fact["detail"] for fact in case["facts"]])
+                        self.assertTrue(all("href" not in fact for fact in context["facts"]))
             self.assertEqual(reserve.call_count, 3)
 
     def test_plain_http_is_allowed_only_for_loopback_development(self):

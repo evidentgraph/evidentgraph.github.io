@@ -26,4 +26,5 @@ evidence-graph/lab-runtime/
 evidence-graph/review-ui/
 evidence-graph/governance/scenario_inputs.json
 evidence-graph/governance/scenario_core.py
+evidence-graph/governance/build_demo_scenarios.py
 evidence-graph/governance/test_*.py
