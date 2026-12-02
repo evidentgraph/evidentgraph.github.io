@@ -149,10 +149,11 @@ async function main(){
       }
      };
      await Promise.all([p.waitForRequest(dataScript),navigate()]);
-     await p.waitForFunction(label=>document.querySelector('#breadcrumb')?.textContent.trim()===label,destination.breadcrumb);
+     const breadcrumb=p.locator('#breadcrumb');
+     await breadcrumb.waitFor({state:'visible'});
      assert(!(await p.evaluate(()=>window.EG_READY===true)),destination.path);
      assert(await p.locator('#loadStatus').isVisible(),destination.path);
-     assert(await p.locator('#breadcrumb').isVisible(),destination.path);
+     assert.equal((await breadcrumb.textContent()).trim(),destination.breadcrumb,destination.path);
 
      const cases=p.getByRole('navigation',{name:'Casos',exact:true});
      assert.equal(await cases.getByRole('link').count(),3,destination.path);
