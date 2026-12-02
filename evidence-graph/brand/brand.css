@@ -52,7 +52,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .sidebar-case-group .workspace-label { margin: 0 10px 7px; }
 .sidebar .sidebar-cases { margin-top: 0; gap: 4px; }
 .sidebar-case-group + .workspace-label { margin-top: 22px; }
-.sidebar-case-group ~ nav { margin-top: 14px; }
+.sidebar-case-group ~ .company { display: none; }
+.sidebar-case-group ~ nav { margin-top: 4px; }
 .sidebar .sidebar-cases .nav { text-decoration: none; }
 .sidebar .sidebar-cases .nav[aria-current="page"] { background: #303559; color: white; font-weight: 600; }
 .side-foot{border-color:#414155;padding:22px 9px 0}.side-foot .workspace-label{color:#c1bfd2;font-size:9px}.side-foot .side-link{font-size:12px;color:#e5e3f4}
