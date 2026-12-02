@@ -40,6 +40,7 @@
   function assetLink(id) {
     const link = element('a', assets[id]?.name || id);
     const route = new URLSearchParams({eg_view: 'lineage', eg_focus: id, eg_technical: '1'});
+    if (requestedCase) route.set('eg_governance_case', requestedCase);
     link.href = '?' + route;
     const item = element('li', '');
     item.append(link);

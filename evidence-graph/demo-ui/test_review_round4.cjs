@@ -144,6 +144,11 @@ async function main(){
    await panel.locator('#governance-assets').getByRole('link').first().click();
    await p.waitForFunction(()=>window.EGNavigation&&EGGraph.snapshot().root==='agent-comercial');
    assert(await p.locator('#lineageView').isVisible());
+   assert.equal(new URL(p.url()).searchParams.get('eg_governance_case'),'revogacao');
+   await p.reload({waitUntil:'networkidle'});
+   await p.getByRole('button',{name:'Governança de IA',exact:true}).click();
+   await panel.getByRole('heading',{name:'Revogação de leitura de CPF'}).waitFor();
+   assert.equal(await select.inputValue(),'revogacao');
   },new URL('?eg_view=governance&eg_governance_case=troca-modelo',preview).href);
   await check('governance assistant posts the selected case and links only its evidence',async p=>{
    await p.route('**/api/governance/status',route=>route.fulfill({json:{available:true,model:'modelo-local'}}));
