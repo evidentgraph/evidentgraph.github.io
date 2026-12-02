@@ -1,6 +1,6 @@
 # Decisões vigentes e próximos passos
 
-Este registro orienta a evolução do EvidentGraph. O [README](../README.md) é a entrada única e a [arquitetura](arquitetura.md) explica a implementação com suas fontes. Para propor uma mudança, registre a decisão e o critério de verificação na Issue ou no pull request correspondente.
+Este registro orienta a evolução do EvidentGraph. O [README](../README.md) é a entrada e a [arquitetura](arquitetura.md) explica a implementação com suas fontes. Use a Issue para discutir a proposta, suas evidências, alternativas e o critério de decisão. Quando a equipe confirmar uma mudança relevante de direção, atualize a decisão vigente com o motivo e a consequência e vincule a discussão ou o pull request associado. O histórico do Git preserva as versões anteriores.
 
 ## Decisões vigentes
 
