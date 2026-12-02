@@ -110,6 +110,10 @@
   document.addEventListener('eg:ready',()=>{
     const select=$('workspaceSource');select.value=isCase()?'case':'aurora';
     select.addEventListener('change',()=>{
+      if(document.querySelector('base[data-entry-view]')){
+        location.assign({case:'/stripe/',aurora:'/aurora/',governance:'/governanca/'}[select.value]);
+        return;
+      }
       if(select.value==='governance'){
         location.assign('../preview-m2/?eg_view=governance');
         return;

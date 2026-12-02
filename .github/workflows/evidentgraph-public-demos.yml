@@ -87,6 +87,7 @@ jobs:
           EG_BROWSER_OUTPUT: ${{ runner.temp }}/evidentgraph-demo-browser
           EG_PREVIEW_URL: http://127.0.0.1:8765/evidence-graph/preview-m2/
           EG_CASE_URL: http://127.0.0.1:8765/evidence-graph/caso-stripe/
+          EG_TEST_SHORT_DEMOS: '1'
         run: |
           python -B evidence-graph/governance/serve.py --port 8765 > "$RUNNER_TEMP/evidentgraph-demo-http.log" 2>&1 &
           server_pid=$!

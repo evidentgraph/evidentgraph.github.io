@@ -25,6 +25,7 @@
   const answerModel = $('governance-answer-model');
   const answerSources = $('governance-answer-sources');
   const providers = new Map();
+  const shortEntry = document.querySelector('base[data-entry-view]');
   let cases = [];
   let requestedCase = '';
   let currentCase;
@@ -37,11 +38,15 @@
     return node;
   }
 
+  function workspaceHref(relative) {
+    return shortEntry ? new URL(relative, location.href).href : relative;
+  }
+
   function assetLink(id) {
     const link = element('a', assets[id]?.name || id);
     const route = new URLSearchParams({eg_view: 'lineage', eg_focus: id, eg_technical: '1'});
     if (requestedCase) route.set('eg_governance_case', requestedCase);
-    link.href = '?' + route;
+    link.href = workspaceHref('?' + route);
     const item = element('li', '');
     item.append(link);
     return item;
@@ -165,7 +170,7 @@
       .filter(Boolean)
       .map(({fact, index}) => {
         const link = element('a', fact.label);
-        link.href = '#governance-fact-' + scenario.id + '-' + index;
+        link.href = workspaceHref('#governance-fact-' + scenario.id + '-' + index);
         const item = element('li', '');
         item.append(link);
         return item;

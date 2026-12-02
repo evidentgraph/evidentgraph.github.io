@@ -6,11 +6,13 @@ O EvidentGraph é um **projeto em equipe da Residência em TIC do SiDi**. O trab
 
 ## Experimentar
 
+Acesse a [página inicial do EvidentGraph](https://evidentgraph.vercel.app/) para escolher uma demonstração.
+
 | Experiência | O que você pode verificar |
 | --- | --- |
-| [Caso Stripe](https://evidentgraph.vercel.app/evidence-graph/caso-stripe/) | Contratos públicos Acacia e Basil registram a remoção de `subscription` do mesmo objeto em `GET /v1/invoices/{invoice}`. Leitores próprios, com entradas simuladas, mostram formas de perder ou preservar a associação. São nove cenários e 23 registros de execução. Consumidores reais permanecem `UNKNOWN` e sua execução, `NOT_VERIFIED`. |
-| [Grupo Aurora](https://evidentgraph.vercel.app/evidence-graph/preview-m2/) | Em um catálogo fictício com 240 ativos e 512 relações, percorra o grafo e a lista de conexões, investigue mudanças, inspecione evidências e exporte recortes. Notas e verificações manuais ficam no navegador. |
-| [Governança de IA no Grupo Aurora](https://evidentgraph.vercel.app/evidence-graph/preview-m2/?eg_view=governance) | Investigue acesso e revogação de leitura, indisponibilidade de um modelo e divergências entre uma troca configurada e a execução observada. O assistente usa as evidências do cenário quando configurado no servidor local ou na Vercel. |
+| [Caso Stripe](https://evidentgraph.vercel.app/stripe/) | Contratos públicos Acacia e Basil registram a remoção de `subscription` do mesmo objeto em `GET /v1/invoices/{invoice}`. Leitores próprios, com entradas simuladas, mostram formas de perder ou preservar a associação. São nove cenários e 23 registros de execução. Consumidores reais permanecem `UNKNOWN` e sua execução, `NOT_VERIFIED`. |
+| [Grupo Aurora](https://evidentgraph.vercel.app/aurora/) | Em um catálogo fictício com 240 ativos e 512 relações, percorra o grafo e a lista de conexões, investigue mudanças, inspecione evidências e exporte recortes. Notas e verificações manuais ficam no navegador. |
+| [Governança de IA no Grupo Aurora](https://evidentgraph.vercel.app/governanca/) | Investigue acesso e revogação de leitura, indisponibilidade de um modelo e divergências entre uma troca configurada e a execução observada. O assistente usa as evidências do cenário quando configurado no servidor local ou na Vercel. |
 | [Revisor local para APIs](evidence-graph/contract-case/README.md) | Compare dois contratos OpenAPI 3 em JSON para verificar a remoção de um campo de resposta. Um registro opcional de teste de integração permite informar o resultado no cenário coberto. O comando devolve Markdown ou JSON. |
 | [Laboratório L1–L5](evidence-graph/lab-runtime/README.md), [avaliação L6](evidence-graph/evaluation/README.md) e [revisão L7](evidence-graph/review-ui/README.md) | Experimentos locais com dados fictícios, HTTP real, SQLite e OpenTelemetry. A revisão L7 deixa visíveis o indício de uso, a inferência delimitada e o resultado do teste registrado. O viewer L7 é gerado e executado localmente. |
 
@@ -26,7 +28,7 @@ cd EvidentGraph
 python3 -B evidence-graph/governance/serve.py --port 8765
 ~~~
 
-Abra [a entrada local](http://127.0.0.1:8765/evidence-graph/) para acessar Stripe ou abra [Governança de IA no Aurora](http://127.0.0.1:8765/evidence-graph/preview-m2/?eg_view=governance). A revisão manual usa os mesmos registros sintéticos em ambos os ambientes.
+Abra o [caso Stripe](http://127.0.0.1:8765/stripe/), o [Grupo Aurora](http://127.0.0.1:8765/aurora/) ou a [governança de IA](http://127.0.0.1:8765/governanca/). A revisão manual usa os mesmos registros sintéticos em ambos os ambientes. Use **Copiar link desta vista** para compartilhar a seleção atual.
 
 Para testar o Gemini, inicie o mesmo servidor em um terminal interativo e informe a chave quando pedida. O campo fica oculto e vale para aquela execução.
 

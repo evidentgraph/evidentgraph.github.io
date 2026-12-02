@@ -20,6 +20,53 @@ async function main(){
  }
  async function check(name,fn,url=caseAnalysis){const ctx=await context(),p=await ctx.newPage();try{await open(p,url);await fn(p,ctx);record.checks.push({name,status:'PASS'});console.log('PASS '+name);}catch(e){record.checks.push({name,status:'FAIL',error:e.stack});await p.screenshot({path:path.join(out,'failure-'+record.checks.length+'.png'),fullPage:true}).catch(()=>{});console.log('FAIL '+name+' '+e.message);}finally{await ctx.close();save();}}
  try{
+  if(process.env.EG_TEST_SHORT_DEMOS)await check('short paths open clean and sharing preserves the selected view',async(p,ctx)=>{
+   const entry=pathname=>new URL(pathname,preview).href;
+   await p.goto(entry('/'),{waitUntil:'load'});
+   assert.equal(p.url(),entry('/'));
+   const enter=p.getByRole('link',{name:'Entrar',exact:true});
+   assert.equal(await enter.count(),1);
+   await enter.focus();await p.keyboard.press('Enter');
+   assert.equal(p.url(),entry('/#casos'));
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'casos');
+   for(const [name,route] of [['Caso Stripe','/stripe/'],['Grupo Aurora','/aurora/'],['Governança de IA','/governanca/']]){
+    assert.equal(await p.getByRole('link',{name:new RegExp(name)}).getAttribute('href'),route);
+   }
+   await open(p,entry('/stripe'));
+   assert.equal(p.url(),entry('/stripe/'));
+   assert(await p.getByRole('heading',{name:/Stripe · referência de assinatura/}).isVisible());
+   await p.locator('.skip').focus();await p.keyboard.press('Enter');
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'main');
+   const shared=new URL(await copy(p,ctx));
+   assert.equal(shared.pathname,'/stripe/');
+   assert.equal(shared.searchParams.get('eg_view'),'analysis');
+   assert.equal(shared.searchParams.get('eg_change'),'CASE-001');
+   assert.equal(shared.searchParams.get('eg_example'),'subscription-id');
+   assert.equal(p.url(),entry('/stripe/'));
+   const receiver=await ctx.newPage();
+   await open(receiver,shared.href);
+   assert(await receiver.getByRole('heading',{name:/Stripe · referência de assinatura/}).isVisible());
+   assert.equal(await receiver.locator('#demoCaseSelect').inputValue(),'subscription-id');
+   await receiver.close();
+   await p.locator('#workspaceSource').selectOption('aurora');
+   await p.waitForURL(entry('/aurora/'));await open(p,entry('/aurora/'));
+   assert.equal(p.url(),entry('/aurora/'));
+   assert(await p.getByRole('heading',{name:'Mapa de dependências'}).isVisible());
+   await p.getByRole('link',{name:/Caso Stripe — abrir caso público/}).click();
+   await p.waitForURL(entry('/stripe/'));
+   await open(p,entry('/governanca/'));
+   assert.equal(p.url(),entry('/governanca/'));
+   const panel=p.locator('#governanceView');
+   await panel.getByRole('heading',{name:'Leitura de CPF por um agente'}).waitFor();
+   assert.equal(new URL(await copy(p,ctx)).searchParams.get('eg_view'),'governance');
+   assert.equal(p.url(),entry('/governanca/'));
+   await panel.locator('#governance-assets a').first().click();
+   await p.waitForURL(url=>url.pathname==='/governanca/'&&url.searchParams.get('eg_view')==='lineage');
+   await p.getByRole('heading',{name:'Mapa de dependências'}).waitFor();
+   await p.goBack();
+   await panel.getByRole('heading',{name:'Leitura de CPF por um agente'}).waitFor();
+   assert.equal(p.url(),entry('/governanca/'));
+  },preview);
   await check('all nine examples keep selection and outcomes in a copied link opened in a fresh context',async(p,ctx)=>{
    const ids=await p.locator('#demoCaseSelect option').evaluateAll(options=>options.map(o=>o.value));assert.equal(ids.length,9);
    for(const id of ids){await example(p,id);const before=await state(p);assert.equal(before.id,id);const url=await copy(p,ctx);assert.equal(new URL(url).searchParams.get('eg_example'),id);

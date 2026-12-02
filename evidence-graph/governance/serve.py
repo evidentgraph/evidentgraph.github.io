@@ -82,13 +82,28 @@ PUBLISHED_ASSETS = {
         "sources/after.json", "sources/CONTRACTS_LICENSE.txt",
     )),
     *(f"/evidence-graph/brand/{name}" for name in (
-        "brand.css", "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
+        "brand.css", "home.css", "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
         "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2",
         "fonts/roboto-mono-latin.woff2", "fonts/roboto-mono-latin-ext.woff2",
         "fonts/Inter-OFL.txt", "fonts/RobotoMono-OFL.txt",
     )),
 }
-DIRECTORIES = {path.removesuffix("index.html") for path in PUBLISHED_ASSETS if path.endswith("/index.html")}
+DEMO_ENTRIES = {
+    "/stripe/": ("/evidence-graph/caso-stripe/", "analysis"),
+    "/aurora/": ("/evidence-graph/preview-m2/", "lineage"),
+    "/governanca/": ("/evidence-graph/preview-m2/", "governance"),
+}
+DIRECTORIES = {
+    path.removesuffix("index.html") for path in PUBLISHED_ASSETS if path.endswith("/index.html")
+} | DEMO_ENTRIES.keys()
+
+
+def demo_entry_html(body, directory, view):
+    """Keep a workspace's relative assets available at its short address."""
+    base = f'<head>\n<base href="{directory}" data-entry-view="{view}">'.encode("ascii")
+    return body.replace(b"<head>", base, 1)
+
+
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -449,6 +464,9 @@ class GovernanceHandler(GovernanceAPIHandler):
             location = path + "/" + (f"?{query}" if query else "")
             self.send_payload(308, "text/plain", b"", head=True, headers={"Location": location})
             return
+        entry = DEMO_ENTRIES.get(path)
+        if entry:
+            path = entry[0]
         if path in DIRECTORIES:
             path += "index.html"
         if path not in PUBLISHED_ASSETS:
@@ -468,6 +486,8 @@ class GovernanceHandler(GovernanceAPIHandler):
         except (OSError, RuntimeError):
             self.reject(404, "not_found")
             return
+        if entry:
+            body = demo_entry_html(body, *entry)
         self.send_payload(200, CONTENT_TYPES[target.suffix], body, head=self.command == "HEAD")
 
 
@@ -513,7 +533,7 @@ def main():
     with GovernanceServer(
         args.port, providers=providers, default_provider=default_provider, scenarios_file=args.scenarios,
     ) as server:
-        print(f"http://127.0.0.1:{server.server_port}/evidence-graph/preview-m2/?eg_view=governance", flush=True)
+        print(f"http://127.0.0.1:{server.server_port}/governanca/", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

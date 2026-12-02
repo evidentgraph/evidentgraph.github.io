@@ -12,4 +12,4 @@ Comece pelo [README da raiz](../README.md) para entender o projeto e executar o 
 | [`evaluation/`](evaluation/README.md) e [`review-ui/`](review-ui/README.md) | Experimentos L6-A/B e interface gerada da L7 para revisar os níveis de evidência. |
 | [`brand/`](brand/manifest.json) | Identidade Fenda usada nas duas experiências, com fontes e licenças. |
 
-A entrada pública encaminha ao [caso Stripe](https://evidentgraph.vercel.app/evidence-graph/caso-stripe/), e o seletor dá acesso ao [Grupo Aurora](https://evidentgraph.vercel.app/evidence-graph/preview-m2/). Os módulos de geração e teste ficam ao lado do conteúdo estático. Para alterar código ou documentação desta pasta, consulte as [instruções da área](AGENTS.md).
+A [página inicial do EvidentGraph](https://evidentgraph.vercel.app/) dá acesso ao [caso Stripe](https://evidentgraph.vercel.app/stripe/), ao [Grupo Aurora](https://evidentgraph.vercel.app/aurora/) e à [governança de IA](https://evidentgraph.vercel.app/governanca/). Os módulos de geração e teste ficam ao lado do conteúdo estático. Para alterar código ou documentação desta pasta, consulte as [instruções da área](AGENTS.md).
