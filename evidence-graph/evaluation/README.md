@@ -231,6 +231,12 @@ python -B evidence-graph/evaluation/evaluate_governance.py --provider gemini --r
 | [Hydrogen, validação](reports/hydrogen-medium-validacao.json) | `e207dcb3958e921a4fe4df7ed8d2459c4cced3b81c3820b4a7c004864cc6daff` |
 | [Hydrogen, troca e revogação](reports/hydrogen-medium-mudancas.json) | `efc9150f4c3b7ef84517c69c189a27a49108a391148e8d00380a2aa2e7e78bc2` |
 
+O [catálogo arquivado do Hydrogen](fixtures/governance-scenarios-hydrogen-20261202.json) preserva os quatro cenários usados nas duas rodadas. A verificação abaixo confere os hashes e recalcula seleções, abstenções e totais a partir dos IDs registrados, com os gabaritos originais.
+
+~~~sh
+python -B -m unittest discover -s evidence-graph/evaluation -p test_governance_reports.py
+~~~
+
 ### Troca de modelo e revogação de leitura
 
 O catálogo padrão também oferece dois cenários novos. Na troca de modelo, a configuração declara a versão nova, uma execução registrada em produção usa a anterior e o teste com a nova termina em homologação. Falta teste do novo modelo em produção. Na revogação, a política passa a negar a leitura, o teste posterior registra uma recusa e o envio ao modelo continua indeterminado.
