@@ -14,7 +14,6 @@
   --border: #525a7c;
   --impact: #ffca79;
   color-scheme: dark;
-  scroll-behavior: smooth;
 }
 
 * {
@@ -93,7 +92,7 @@ body {
   background: #b1beff;
 }
 
-:where(a, .cases):focus-visible {
+:where(a, button, .cases):focus-visible {
   outline: 3px solid var(--impact);
   outline-offset: 5px;
 }
@@ -133,14 +132,15 @@ body {
 }
 
 .graph-track {
-  stroke: #485678;
+  stroke: #8294df;
   stroke-width: 2.7;
 }
 
 .graph-route {
-  stroke: var(--accent);
-  stroke-width: 2.7;
-  animation: trace-route 1.45s cubic-bezier(0.35, 0, 0.3, 1) both;
+  stroke: #e2e9ff;
+  stroke-width: 3.3;
+  stroke-dasharray: 0.22 1.2;
+  opacity: 0;
 }
 
 .graph-junctions {
@@ -168,10 +168,6 @@ body {
   dominant-baseline: central;
 }
 
-.graph-impact {
-  animation: show-impact 420ms ease 1.15s both;
-}
-
 .graph-impact circle {
   fill: var(--impact);
 }
@@ -181,14 +177,60 @@ body {
   stroke: var(--impact);
 }
 
+.graph-impact .graph-impact-halo {
+  fill: none;
+  stroke: var(--impact);
+  stroke-width: 1.4;
+  opacity: 0;
+}
+
+.graph-controls {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 2.5rem;
+}
+
+.graph-motion {
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.graph-motion:hover {
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .graph-preview[data-motion] .graph-route {
+    animation: trace-route 7s linear infinite;
+  }
+
+  .graph-preview[data-motion] .graph-impact-halo {
+    animation: show-impact 7s ease infinite;
+  }
+
+  .graph-preview[data-motion="paused"] :is(.graph-route, .graph-impact-halo) {
+    animation-play-state: paused;
+  }
+}
+
 @keyframes trace-route {
-  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  0% { stroke-dashoffset: 0.22; opacity: 0; }
+  6% { opacity: 1; }
+  64% { opacity: 1; }
+  70%, 100% { stroke-dashoffset: -1; opacity: 0; }
 }
 
 @keyframes show-impact {
-  from { opacity: 0.28; }
-  to { opacity: 1; }
+  0%, 60%, 90%, 100% { opacity: 0; }
+  68% { opacity: 0.8; }
 }
 
 .cases {
@@ -293,12 +335,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    scroll-behavior: auto;
-  }
-
-  .graph-route, .graph-impact {
-    animation: none;
+  .graph-controls {
+    display: none;
   }
 
   .enter, .case-link {
