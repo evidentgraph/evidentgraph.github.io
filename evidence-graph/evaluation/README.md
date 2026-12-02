@@ -72,13 +72,27 @@ python -B evidence-graph/evaluation/evaluate_governance.py --provider openai --o
 
 O resultado preserva os hashes das perguntas e dos cenários, as perguntas selecionadas, o provedor solicitado e o respondido, o modelo configurado, as referências selecionadas, abstenções, erros HTTP e latência da API. Uma referência de que um resultado é `UNKNOWN` pode ser a evidência correta para uma pergunta. Uma falha do provedor tem resultado próprio.
 
-Para medir a tarefa humana, use a mesma versão do Aurora nas duas condições. Na manual, o revisor consulta as evidências, o mapa e o inventário. Na assistida, também pode consultar o assistente. Alterne a ordem entre pessoas e use perguntas equivalentes para reduzir efeito de aprendizagem. Defina critérios de acerto antes de começar. Registre um pseudônimo, a pergunta, a condição, o tempo e se a conclusão atende à referência. O argumento `--human` recebe registros no formato abaixo:
+Para medir a tarefa humana, use a mesma versão do Aurora nas duas condições. Na manual, o revisor consulta as evidências, o mapa e o inventário. Na assistida, também pode consultar o assistente.
+
+Prepare dois blocos equivalentes. Inclua em cada um uma pergunta que exige cruzar duas fontes e uma pergunta sem evidência suficiente. Fixe o gabarito antes do teste e mantenha as perguntas de treino fora da medição. Distribua os revisores entre as ordens manual primeiro e assistida primeiro e mude o bloco entre as duas condições de cada pessoa. Assim, ninguém repete a mesma pergunta.
+
+Inicie o cronômetro quando a pergunta for apresentada e pare ao registrar a conclusão e as fontes. Julgue se a decisão bate com o gabarito e se as referências cobrem os pontos exigidos. Em casos críticos, registre separadamente se alguém aprovou uma ação sem evidência suficiente. Anote falhas técnicas à parte para distinguir acerto, tempo e disponibilidade do assistente.
+
+Para cada tarefa, guarde pseudônimo, pergunta, condição, tempo e acerto. O argumento `--human` recebe registros neste formato.
 
 ~~~json
 {"trials": [{"reviewer_id": "r1", "task_id": "cpf-01", "condition": "manual", "seconds": 42, "correct": true}]}
 ~~~
 
 Use `manual` e `assistida` no registro. Compare acerto e tempo mediano por condição. O tempo humano e a latência da API têm medidas separadas.
+
+Para agregar as medições já coletadas sem iniciar um servidor ou consultar um provedor, use `--human-only` com `--human`. Se a coleta usou outro conjunto de perguntas ou catálogo, informe os arquivos correspondentes com `--tasks` e `--scenarios`.
+
+~~~sh
+python -B evidence-graph/evaluation/evaluate_governance.py --human-only --human evidence-graph/evaluation/runs/tempos-revisao.json --out evidence-graph/evaluation/runs/relatorio-revisao.json
+~~~
+
+Use `--human` sozinho para incluir essas medições no relatório de uma rodada que também consulta a API.
 
 ### Ensaios locais de integração em 02/12/2026
 
