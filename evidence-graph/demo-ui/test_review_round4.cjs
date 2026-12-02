@@ -9,6 +9,7 @@ const analysis=new URL('?eg_view=analysis&eg_change=CHG-001',preview).href;
 const record={started:new Date().toISOString(),preview,caseURL,documentary:documentary||null,sandboxRequested:true,checks:[],pageErrors:[],failedRequests:[],externalRequests:[]};
 const save=()=>fs.writeFileSync(path.join(out,'RESULTADO.json'),JSON.stringify(record,null,2)+'\n');
 async function open(p,url){assert.equal((await p.goto(url,{waitUntil:'networkidle'})).status(),200);await p.waitForFunction(()=>window.EG_READY&&window.EGNavigation&&(!document.querySelector('#workspaceSource')||window.EG_WORKSPACE_READY));}
+function caseLink(p,name){return p.getByRole('navigation',{name:'Casos',exact:true}).getByRole('link',{name,exact:true});}
 async function example(p,id){await p.locator('#demoCaseSelect').selectOption(id);await p.waitForFunction(id=>new URL(location.href).searchParams.get('eg_example')===id,id);}
 async function state(p){return {id:await p.locator('#demoCaseSelect').inputValue(),cards:await p.locator('.demo-run').allInnerTexts()};}
 async function copy(p,ctx,button='copyContextLink'){await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(p.url()).origin});await p.locator('#'+button).click();return p.evaluate(()=>navigator.clipboard.readText());}
@@ -56,13 +57,26 @@ async function main(){
    assert(await receiver.getByRole('heading',{name:/Stripe · referência de assinatura/}).isVisible());
    assert.equal(await receiver.locator('#demoCaseSelect').inputValue(),'subscription-id');
    await receiver.close();
-   await p.locator('#workspaceSource').selectOption('aurora');
+   const caseNames=['Caso Stripe','Grupo Aurora','Governança de IA'];
+   const sidebar=p.getByRole('navigation',{name:'Casos',exact:true});
+   const assertSidebar=async current=>{
+    assert.deepEqual(await sidebar.getByRole('link').allTextContents().then(labels=>labels.map(label=>label.replace(/^[^A-Za-z]+/,''))),caseNames);
+    assert.equal(await sidebar.locator('[aria-current=page]').count(),1);
+    const active=caseLink(p,current);
+    assert.equal(await active.getAttribute('aria-current'),'page');
+    assert.equal(await p.getByRole('link',{name:'EvidentGraph · Início'}).getAttribute('href'),'/');
+   };
+   await assertSidebar('Caso Stripe');
+   await caseLink(p,'Grupo Aurora').click();
    await p.waitForURL(entry('/aurora/'),{waitUntil:'networkidle'});
    assert.equal(p.url(),entry('/aurora/'));
    assert(await p.getByRole('heading',{name:'Mapa de dependências'}).isVisible());
-   await p.getByRole('link',{name:/Caso Stripe — abrir caso público/}).click();
+   await assertSidebar('Grupo Aurora');
+   await caseLink(p,'Caso Stripe').click();
    await p.waitForURL(entry('/stripe/'),{waitUntil:'networkidle'});
-   await open(p,entry('/governanca/'));
+   await caseLink(p,'Governança de IA').click();
+   await p.waitForURL(entry('/governanca/'),{waitUntil:'networkidle'});
+   await assertSidebar('Governança de IA');
    assert.equal(p.url(),entry('/governanca/'));
    const panel=p.locator('#governanceView');
    await panel.getByRole('heading',{name:'Leitura de CPF por um agente'}).waitFor();
@@ -74,6 +88,10 @@ async function main(){
    await p.goBack();
    await panel.getByRole('heading',{name:'Leitura de CPF por um agente'}).waitFor();
    assert.equal(p.url(),entry('/governanca/'));
+   await caseLink(p,'Caso Stripe').click();
+   await p.waitForURL(entry('/stripe/'),{waitUntil:'networkidle'});
+   await p.getByRole('link',{name:'EvidentGraph · Início'}).click();
+   await p.waitForURL(entry('/'),{waitUntil:'networkidle'});
   },preview);
   await check('all nine examples keep selection and outcomes in a copied link opened in a fresh context',async(p,ctx)=>{
    const ids=await p.locator('#demoCaseSelect option').evaluateAll(options=>options.map(o=>o.value));assert.equal(ids.length,9);
@@ -89,7 +107,7 @@ async function main(){
   });
   await check('unknown examples show a clear fallback and do not leak into Aurora',async p=>{
    await open(p,caseAnalysis+'&eg_example=unavailable-example');assert.equal(await p.locator('#demoCaseSelect').inputValue(),'subscription-id');assert.match(await p.locator('#demoLinkStatus').innerText(),/não foi encontrado/);assert.equal(new URL(p.url()).searchParams.get('eg_example'),'subscription-id');
-   await example(p,'explicit-null');assert.equal(await p.locator('#demoLinkStatus').innerText(),'');await p.locator('#workspaceSource').selectOption('aurora');await p.waitForURL(/source=aurora/);await p.waitForFunction(()=>window.EG_WORKSPACE_READY);
+   await example(p,'explicit-null');assert.equal(await p.locator('#demoLinkStatus').innerText(),'');await caseLink(p,'Grupo Aurora').click();await p.waitForURL(url=>url.pathname===new URL(preview).pathname,{waitUntil:'networkidle'});
    assert.equal(await p.locator('#demoCaseSelect').count(),0);assert.equal(new URL(p.url()).searchParams.get('eg_example'),null);assert.match(await p.locator('#workspaceEnvironment').innerText(),/fictícios/);
   });
   await check('320 and 390 pixel analysis keeps owner and actions beside each consumer',async()=>{
@@ -127,14 +145,14 @@ async function main(){
     for(let i=0;i<25;i++){await p.keyboard.press('Tab');const value=await p.evaluate(()=>{const e=document.activeElement;if(!e.matches('.sidebar .nav'))return null;const s=getComputedStyle(e);return {text:e.innerText,outline:s.outlineColor,background:getComputedStyle(document.querySelector('.sidebar')).backgroundColor,visible:e.matches(':focus-visible')};});if(value){value.ratio=contrast(value.outline,value.background);assert(value.visible);assert(value.ratio>=3);measurements.push(value);if(measurements.length===4)break;}}
     assert.equal(measurements.length,4);record['focus_'+width]=measurements;await p.screenshot({path:path.join(out,'foco-menu-'+width+'.png')});
    }
-   assert(await p.getByRole('link',{name:'Caso Stripe — abrir caso público com consumidor simulado',exact:true}).isVisible());await p.locator('[data-view="analysis"]').click();assert(await p.getByRole('button',{name:'Consumidor — ordenar por nome',exact:true}).isVisible());
+   assert(await caseLink(p,'Caso Stripe').isVisible());await p.locator('[data-view="analysis"]').click();assert(await p.getByRole('button',{name:'Consumidor — ordenar por nome',exact:true}).isVisible());
   },preview);
   await check('shared Aurora details identify fictional data locally without relabelling public contracts',async(p,ctx)=>{
    await p.locator('[data-detail="svc-comercial-pedidos"]').click();const ev=p.locator('[data-evidence-id="obs:rel-order-customer"]');assert.match(await ev.locator('summary').innerText(),/Uso observado neste cenário fictício/);await ev.locator('summary').click();await p.waitForFunction(()=>location.search.includes('eg_evidence='));
    const url=await copy(p,ctx,'copyDetailLink'),receiver=await context();try{const fresh=await receiver.newPage();await open(fresh,url);assert.equal(await fresh.locator('#detailTitle').innerText(),'Serviço de pedidos');assert(await fresh.locator('#detailSourceNote').isVisible());assert.equal(await fresh.locator('#detailSourceNote').innerText(),'Dados fictícios da demonstração');assert.equal(await fresh.locator('[data-evidence-id][open]').getAttribute('data-evidence-id'),'obs:rel-order-customer');await fresh.screenshot({path:path.join(out,'detalhe-ficticio-compartilhado.png')});}finally{await receiver.close();}
    await open(p,caseAnalysis);await p.getByRole('button',{name:'Examinar contrato posterior',exact:true}).click();assert(!await p.locator('#detailSourceNote').isVisible());assert.match(await p.locator('#detailBody').innerText(),/Documentação pública/);
   },analysis);
-  await check('Stripe selector and Aurora navigation open manual AI governance with working graph links',async p=>{
+  await check('The shared cases menu opens manual AI governance with working graph links',async p=>{
    await p.setViewportSize({width:390,height:900});
    let releaseScript;
    const scriptGate=new Promise(resolve=>{releaseScript=resolve;});
@@ -144,7 +162,7 @@ async function main(){
     await route.continue();
    });
    try{
-    await p.locator('#workspaceSource').selectOption('governance');
+    await caseLink(p,'Governança de IA').click({noWaitAfter:true});
     await p.waitForURL(url=>url.pathname===new URL(preview).pathname&&url.searchParams.get('eg_view')==='governance',{waitUntil:'commit'});
     // Force the core to become ready before the deferred governance script arrives.
     await p.waitForFunction(()=>window.EG_READY===true);
@@ -156,6 +174,7 @@ async function main(){
    const send=panel.locator('#governance-facts li').filter({has:p.getByRole('heading',{name:'Envio ao modelo',exact:true})});
    assert.match(await send.locator('dl').innerText(),/Sem fonte registrada[\s\S]*Lacuna de evidência/);
    await panel.getByText('Assistente indisponível neste servidor.').waitFor();
+   await panel.getByText('Configurar um provedor local',{exact:true}).click();
    assert(await panel.getByText('python -B evidence-graph/governance/serve.py --port 8765').isVisible());
    assert(await panel.locator('#governance-ask').isHidden());
    const select=panel.getByLabel('Cenário',{exact:true});
@@ -175,11 +194,11 @@ async function main(){
    await panel.getByRole('heading',{name:'Indisponibilidade de um modelo'}).waitFor();
    await panel.getByText('Assistente indisponível neste servidor.').waitFor();
    await p.locator('[data-view="analysis"]').click();
-   const navigation=p.getByRole('button',{name:'Governança de IA'});
+   const navigation=caseLink(p,'Governança de IA');
    const bounds=await navigation.boundingBox();
    assert(bounds.x>=0&&bounds.x+bounds.width<=390);
    await navigation.click();
-   assert(await panel.isVisible());
+   await panel.getByRole('heading',{name:'Indisponibilidade de um modelo'}).waitFor();
    await p.screenshot({path:path.join(out,'governanca-celular.png'),fullPage:true});
   });
   await check('shared model-change and revocation cases show scoped evidence and open the same graph',async p=>{
@@ -201,7 +220,7 @@ async function main(){
    assert(await p.locator('#lineageView').isVisible());
    assert.equal(new URL(p.url()).searchParams.get('eg_governance_case'),'revogacao');
    await p.reload({waitUntil:'networkidle'});
-   await p.getByRole('button',{name:'Governança de IA',exact:true}).click();
+   await caseLink(p,'Governança de IA').click();
    await panel.getByRole('heading',{name:'Revogação de leitura de CPF'}).waitFor();
    assert.equal(await select.inputValue(),'revogacao');
   },new URL('?eg_view=governance&eg_governance_case=troca-modelo',preview).href);
@@ -214,7 +233,7 @@ async function main(){
     sent=route.request().postDataJSON();
     return route.fulfill({json:{model:'modelo-local',evidence_ids:['read','foreign-fact','policy-initiator','read'],message:'<strong>Texto literal</strong>'}});
    });
-   await p.getByRole('button',{name:'Governança de IA'}).click();
+   await caseLink(p,'Governança de IA').click();
    const panel=p.locator('#governanceView');
    const question=panel.getByLabel('Pergunta sobre o cenário');
    await question.fill('Qual etapa foi registrada?');
@@ -232,6 +251,49 @@ async function main(){
    await panel.getByLabel('Cenário',{exact:true}).selectOption('modelo');
    assert(await panel.locator('#governance-answer').isHidden());
   },analysis);
+  await check('Stripe and Aurora use the same assistant with the selected evidence and clear replies on scope change',async p=>{
+   const provider={id:'gemini',label:'Gemini',model:'gemini-demo'};
+   const cases=JSON.parse(fs.readFileSync(path.join(__dirname,'../governance/demo-scenarios.json'),'utf8')).cases;
+   const selected={ 'stripe-subscription-id':'after-legacy', 'aurora-CHG-001':'consumer-svc-comercial-pedidos' };
+   const sent=[];
+   await p.route('**/api/governance/status',route=>route.fulfill({json:{available:true,providers:[provider],default_provider:'gemini'}}));
+   await p.route('**/api/governance/ask',route=>{
+    const body=route.request().postDataJSON();
+    sent.push(body);
+    assert(selected[body.case_id]);
+    return route.fulfill({json:{provider:'gemini',model:provider.model,evidence_ids:[selected[body.case_id],'other-case'],message:'Consulta de teste'}});
+   });
+   for(const [scope,url,id,selectionId,changed] of [
+    ['stripe',caseAnalysis,'stripe-subscription-id','#demoCaseSelect','explicit-null'],
+    ['aurora',new URL('?eg_view=lineage&eg_change=CHG-001',preview).href,'aurora-CHG-001','#graphChange','CHG-002'],
+   ]){
+    await open(p,url);
+    const card=p.locator('[data-assistant-mount='+scope+'] .assistant-card:visible');
+    const scenario=cases.find(item=>item.id===id);
+    await card.locator('.assistant-heading').click();
+    const question=card.getByLabel('Pergunta sobre o cenário');
+    await question.waitFor();
+    assert.equal(await question.inputValue(),scenario.question);
+    assert.equal(await card.getByText('Assistente disponível.',{exact:true}).count(),0);
+    await card.getByRole('button',{name:'Consultar assistente'}).click();
+    await card.getByText('Consulta de teste',{exact:true}).waitFor();
+    const sources=card.getByRole('list',{name:'Fontes da resposta'}).getByRole('link');
+    const fact=scenario.facts.find(item=>item.id===selected[id]);
+    assert.deepEqual(await sources.allTextContents(),[fact.label]);
+    const cited=new URL(await sources.first().getAttribute('href'),p.url());
+    const expected=new URL(fact.href,url);
+    assert.equal(cited.origin,expected.origin);
+    assert.equal(cited.hash,expected.hash);
+    assert([expected.pathname,new URL(url).pathname].includes(cited.pathname));
+    for(const [key,value] of expected.searchParams)assert.equal(cited.searchParams.get(key),value);
+    await p.locator(selectionId).selectOption(changed);
+    assert(await card.locator('#governance-answer').isHidden());
+    const next=cases.find(item=>item.id===scope+"-"+changed);
+    await card.getByText(next.title,{exact:true}).waitFor();
+    assert.equal(await question.inputValue(),next.question);
+   }
+   assert.deepEqual(sent,Object.keys(selected).map(case_id=>({case_id,provider:'gemini',question:cases.find(item=>item.id===case_id).question})));
+  },caseAnalysis);
   await check('configured AI providers switch on mobile and discard a late reply',async p=>{
    await p.setViewportSize({width:390,height:900});
    await p.addInitScript(()=>{
@@ -254,7 +316,7 @@ async function main(){
    });
    try{
     await open(p,analysis);
-    await p.getByRole('button',{name:'Governança de IA'}).click();
+    await caseLink(p,'Governança de IA').click();
     const panel=p.locator('#governanceView');
     const question=panel.getByLabel('Pergunta sobre o cenário');
     const provider=panel.getByLabel('Provedor de IA');
@@ -293,7 +355,7 @@ async function main(){
     sent.push(route.request().postDataJSON());
     return route.fulfill({json:{provider:'openai',model:'gpt-demo',evidence_ids:[],message:'Resposta de OpenAI'}});
    });
-   await p.getByRole('button',{name:'Governança de IA'}).click();
+   await caseLink(p,'Governança de IA').click();
    const panel=p.locator('#governanceView');
    const provider=panel.getByLabel('Provedor de IA');
    const submit=panel.getByRole('button',{name:'Consultar assistente'});
@@ -320,7 +382,7 @@ async function main(){
     if(sent.length===2)return route.fulfill({status:503,json:{error:'assistant_unavailable'}});
     return route.fulfill({json:{provider:'openai',model:'gpt-demo',evidence_ids:['read'],message:'Evidência de leitura disponível.'}});
    });
-   await p.getByRole('button',{name:'Governança de IA'}).click();
+   await caseLink(p,'Governança de IA').click();
    const panel=p.locator('#governanceView');
    const submit=panel.getByRole('button',{name:'Consultar assistente'});
    const question=panel.getByLabel('Pergunta sobre o cenário');

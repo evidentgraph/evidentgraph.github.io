@@ -27,7 +27,7 @@ A geração da visualização e a conferência dos formatos dos contratos contin
 no adaptador do projeto. Consumidores reais permanecem UNKNOWN e sua execução
 NOT_VERIFIED; não há validação de negócio ou garantia de migração segura.
 
-O catálogo fictício Grupo Aurora permanece disponível no seletor de fontes e
-na página `../preview-m2/`. Os relatórios privados de avaliação não integram esta
-publicação. Os arquivos da página têm hashes no manifesto; o parâmetro dos recursos
+A seção **Casos** da barra lateral dá acesso ao catálogo fictício Grupo Aurora
+e à Governança de IA. A marca EvidentGraph leva à página inicial. Os relatórios
+privados de avaliação não integram esta publicação. Os arquivos da página têm hashes no manifesto; o parâmetro dos recursos
 estáticos renova o cache e não fixa a página em uma revisão imutável.

@@ -87,6 +87,8 @@
     views.querySelector('.selected').hidden=true;
     $('analysisToGraph').textContent='Explorar no grafo';
     overview.after(views);
+    const assistant=analysis.querySelector('[data-assistant-mount="stripe"]');
+    if(assistant)overview.after(assistant);
     const reportHeading=analysis.querySelector('#analysisResult .section-heading');
     reportHeading.querySelector('h2').textContent='Relatório da revisão';
     $('summaryLine').hidden=true;
@@ -108,27 +110,33 @@
     }
   }
   document.addEventListener('eg:ready',()=>{
-    const select=$('workspaceSource');select.value=isCase()?'case':'aurora';
-    select.addEventListener('change',()=>{
-      if(document.querySelector('base[data-entry-view]')){
-        location.assign({case:'/stripe/',aurora:'/aurora/',governance:'/governanca/'}[select.value]);
-        return;
-      }
-      if(select.value==='governance'){
-        location.assign('../preview-m2/?eg_view=governance');
-        return;
-      }
-      const url=new URL(location.href);
-      for(const key of [...url.searchParams.keys()])if(key.startsWith('eg_'))url.searchParams.delete(key);
-      url.searchParams.set('source',select.value);
-      url.hash='';
-      location.assign(url.href);
-    });
+    const select=$('workspaceSource');
+    if(select){
+      select.value=isCase()?'case':'aurora';
+      select.addEventListener('change',()=>{
+        if(document.querySelector('base[data-entry-view]')){
+          location.assign({case:'/stripe/',aurora:'/aurora/',governance:'/governanca/'}[select.value]);
+          return;
+        }
+        if(select.value==='governance'){
+          location.assign('../preview-m2/?eg_view=governance');
+          return;
+        }
+        const url=new URL(location.href);
+        for(const key of [...url.searchParams.keys()])if(key.startsWith('eg_'))url.searchParams.delete(key);
+        url.searchParams.set('source',select.value);
+        url.hash='';
+        location.assign(url.href);
+      });
+    }
+    for(const link of document.querySelectorAll('.sidebar-cases [data-case-link]')){
+      const currentCase=isCase()?'stripe':'aurora';
+      if(link.dataset.caseLink===currentCase)link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
     if(!isCase())return;
     const f=facts();
     $('contextName').textContent='Caso público';
-    document.querySelector('.sidebar [data-view="lineage"]').lastChild.textContent=' Grafo';
-    document.querySelector('.sidebar [data-view="analysis"]').lastChild.textContent=' Revisão';
     document.querySelector('.company').innerHTML='Contratos de API<small>Caso público documentado</small>';
     document.querySelector('.side-foot .workspace-label').textContent='REVISÃO DOCUMENTAL';
     document.querySelector('.catalog-totals small').textContent='na estrutura deste caso';

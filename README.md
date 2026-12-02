@@ -12,9 +12,11 @@ Acesse a [página inicial do EvidentGraph](https://evidentgraph.vercel.app/) par
 | --- | --- |
 | [Caso Stripe](https://evidentgraph.vercel.app/stripe/) | Contratos públicos Acacia e Basil registram a remoção de `subscription` do mesmo objeto em `GET /v1/invoices/{invoice}`. Leitores próprios, com entradas simuladas, mostram formas de perder ou preservar a associação. São nove cenários e 23 registros de execução. Consumidores reais permanecem `UNKNOWN` e sua execução, `NOT_VERIFIED`. |
 | [Grupo Aurora](https://evidentgraph.vercel.app/aurora/) | Em um catálogo fictício com 240 ativos e 512 relações, percorra o grafo e a lista de conexões, investigue mudanças, inspecione evidências e exporte recortes. Notas e verificações manuais ficam no navegador. |
-| [Governança de IA no Grupo Aurora](https://evidentgraph.vercel.app/governanca/) | Investigue acesso e revogação de leitura, indisponibilidade de um modelo e divergências entre uma troca configurada e a execução observada. O assistente usa as evidências do cenário quando configurado no servidor local ou na Vercel. |
+| [Governança de IA no Grupo Aurora](https://evidentgraph.vercel.app/governanca/) | Investigue acesso e revogação de leitura, indisponibilidade de um modelo e divergências entre uma troca configurada e a execução observada. |
 | [Revisor local para APIs](evidence-graph/contract-case/README.md) | Compare dois contratos OpenAPI 3 em JSON para verificar a remoção de um campo de resposta. Um registro opcional de teste de integração permite informar o resultado no cenário coberto. O comando devolve Markdown ou JSON. |
 | [Laboratório L1–L5](evidence-graph/lab-runtime/README.md), [avaliação L6](evidence-graph/evaluation/README.md) e [revisão L7](evidence-graph/review-ui/README.md) | Experimentos locais com dados fictícios, HTTP real, SQLite e OpenTelemetry. A revisão L7 deixa visíveis o indício de uso, a inferência delimitada e o resultado do teste registrado. O viewer L7 é gerado e executado localmente. |
+
+Em cada uma das três entradas, o menu **Casos** permite trocar de experiência e o logotipo volta à inicial. O **Assistente de IA** consulta as evidências do exemplo Stripe, da mudança Aurora ou do cenário de Governança que você selecionou. [Perguntas e gabaritos](evidence-graph/evaluation/assistant_demo_tasks.json)
 
 A remoção de um campo, a execução de um leitor e a quebra de uma expectativa de negócio são evidências diferentes. Os testes caracterizam cenários preparados. A hipótese de que a combinação de fontes produz revisões mais úteis ainda precisa de avaliação independente, assim como o valor para equipes reais. O projeto mantém configuração, código e resultados verificáveis no Git. [Arquitetura, semântica e limites da avaliação](docs/arquitetura.md)
 
@@ -28,7 +30,7 @@ cd EvidentGraph
 python3 -B evidence-graph/governance/serve.py --port 8765
 ~~~
 
-Abra o [caso Stripe](http://127.0.0.1:8765/stripe/), o [Grupo Aurora](http://127.0.0.1:8765/aurora/) ou a [governança de IA](http://127.0.0.1:8765/governanca/). A revisão manual usa os mesmos registros sintéticos em ambos os ambientes. Use **Copiar link desta vista** para compartilhar a seleção atual.
+Abra o [caso Stripe](http://127.0.0.1:8765/stripe/), o [Grupo Aurora](http://127.0.0.1:8765/aurora/) ou a [governança de IA](http://127.0.0.1:8765/governanca/). A revisão manual usa as mesmas evidências em ambos os ambientes. Use **Copiar link desta vista** para compartilhar a seleção atual.
 
 Para testar o Gemini, inicie o mesmo servidor em um terminal interativo e informe a chave quando pedida. O campo fica oculto e vale para aquela execução.
 
@@ -42,7 +44,7 @@ Para habilitar Gemini e OpenAI ao mesmo tempo, execute:
 python -B evidence-graph/governance/serve.py --ask-key gemini --ask-key openai
 ~~~
 
-Escolha um provedor em **Governança de IA → Assistente de IA**. A seleção muda na próxima pergunta. Para trocar uma chave, reinicie o servidor com as opções dos provedores que deseja usar. O servidor também aceita credenciais fornecidas pelo ambiente.
+Abra o **Assistente de IA** em um dos casos e escolha o provedor, se houver mais de um disponível. A seleção muda na próxima pergunta. Para trocar uma chave, reinicie o servidor com as opções dos provedores que deseja usar. O servidor também aceita credenciais fornecidas pelo ambiente.
 
 | Provedor | Chave no ambiente | Variável para trocar o modelo | Modelo inicial |
 | --- | --- | --- | --- |
@@ -61,7 +63,7 @@ python -B evidence-graph/governance/serve.py --ask-key openai
 
 Compare as configurações com as mesmas perguntas e evidências. O acesso ao modelo depende do projeto da OpenAI. [Catálogo da API da OpenAI](https://developers.openai.com/api/docs/models) · [Protocolo de comparação](evidence-graph/evaluation/README.md#comparar-relevância-e-abstenção)
 
-Use `EG_AI_PROVIDER` com `gemini`, `openai` ou `custom` para escolher a opção inicial. Uma falha do provedor escolhido fica visível e a próxima escolha continua com o usuário. A chave fica no servidor. Ao perguntar, o provedor escolhido recebe a pergunta e os fatos sintéticos do caso. Use perguntas fictícias. [Gemini API](https://ai.google.dev/gemini-api/docs/openai) · [OpenAI API](https://developers.openai.com/api/reference/resources/chat) · [Como avaliar as respostas](evidence-graph/evaluation/README.md#avaliação-da-investigação-de-governança)
+Use `EG_AI_PROVIDER` com `gemini`, `openai` ou `custom` para escolher a opção inicial. Uma falha do provedor escolhido fica visível e a próxima escolha continua com o usuário. A chave fica no servidor. Ao perguntar, o provedor escolhido recebe a pergunta e os fatos do recorte. No Stripe, eles vêm dos contratos públicos e das simulações locais. No Aurora e na Governança, os fatos são sintéticos. Use apenas dados fictícios nas perguntas. [Gemini API](https://ai.google.dev/gemini-api/docs/openai) · [OpenAI API](https://developers.openai.com/api/reference/resources/chat) · [Como avaliar as respostas](evidence-graph/evaluation/README.md#avaliação-da-investigação-de-governança)
 
 Encerre o servidor com Ctrl+C. A partir da raiz, execute o exemplo sintético do revisor para ver como o relatório trata a análise de contrato sem evidência de teste.
 
@@ -80,7 +82,7 @@ Para executar o laboratório, gerar a L7 ou testar a interface, siga os requisit
 
 ## Publicar o assistente na Vercel
 
-O [site do EvidentGraph](https://evidentgraph.vercel.app/) e a API de IA usam a mesma publicação Vercel. No Aurora, selecione um cenário, faça uma pergunta e abra as fontes citadas na resposta. Cada pergunta usa os fatos sintéticos do cenário selecionado. As chaves dos provedores ficam na função do servidor.
+O [site do EvidentGraph](https://evidentgraph.vercel.app/) e a API de IA usam a mesma publicação Vercel. Em cada caso, selecione o exemplo, a mudança ou o cenário, faça uma pergunta e abra as fontes citadas na resposta. As chaves dos provedores ficam na função do servidor.
 
 A configuração inicial está no [.env.example](.env.example). A consulta pública usa uma reserva persistente no Vercel Blob privado antes de chamar o provedor. Por padrão são 6 consultas por rede por dia, 40 consultas por dia para todo o site e 200 por mês. Os totais valem para todos os modelos configurados e as janelas usam UTC. Cada chamada tem limite de saída. O controle conta reservas de consultas e o custo em dinheiro depende do modelo escolhido.
 

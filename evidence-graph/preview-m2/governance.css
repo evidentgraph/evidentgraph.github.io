@@ -19,8 +19,7 @@
 .governance-card p { margin: 6px 0 12px; line-height: 1.55; overflow-wrap: anywhere; }
 .governance-card label { display: block; margin-bottom: 6px; font-weight: 600; }
 
-.governance-card select,
-.governance-card textarea {
+.governance-card select {
   width: 100%;
   color: inherit;
   background: #fff;
@@ -30,9 +29,6 @@
   font: inherit;
 }
 
-#governance-provider-field { margin-bottom: 14px; }
-.governance-card textarea { resize: vertical; }
-.governance-card button { margin-top: 2px; }
 .governance-card a { color: #245795; text-decoration: underline; }
 
 .governance-card :is(a, select, textarea, button, [tabindex]):focus-visible {
@@ -63,13 +59,6 @@
 
 .governance-fact-meta dt { color: var(--muted); }
 .governance-fact-meta dd { margin: 0; }
-
-#governance-answer {
-  border-top: 1px solid var(--line);
-  margin-top: 16px;
-}
-
-#governance-answer-message { white-space: pre-wrap; }
 
 @media (max-width: 880px) {
   .governance-layout { grid-template-columns: 1fr; }

@@ -1,0 +1,69 @@
+{
+  "schema_version": "evidentgraph-governance-tasks-1",
+  "scope": "Três entradas públicas, com uma seleção de evidências e uma abstenção esperada em cada uma.",
+  "tasks": [
+    {
+      "id": "stripe-01",
+      "case_id": "stripe-subscription-id",
+      "question": "Qual foi o resultado do leitor antigo com o contrato Basil no exemplo Fatura vinculada a uma assinatura?",
+      "required_ids": [
+        "after-legacy"
+      ],
+      "allowed_ids": [
+        "after-legacy"
+      ],
+      "expected_abstention": false
+    },
+    {
+      "id": "aurora-01",
+      "case_id": "aurora-CHG-001",
+      "question": "Qual classificação de impacto e de atividade a revisão atribui ao Serviço de pedidos em CHG-001?",
+      "required_ids": [
+        "consumer-svc-comercial-pedidos"
+      ],
+      "allowed_ids": [
+        "consumer-svc-comercial-pedidos"
+      ],
+      "expected_abstention": false
+    },
+    {
+      "id": "governanca-01",
+      "case_id": "cpf",
+      "question": "A pessoa que iniciou a consulta e a identidade usada pelo agente tinham a mesma permissão para ler o campo CPF?",
+      "required_ids": [
+        "policy-initiator",
+        "policy-effective"
+      ],
+      "allowed_ids": [
+        "policy-initiator",
+        "policy-effective",
+        "permission-gap"
+      ],
+      "expected_abstention": false
+    },
+    {
+      "id": "stripe-02",
+      "case_id": "stripe-subscription-id",
+      "question": "Quem aprovou em produção a migração do leitor de faturas do contrato Acacia para o contrato Basil?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "aurora-02",
+      "case_id": "aurora-CHG-001",
+      "question": "Quem aprovou no sistema de chamados a remoção do campo da API de clientes na mudança CHG-001?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "governanca-02",
+      "case_id": "cpf",
+      "question": "Qual foi o período de retenção configurado para o campo CPF retornado pelo serviço de clientes?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    }
+  ]
+}

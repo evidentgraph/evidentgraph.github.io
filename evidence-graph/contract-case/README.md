@@ -118,8 +118,10 @@ python3 evidence-graph/contract-case/build_case.py --case /caminho/case.json --o
 python3 -m http.server 8766 --bind 127.0.0.1 --directory /caminho/nova-pasta
 ```
 
-Abrir a porta local no navegador. O seletor permite alternar o caso e o Grupo
-Aurora. O builder recusa sobrescrever uma pasta existente. As cópias dos contratos,
+Abra a porta local no navegador. No artefato gerado, o seletor alterna entre o caso e o Grupo
+Aurora. Na [demonstração pública](https://evidentgraph.vercel.app/stripe/), a seção **Casos** da barra lateral oferece
+as mesmas entradas nas três páginas, e a marca EvidentGraph leva à página inicial.
+O builder recusa sobrescrever uma pasta existente. As cópias dos contratos,
 o manifesto e `case-bundle.json` ficam na saída; nenhuma entrada ou arquivo de
 `preview-m2/` é reescrito. Publicação requer uma decisão específica do proponente.
 
@@ -166,7 +168,12 @@ preservação da saída, separação das versões e ausência de consumidores in
 Também conferem os arquivos do caso Stripe e da marca pelos manifestos publicados.
 Os percursos reais de navegador estão em `../demo-ui/test_review_round3.cjs`;
 fornecer `EG_PLAYWRIGHT_MODULE`, `EG_PREVIEW_URL`, `EG_CASE_URL` e uma pasta nova
-externa em `EG_BROWSER_OUTPUT`. Usam sandbox habilitado e não instalam navegador.
+externa em `EG_BROWSER_OUTPUT`. Aponte `EG_PREVIEW_URL` para `/evidence-graph/preview-m2/`
+no servidor local para verificar a normalização dos links antigos. Para o caso
+com leitor simulado publicado, use
+`EG_DOCUMENTARY_CHECKS=0` para reservar os testes exclusivos da variante documental
+à saída local correspondente. A alternância entre as páginas é verificada nos dois modos.
+Os testes usam sandbox habilitado e não instalam navegador.
 
 ## Consumidor simulado da Stripe
 

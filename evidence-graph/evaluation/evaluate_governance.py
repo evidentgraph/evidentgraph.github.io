@@ -1,4 +1,4 @@
-"""Avalia a seleção de evidências pela API local e agrega medições de revisores."""
+"""Avalia a seleção de evidências pela API e agrega medições de revisores."""
 
 import argparse
 import hashlib
@@ -15,6 +15,7 @@ from metrics import divide
 
 HERE = Path(__file__).resolve().parent
 CASES_FILE = HERE.parent / "governance" / "scenarios.json"
+PUBLIC_ORIGIN = "https://evidentgraph.vercel.app"
 ENDPOINT = "/api/governance/ask"
 STATUS_ENDPOINT = "/api/governance/status"
 CONDITIONS = ("manual", "assistida")
@@ -74,37 +75,54 @@ def local_url(value):
     return url
 
 
+class APIStatusError(ValueError):
+    def __init__(self, status):
+        super().__init__(f"HTTP {status}")
+        self.status = status
+
+
 def request_json(url, method, path, timeout, body=None):
     authority = f"{url.hostname}:{url.port}" if url.port else url.hostname
-    headers = {"Host": authority, "Origin": f"http://{authority}"}
+    headers = {"Host": authority, "Origin": f"{url.scheme}://{authority}"}
     if body is not None:
         body = json.dumps(body, ensure_ascii=False).encode("utf-8")
         headers["Content-Type"] = "application/json"
-    connection = http.client.HTTPConnection("127.0.0.1", url.port, timeout=timeout)
+    if url.geturl() == PUBLIC_ORIGIN:
+        connection = http.client.HTTPSConnection(url.hostname, timeout=timeout)
+    else:
+        local_url(url.geturl())
+        connection = http.client.HTTPConnection("127.0.0.1", url.port, timeout=timeout)
     try:
         connection.request(method, path, body=body, headers=headers)
         response = connection.getresponse()
         if response.status != 200:
-            raise ValueError(f"HTTP {response.status}")
+            raise APIStatusError(response.status)
         return json.loads(response.read().decode("utf-8"))
     finally:
         connection.close()
 
 
-def check_api(url, timeout, selection_version, scenarios_sha256, *, provider=None, model=None, reasoning_effort=None):
+def check_api(
+    url, timeout, selection_version, scenarios_sha256, *, provider=None, model=None, reasoning_effort=None,
+    demo_scenarios_sha256=None,
+):
     try:
         status = request_json(url, "GET", STATUS_ENDPOINT, timeout)
     except (OSError, http.client.HTTPException, ValueError) as error:
-        raise ValueError(f"Falha ao consultar a versão do servidor local: {error}") from error
+        raise ValueError(f"Falha ao consultar a versão do servidor: {error}") from error
     if not isinstance(status, dict):
-        raise ValueError("O servidor local não confirmou o estado da avaliação")
+        raise ValueError("O servidor não confirmou o estado da avaliação")
     if selection_version is not None and status.get("selection_version") != selection_version:
         raise ValueError(
-            f"O servidor local não confirmou selection_version={selection_version}. Reinicie o servidor atualizado."
+            f"O servidor não confirmou selection_version={selection_version}. Reinicie o servidor atualizado."
         )
     if status.get("scenarios_sha256") != scenarios_sha256:
         raise ValueError("O SHA-256 dos cenários carregados pelo servidor difere do catálogo de referência.")
     verified = {"scenarios_sha256": scenarios_sha256}
+    if demo_scenarios_sha256 is not None:
+        if status.get("demo_scenarios_sha256") != demo_scenarios_sha256:
+            raise ValueError("O SHA-256 do catálogo Stripe e Aurora difere do catálogo de referência.")
+        verified["demo_scenarios_sha256"] = demo_scenarios_sha256
     if selection_version is not None:
         verified["selection_version"] = selection_version
     verified_provider = provider if provider is not None else status.get("default_provider")
@@ -118,11 +136,11 @@ def check_api(url, timeout, selection_version, scenarios_sha256, *, provider=Non
         ), {})
     if model is not None:
         if not configured:
-            raise ValueError(f"O servidor local não confirmou o modelo configurado {model}.")
+            raise ValueError(f"O servidor não confirmou o modelo configurado {model}.")
         verified.update(provider=verified_provider, configured_model=model)
     configured_effort = configured.get("reasoning_effort")
     if reasoning_effort is not None and configured_effort != reasoning_effort:
-        raise ValueError(f"O servidor local não confirmou o nível de raciocínio {reasoning_effort}.")
+        raise ValueError(f"O servidor não confirmou o nível de raciocínio {reasoning_effort}.")
     if isinstance(configured_effort, str) and configured_effort.strip():
         verified.update(provider=verified_provider, configured_reasoning_effort=configured_effort)
     return verified
@@ -197,9 +215,10 @@ def aggregate_api(rows):
 
 def run_api(
     tasks, url, timeout, provider=None, required_version=None, *,
-    required_model=None, required_reasoning_effort=None,
+    required_model=None, required_reasoning_effort=None, stop_on_admission_failure=False,
 ):
     rows = []
+    stop_status = None
     for task in tasks:
         row = {
             "task_id": task["id"], "case_id": task["case_id"], "expected_abstention": task["expected_abstention"],
@@ -211,6 +230,8 @@ def run_api(
         except (OSError, http.client.HTTPException, ValueError) as error:
             payload = None
             row["error"] = str(error)
+            if stop_on_admission_failure and isinstance(error, APIStatusError) and error.status in (429, 503):
+                stop_status = error.status
         row["api_elapsed_ms"] = round((perf_counter() - start) * 1_000, 3)
         if payload is not None:
             row["model"] = payload["model"]
@@ -230,7 +251,13 @@ def run_api(
             else:
                 row.update(score_selection(task, payload["evidence_ids"]))
         rows.append(row)
-    return {"summary": aggregate_api(rows), "results": rows}
+        if stop_status is not None:
+            break
+    result = {"summary": aggregate_api(rows), "results": rows}
+    if stop_status is not None:
+        result["stopped_on_http"] = stop_status
+        result["not_attempted_task_ids"] = [task["id"] for task in tasks[len(rows):]]
+    return result
 
 
 def aggregate_human(bundle, tasks, selected_ids=None):
@@ -284,7 +311,9 @@ def main(argv=None):
             'As métricas de tempo de revisão e de latência HTTP têm denominadores próprios.'
         ),
     )
-    parser.add_argument("--base-url", default="http://127.0.0.1:8765", help="URL base do servidor local")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--base-url", help="URL base do servidor local (padrão http://127.0.0.1:8765)")
+    target.add_argument("--public-site", action="store_true", help="Usa a cota normal do EvidentGraph na Vercel")
     parser.add_argument("--tasks", type=Path, default=HERE / "governance_tasks.json", help="Perguntas e referências congeladas em JSON")
     parser.add_argument("--task", metavar="ID", help="Executa apenas a pergunta indicada")
     parser.add_argument("--provider", choices=PROVIDERS, help="Provedor a solicitar e verificar na resposta")
@@ -301,6 +330,7 @@ def main(argv=None):
         help="Confirma o nível de raciocínio no servidor antes de enviar perguntas e em cada resposta",
     )
     parser.add_argument("--scenarios", type=Path, default=CASES_FILE, help="Catálogo local de referência, igual ao usado pelo servidor")
+    parser.add_argument("--demo-scenarios", type=Path, help="Catálogo complementar do assistente no Stripe e no Aurora")
     parser.add_argument("--human", type=Path, help="Tempos e acertos humanos opcionais, em JSON")
     parser.add_argument("--human-only", action="store_true", help="Agrega as medições de --human sem consultar a API")
     parser.add_argument("--timeout", type=float, default=60, help="Limite de espera por pergunta, em segundos")
@@ -311,6 +341,8 @@ def main(argv=None):
         if args.out.exists():
             raise ValueError("O caminho de saída já existe")
         if args.human_only:
+            if args.public_site:
+                raise ValueError("--human-only não consulta o site público")
             if args.human is None:
                 raise ValueError("--human-only exige --human")
             if any(value is not None for value in (
@@ -320,9 +352,18 @@ def main(argv=None):
         else:
             if args.timeout <= 0 or not math.isfinite(args.timeout):
                 raise ValueError("O limite de espera precisa ser positivo e finito")
-            url = local_url(args.base_url)
+            url = urlsplit(PUBLIC_ORIGIN) if args.public_site else local_url(args.base_url or "http://127.0.0.1:8765")
         task_bundle, tasks_hash = read_json(args.tasks)
         scenarios, case_hash = read_json(args.scenarios)
+        demo_hash = None
+        if args.demo_scenarios is not None:
+            demo_scenarios, demo_hash = read_json(args.demo_scenarios)
+            if demo_scenarios.get("schema_version") != "evidentgraph-demo-assistant-1":
+                raise ValueError("Versão desconhecida do catálogo Stripe e Aurora")
+            cases = scenarios["cases"] + demo_scenarios["cases"]
+            if len(cases) != len({case["id"] for case in cases}):
+                raise ValueError("Os catálogos precisam de IDs de cenário distintos")
+            scenarios = {"cases": cases}
         tasks = validate_tasks(task_bundle, scenarios)
         selected_tasks = tasks if args.task is None else [task for task in tasks if task["id"] == args.task]
         if not selected_tasks:
@@ -335,6 +376,10 @@ def main(argv=None):
             "task_scope": task_bundle.get("scope"),
             "selected_task_ids": selected_task_ids,
         }
+        if args.public_site:
+            report["server"] = PUBLIC_ORIGIN
+        if demo_hash is not None:
+            report["demo_scenarios_sha256"] = demo_hash
         if args.human:
             trials, trials_hash = read_json(args.human)
             report["human"] = {"source_sha256": trials_hash, "summary": aggregate_human(trials, tasks, selected_task_ids)}
@@ -346,14 +391,14 @@ def main(argv=None):
                 raise ValueError("Informe o identificador do modelo")
             if args.require_reasoning_effort is not None and not args.require_reasoning_effort.strip():
                 raise ValueError("Informe o nível de raciocínio")
-            if args.require_selection_version or args.require_model or args.require_reasoning_effort:
+            if args.require_selection_version or args.require_model or args.require_reasoning_effort or demo_hash or args.public_site:
                 report["preflight"] = check_api(
                     url, args.timeout, args.require_selection_version, case_hash, provider=args.provider, model=args.require_model,
-                    reasoning_effort=args.require_reasoning_effort,
+                    reasoning_effort=args.require_reasoning_effort, demo_scenarios_sha256=demo_hash,
                 )
             report["api"] = run_api(
                 selected_tasks, url, args.timeout, args.provider, args.require_selection_version, required_model=args.require_model,
-                required_reasoning_effort=args.require_reasoning_effort,
+                required_reasoning_effort=args.require_reasoning_effort, stop_on_admission_failure=args.public_site,
             )
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("x", encoding="utf-8", newline="\n") as output:

@@ -13,7 +13,7 @@ from unittest.mock import patch
 import warnings
 
 from serve import (
-    ABSTENTION, AISettings, ASK_PATH, GovernanceServer, SCENARIOS_PATH, STATUS_PATH,
+    ABSTENTION, AISettings, ASK_PATH, DEMO_SCENARIOS_PATH, GovernanceServer, SCENARIOS_PATH, STATUS_PATH,
     configured_providers, read_terminal_keys,
 )
 
@@ -105,10 +105,13 @@ class GovernanceServerTests(unittest.TestCase):
                 "providers": [],
                 "selection_version": "eg-evidence-selection-v2",
                 "scenarios_sha256": expected_digest,
+                "demo_scenarios_sha256": sha256(Path(__file__).with_name("demo-scenarios.json").read_bytes()).hexdigest(),
             })
             status, _, body = ask(port)
             self.assertEqual(status, 503)
             self.assertEqual(json.loads(body), {"error": "assistant_unavailable"})
+            self.assertEqual(ask(port, case="stripe-subscription-id")[0], 503)
+            self.assertEqual(ask(port, case="aurora-CHG-001")[0], 503)
             status, _, body = ask(port, case="missing")
             self.assertEqual(status, 404)
             self.assertEqual(json.loads(body), {"error": "unknown_case"})
@@ -129,6 +132,10 @@ class GovernanceServerTests(unittest.TestCase):
                 self.assertEqual(request(port, "HEAD", SCENARIOS_PATH)[2], b"")
                 assistant_status = json.loads(request(port, "GET", STATUS_PATH)[2])
                 self.assertEqual(assistant_status["scenarios_sha256"], sha256(original).hexdigest())
+                status, headers, body = request(port, "GET", DEMO_SCENARIOS_PATH)
+                self.assertEqual((status, headers["Cache-Control"]), (200, "no-store"))
+                self.assertEqual(assistant_status["demo_scenarios_sha256"], sha256(body).hexdigest())
+                self.assertEqual(request(port, "HEAD", DEMO_SCENARIOS_PATH)[2], b"")
                 self.assertEqual(ask(port, case="cpf")[0], 503)
                 self.assertEqual(ask(port, case="modelo")[0], 404)
 

@@ -26,7 +26,7 @@ A arquitetura vigente usa saídas versionadas e módulos de escopos diferentes. 
 
 ## Governança integrada ao Grupo Aurora
 
-A investigação de governança abre na navegação do Aurora. Quatro cenários ligam os mesmos ativos do grafo a registros sintéticos sobre leitura, indisponibilidade, troca de modelo e revogação de leitura. Uma execução bem-sucedida em homologação tem seu próprio escopo. Uma negativa registrada após a revogação descreve a consulta testada em produção, enquanto o envio ao modelo exige registro de outra etapa.
+Na aplicação pública, a seção **Casos** da barra lateral abre Stripe, Grupo Aurora e Governança de IA. A investigação de governança reutiliza o grafo do Aurora. Quatro cenários ligam os mesmos ativos do grafo a registros sintéticos sobre leitura, indisponibilidade, troca de modelo e revogação de leitura. Uma execução bem-sucedida em homologação tem seu próprio escopo. Uma negativa registrada após a revogação descreve a consulta testada em produção, enquanto o envio ao modelo exige registro de outra etapa.
 
 O gerador calcula os resultados a partir de políticas e registros explícitos nos [insumos](../evidence-graph/governance/scenario_inputs.json). O [resultado versionado](../evidence-graph/governance/scenarios.json) é a fonte compartilhada pela interface, pelo servidor local e pela API hospedada. Os registros são material preparado para demonstrar o método. Um `UNKNOWN` continua visível quando falta evento ou teste no recorte. Para regenerar, rode `python -B evidence-graph/governance/scenario_core.py` na raiz.
 

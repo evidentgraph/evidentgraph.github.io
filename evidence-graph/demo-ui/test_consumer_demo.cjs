@@ -2,6 +2,7 @@
 // Real-browser checks of a recorded local simulation. Never calls Stripe.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium}=require(process.env.EG_PLAYWRIGHT_MODULE||'playwright');
+const {switchWorkspace}=require('./browser_navigation.cjs');
 const base=process.env.EG_CASE_URL,output=process.env.EG_BROWSER_OUTPUT;
 assert(base&&output,'Set EG_CASE_URL and a new external EG_BROWSER_OUTPUT directory');
 fs.mkdirSync(output,{recursive:false});
@@ -74,7 +75,8 @@ async function main(){
   await check('export and downloadable execution evidence preserve observations, sources and limits',async p=>{
    await p.locator('.demo-evidence summary').click();const downloadWait=p.waitForEvent('download');await p.locator('.demo-evidence a[href="demo/result.json"]').click();
    const download=await downloadWait;const file=path.join(output,'resultado-baixado.json');await download.saveAs(file);const report=JSON.parse(fs.readFileSync(file));assert.equal(report.runs.length,23);
-   for(const source of report.files){const response=await p.request.get(new URL(source.file,base).href);assert.equal(response.status(),200);assert.equal(hash(await response.body()),source.sha256);}
+   const sourceBase=await p.evaluate(()=>document.baseURI);
+   for(const source of report.files){const response=await p.request.get(new URL(source.file,sourceBase).href);assert.equal(response.status(),200);assert.equal(hash(await response.body()),source.sha256);}
    const exported=p.waitForEvent('download');await p.locator('#exportBtn').click();const d=await exported;const f=path.join(output,'revisao-exportada.md');await d.saveAs(f);const md=fs.readFileSync(f,'utf8');
    assert.match(md,/Consumidor simulado: execução local registrada/);assert.match(md,/UNKNOWN/);assert.match(md,/NOT_VERIFIED/);assert.match(md,/Diverge/);assert.match(md,/Pedir revisão/);
    assert.match(md,/não é avaliação independente/);assert(!md.includes('Nenhum código de consumidor foi executado'));assert.equal((md.match(/^\| .* \| (?:Confere|Diverge) \|$/gm)||[]).length,23);
@@ -86,10 +88,12 @@ async function main(){
    await p.locator('#graphFit').click();await p.locator('#graphViewport').screenshot({path:path.join(output,'grafo-com-exemplo.png')});
    await p.locator('#graphToList').click();assert.equal(await p.locator('[data-explore-row]').count(),6);
    await p.locator('#graphAsGraph').click();assert(await p.locator('#graphViewport').isVisible());
-   await p.locator('#workspaceSource').selectOption('aurora');await p.waitForURL(/source=aurora/);await p.waitForFunction(()=>window.EG_WORKSPACE_READY);
+   await switchWorkspace(p,'aurora');
    assert.equal(await p.locator('#consumerDemo').count(),0);assert.match(await p.locator('#workspaceEnvironment').innerText(),/fictícios/);
    await p.locator('#graphScope').selectOption('all');assert.equal(await p.locator('[data-node]').count(),240);assert.equal(await p.locator('[data-edge]').count(),512);
-   await p.locator('#workspaceSource').selectOption('case');await p.waitForURL(/source=case/);await p.waitForFunction(()=>window.EG_WORKSPACE_READY);assert.equal(await p.locator('[data-node]').count(),6);
+   await switchWorkspace(p,'case');
+   if(await p.locator('#analysisView').isVisible())await p.locator('#analysisToGraph').click();
+   assert.equal(await p.locator('[data-node]').count(),6);
   });
   await check('320 and 390 pixel layouts keep examples and evidence usable',async()=>{
    for(const width of [320,390]){const ctx=await context({width,height:900});try{

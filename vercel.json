@@ -5,7 +5,7 @@
   "outputDirectory": "dist-public",
   "functions": {
     "api/governance.py": {
-      "includeFiles": "evidence-graph/governance/{serve.py,scenarios.json,web_budget.py}",
+      "includeFiles": "evidence-graph/governance/{serve.py,scenarios.json,demo-scenarios.json,web_budget.py}",
       "excludeFiles": "{dist-public/**,docs/**,evidence-graph/!(governance)/**,**/test_*.py}",
       "maxDuration": 45
     }

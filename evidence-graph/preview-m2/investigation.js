@@ -172,6 +172,20 @@
       }
     }finally{restoring=false;}
   }
+  function updateCaseNavigation(){
+    const current=view==='governance'?'governance':'aurora';
+    const scenario=window.EGGovernance?.selection();
+    for(const link of document.querySelectorAll('.sidebar-cases [data-case-link]')){
+      if(link.dataset.caseLink===current)link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+      if(link.dataset.caseLink==='governance'){
+        const target=new URL(link.href);
+        if(scenario)target.searchParams.set('eg_governance_case',scenario);
+        else target.searchParams.delete('eg_governance_case');
+        if(link.href!==target.href)link.href=target.href;
+      }
+    }
+  }
   function initializeNavigation(){
     if(navigationReady)return;
     navigationReady=true;restoreRoute();
@@ -184,6 +198,9 @@
         $('main').scrollIntoView();
       });
     }
+    updateCaseNavigation();
+    document.addEventListener('eg:view',updateCaseNavigation);
+    document.addEventListener('eg:governance',updateCaseNavigation);
     for(const event of ['view','analysis','graphpaint','graphselect','filtered','representation','detail'])document.addEventListener('eg:'+event,()=>scheduleRoute());
     // Record a selected example before an immediate copy or reload can lose it.
     document.addEventListener('eg:example',()=>{clearTimeout(navigationTimer);recordRoute();});
