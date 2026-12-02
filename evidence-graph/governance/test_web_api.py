@@ -123,13 +123,28 @@ class GovernanceWebTests(unittest.TestCase):
                         self.assertNotIn(b"192.0.2.8", upstream.data)
                         data = json.loads(upstream.data)
                         self.assertEqual(data[token_field], limit)
+                        self.assertNotIn("reasoning_effort", data)
                         self.assertEqual(data["response_format"]["type"], "json_schema")
                         context = json.loads(data["messages"][1]["content"])
                         self.assertEqual(context["scenario"], web.CASES["cpf"]["title"])
                         self.assertEqual(context["question"], QUESTION["question"].strip())
                         self.assertEqual(opener.return_value.open.call_args.kwargs["timeout"], 20)
-            self.assertEqual(opener.return_value.open.call_count, 2)
-            self.assertEqual(reserve.call_count, 2)
+
+                with patch.dict(os.environ, {"EG_GEMINI_REASONING_EFFORT": "medium"}):
+                    result, _, body = request(port, "GET", "/api/governance/status", headers={"Host": HOST})
+                    self.assertEqual(result, 200)
+                    configured = {item["id"]: item for item in json.loads(body)["providers"]}
+                    self.assertEqual(configured["gemini"]["reasoning_effort"], "medium")
+                    self.assertNotIn("reasoning_effort", configured["openai"])
+
+                    result, _, body = post(port)
+                    self.assertEqual(result, 200)
+                    self.assertEqual(json.loads(body)["reasoning_effort"], "medium")
+                    upstream = json.loads(opener.return_value.open.call_args.args[0].data)
+                    self.assertEqual(upstream["reasoning_effort"], "medium")
+                    self.assertEqual(upstream["max_tokens"], 4096)
+            self.assertEqual(opener.return_value.open.call_count, 3)
+            self.assertEqual(reserve.call_count, 3)
 
     def test_plain_http_is_allowed_only_for_loopback_development(self):
         with (patch.dict(os.environ, {**OPENAI_ENV, "VERCEL_ENV": "development"}, clear=True),

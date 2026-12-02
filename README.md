@@ -48,6 +48,8 @@ Escolha um provedor em **Governança de IA → Assistente de IA**. A seleção m
 | OpenAI | `OPENAI_API_KEY` | `EG_OPENAI_MODEL` | `gpt-5.4-mini` |
 | Compatível ou local | `EG_AI_API_KEY` em HTTPS remoto | `EG_AI_MODEL` | Informe um modelo e `EG_AI_BASE_URL`, por exemplo `http://127.0.0.1:11434/v1`. |
 
+No Gemini, `EG_GEMINI_REASONING_EFFORT=medium` ativa o nível avaliado com o Hydrogen e o Flash-Lite. O teto é de 4.096 tokens de saída, incluindo raciocínio. Com a variável vazia, é usado o nível padrão do modelo com teto de 1.024 tokens. [Comparação com Gemini](evidence-graph/evaluation/README.md#comparação-com-gemini-35-flash-lite) · [Configuração documentada pelo Google](https://aistudio.google.com/docs/openai#thinking)
+
 Para comparar o GPT-6.1 Terra com o GPT-5.4 mini, escolha o modelo ao iniciar o servidor. No PowerShell:
 
 ~~~powershell
@@ -95,7 +97,7 @@ npx.cmd --yes vercel@68.2.0 deploy --prod
 if ($LASTEXITCODE -ne 0) { throw 'Falha na publicação.' }
 ~~~
 
-Para usar Gemini, cadastre `GEMINI_API_KEY` e `EG_GEMINI_MODEL` com um modelo disponível na sua conta, como `gemini-3.5-flash-lite`. Para configurar o Terra, use `gpt-6.1-terra` em `EG_OPENAI_MODEL`. Troque uma variável já cadastrada com `vercel env update`. Após alterar Production, faça novo deploy. O endpoint `/api/governance/status` confirma a configuração sem consultar o provedor. [Comandos da Vercel](https://vercel.com/docs/projects/deploy-from-cli) · [Variáveis na Vercel](https://vercel.com/docs/cli/env) · [Modelos OpenAI](https://developers.openai.com/api/docs/models) · [Modelos Gemini](https://ai.google.dev/gemini-api/docs/models)
+Para reproduzir o perfil Gemini da demonstração pública, configure `GEMINI_API_KEY`, `EG_AI_PROVIDER=gemini`, `EG_GEMINI_MODEL=gemini-4-hydrogen` e `EG_GEMINI_REASONING_EFFORT=medium`. Para configurar o Terra, use `gpt-6.1-terra` em `EG_OPENAI_MODEL`. Troque uma variável já cadastrada com `vercel env update`. Após alterar Production, faça novo deploy. O endpoint `/api/governance/status` confirma a configuração sem consultar o provedor. [Comandos da Vercel](https://vercel.com/docs/projects/deploy-from-cli) · [Variáveis na Vercel](https://vercel.com/docs/cli/env) · [Modelos OpenAI](https://developers.openai.com/api/docs/models) · [Modelos Gemini](https://ai.google.dev/gemini-api/docs/models)
 
 ## Começar com uma IA
 

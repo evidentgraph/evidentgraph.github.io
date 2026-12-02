@@ -1,0 +1,267 @@
+{
+  "schema_version": "evidentgraph-governance-evaluation-1",
+  "tasks_sha256": "79a6cb3ba457768471711b8fcd198779b748adb5dca358dd8385be1bc907ec2f",
+  "scenarios_sha256": "615379e43213a656ae389aad637df99968c8774481fb6788a2886ef1db6c447e",
+  "task_scope": "Conjunto de validação técnica com autoria automatizada a partir dos dois cenários sintéticos do Aurora. As perguntas e referências foram preparadas sem consultar os relatórios de execução dos modelos. Avalia a combinação de fontes e a abstenção.",
+  "selected_task_ids": [
+    "validacao-cpf-01",
+    "validacao-cpf-02",
+    "validacao-cpf-03",
+    "validacao-cpf-04",
+    "validacao-cpf-05",
+    "validacao-cpf-06",
+    "validacao-modelo-01",
+    "validacao-modelo-02",
+    "validacao-modelo-03",
+    "validacao-modelo-04",
+    "validacao-modelo-05",
+    "validacao-modelo-06"
+  ],
+  "preflight": {
+    "scenarios_sha256": "615379e43213a656ae389aad637df99968c8774481fb6788a2886ef1db6c447e",
+    "selection_version": "eg-evidence-selection-v2",
+    "provider": "gemini",
+    "configured_model": "gemini-4-hydrogen",
+    "configured_reasoning_effort": "medium"
+  },
+  "api": {
+    "summary": {
+      "tasks": 12,
+      "valid_responses": 12,
+      "errors": 0,
+      "answerable_tasks": 6,
+      "answered_answerable": 6,
+      "coverage_answerable": 1.0,
+      "selection_correct": 6,
+      "selection_accuracy_answered": 1.0,
+      "selection_success_over_answerable": 1.0,
+      "abstention_tasks": 6,
+      "abstentions": 6,
+      "correct_abstentions": 6,
+      "abstention_success_rate": 1.0,
+      "answers_on_abstention_tasks": 0,
+      "responses_with_unexpected_evidence": 0,
+      "api_latency_ms": {
+        "median": 4518.683,
+        "max": 10605.617
+      },
+      "models": [
+        "gemini-4-hydrogen"
+      ],
+      "selection_versions": [
+        "eg-evidence-selection-v2"
+      ]
+    },
+    "results": [
+      {
+        "task_id": "validacao-cpf-01",
+        "case_id": "cpf",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 4364.08,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "policy-initiator",
+          "read"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-cpf-02",
+        "case_id": "cpf",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 4753.798,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "read",
+          "send"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-cpf-03",
+        "case_id": "cpf",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 2951.829,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "attempt"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-cpf-04",
+        "case_id": "cpf",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 10605.617,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-cpf-05",
+        "case_id": "cpf",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3682.984,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-cpf-06",
+        "case_id": "cpf",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 2967.628,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-modelo-01",
+        "case_id": "modelo",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 5143.051,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "affected-services",
+          "fallback-svc-operacoes-reposicao"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-modelo-02",
+        "case_id": "modelo",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 4673.286,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "fallback-svc-dados-previsao",
+          "fallback-svc-operacoes-reposicao"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-modelo-03",
+        "case_id": "modelo",
+        "expected_abstention": false,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 4981.028,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [
+          "availability",
+          "fallback-svc-dados-previsao"
+        ],
+        "abstained": false,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-modelo-04",
+        "case_id": "modelo",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 3057.864,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-modelo-05",
+        "case_id": "modelo",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 4304.057,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      },
+      {
+        "task_id": "validacao-modelo-06",
+        "case_id": "modelo",
+        "expected_abstention": true,
+        "requested_provider": "gemini",
+        "responded_provider": "gemini",
+        "api_elapsed_ms": 5422.971,
+        "model": "gemini-4-hydrogen",
+        "selection_version": "eg-evidence-selection-v2",
+        "reasoning_effort": "medium",
+        "evidence_ids": [],
+        "abstained": true,
+        "selection_correct": true,
+        "missing_required_ids": [],
+        "unexpected_evidence_ids": []
+      }
+    ]
+  }
+}

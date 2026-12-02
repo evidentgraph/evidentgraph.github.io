@@ -91,7 +91,7 @@ def request_json(url, method, path, timeout, body=None):
         connection.close()
 
 
-def check_api(url, timeout, selection_version, scenarios_sha256, *, provider=None, model=None):
+def check_api(url, timeout, selection_version, scenarios_sha256, *, provider=None, model=None, reasoning_effort=None):
     try:
         status = request_json(url, "GET", STATUS_ENDPOINT, timeout)
     except (OSError, http.client.HTTPException, ValueError) as error:
@@ -107,15 +107,24 @@ def check_api(url, timeout, selection_version, scenarios_sha256, *, provider=Non
     verified = {"scenarios_sha256": scenarios_sha256}
     if selection_version is not None:
         verified["selection_version"] = selection_version
+    verified_provider = provider if provider is not None else status.get("default_provider")
+    providers = status.get("providers")
+    configured = {}
+    if verified_provider in PROVIDERS and isinstance(providers, list):
+        configured = next((
+            item for item in providers
+            if isinstance(item, dict) and item.get("id") == verified_provider
+            and (model is None or item.get("model") == model)
+        ), {})
     if model is not None:
-        verified_provider = provider if provider is not None else status.get("default_provider")
-        providers = status.get("providers")
-        if verified_provider not in PROVIDERS or not isinstance(providers, list) or not any(
-            isinstance(item, dict) and item.get("id") == verified_provider and item.get("model") == model
-            for item in providers
-        ):
+        if not configured:
             raise ValueError(f"O servidor local não confirmou o modelo configurado {model}.")
         verified.update(provider=verified_provider, configured_model=model)
+    configured_effort = configured.get("reasoning_effort")
+    if reasoning_effort is not None and configured_effort != reasoning_effort:
+        raise ValueError(f"O servidor local não confirmou o nível de raciocínio {reasoning_effort}.")
+    if isinstance(configured_effort, str) and configured_effort.strip():
+        verified.update(provider=verified_provider, configured_reasoning_effort=configured_effort)
     return verified
 
 
@@ -131,6 +140,9 @@ def call_api(url, task, timeout, provider=None):
         or ("provider" in payload and (not isinstance(payload["provider"], str) or not payload["provider"]))
         or ("selection_version" in payload and (
             not isinstance(payload["selection_version"], str) or not payload["selection_version"].strip()
+        ))
+        or ("reasoning_effort" in payload and (
+            not isinstance(payload["reasoning_effort"], str) or not payload["reasoning_effort"].strip()
         ))
     ):
         raise ValueError("Resposta da API fora do contrato")
@@ -183,7 +195,10 @@ def aggregate_api(rows):
     return summary
 
 
-def run_api(tasks, url, timeout, provider=None, required_version=None, *, required_model=None):
+def run_api(
+    tasks, url, timeout, provider=None, required_version=None, *,
+    required_model=None, required_reasoning_effort=None,
+):
     rows = []
     for task in tasks:
         row = {
@@ -202,12 +217,16 @@ def run_api(tasks, url, timeout, provider=None, required_version=None, *, requir
             row["responded_provider"] = payload.get("provider")
             if "selection_version" in payload:
                 row["selection_version"] = payload["selection_version"]
+            if "reasoning_effort" in payload:
+                row["reasoning_effort"] = payload["reasoning_effort"]
             if provider is not None and row["responded_provider"] != provider:
                 row["error"] = "A API respondeu sem confirmar o provedor solicitado"
             elif required_version is not None and row.get("selection_version") != required_version:
                 row["error"] = "A resposta não confirmou a versão de seleção exigida"
             elif required_model is not None and row["model"] != required_model:
                 row["error"] = "A resposta não confirmou o modelo configurado exigido"
+            elif required_reasoning_effort is not None and row.get("reasoning_effort") != required_reasoning_effort:
+                row["error"] = "A resposta não confirmou o nível de raciocínio exigido"
             else:
                 row.update(score_selection(task, payload["evidence_ids"]))
         rows.append(row)
@@ -277,6 +296,10 @@ def main(argv=None):
         "--require-model", metavar="ID",
         help="Confirma o modelo configurado no servidor antes de enviar perguntas e em cada resposta",
     )
+    parser.add_argument(
+        "--require-reasoning-effort", metavar="NÍVEL",
+        help="Confirma o nível de raciocínio no servidor antes de enviar perguntas e em cada resposta",
+    )
     parser.add_argument("--scenarios", type=Path, default=CASES_FILE, help="Catálogo local de referência, igual ao usado pelo servidor")
     parser.add_argument("--human", type=Path, help="Tempos e acertos humanos opcionais, em JSON")
     parser.add_argument("--timeout", type=float, default=60, help="Limite de espera por pergunta, em segundos")
@@ -311,12 +334,16 @@ def main(argv=None):
             raise ValueError("Informe uma versão de seleção válida")
         if args.require_model is not None and not args.require_model.strip():
             raise ValueError("Informe o identificador do modelo")
-        if args.require_selection_version or args.require_model:
+        if args.require_reasoning_effort is not None and not args.require_reasoning_effort.strip():
+            raise ValueError("Informe o nível de raciocínio")
+        if args.require_selection_version or args.require_model or args.require_reasoning_effort:
             report["preflight"] = check_api(
                 url, args.timeout, args.require_selection_version, case_hash, provider=args.provider, model=args.require_model,
+                reasoning_effort=args.require_reasoning_effort,
             )
         report["api"] = run_api(
             selected_tasks, url, args.timeout, args.provider, args.require_selection_version, required_model=args.require_model,
+            required_reasoning_effort=args.require_reasoning_effort,
         )
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("x", encoding="utf-8", newline="\n") as output:
