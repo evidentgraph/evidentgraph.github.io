@@ -46,14 +46,25 @@ async function main(){
     await p.locator('#sortName').click();assert.equal(await p.locator('#sortName').evaluate(e=>e.closest('th').getAttribute('aria-sort')),'ascending');await p.locator('#search').fill('Serviço de pedidos');assert.equal(await p.locator('#consumerRows tr').count(),1);await p.locator('#consumerRows [data-return-graph]').click();assert(await p.locator('#graphViewport').isVisible());
    }finally{await ctx.close();}}
   },analysis);
-  await check('comparison button moves focus and reading position from analysis and graph',async()=>{
+  await check('review buttons focus the contracts, example and overview at their reading positions',async()=>{
    for(const width of [1440,390]){const ctx=await context({width,height:900});try{const p=await ctx.newPage();await open(p,caseAnalysis);
-    for(const view of ['analysis','lineage']){if(view==='lineage')await p.locator('[data-view="lineage"]').click();await p.locator('#reviewPublicCase').click();assert.equal(await p.evaluate(()=>document.activeElement.id),'consumerDemoTitle');const box=await p.locator('#consumerDemoTitle').boundingBox();assert(box.y>=0&&box.y<45);assert(await p.evaluate(()=>scrollY>0));}
+    for(const [name,target] of [['Comparar contratos','contractComparisonTitle'],['Ver resultados simulados','consumerDemoTitle']]){
+      await p.getByRole('button',{name,exact:true}).click();
+      assert.equal(await p.evaluate(()=>document.activeElement.id),target);
+      const box=await p.locator('#'+target).boundingBox();
+      const atEnd=await p.evaluate(()=>Math.abs(scrollY-(document.documentElement.scrollHeight-innerHeight))<=1);
+      assert(box.y>=0&&box.y+box.height<=900&&(box.y<45||atEnd));
+    }
+    await p.locator('[data-view="lineage"]').click();
+    await p.getByRole('button',{name:'Voltar ao resumo da revisão',exact:true}).click();
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'conclusionTitle');
+    const overview=await p.locator('#conclusionTitle').boundingBox();
+    assert(overview.y>=0&&overview.y+overview.height<=900);
     await p.screenshot({path:path.join(out,'comparacao-foco-'+width+'.png')});
    }finally{await ctx.close();}}
   });
   await check('posterior contract and adapted reader return to their comparison without inventing consumers',async p=>{
-   for(const name of ['Examinar contrato posterior','Examinar leitor adaptado']){await p.getByRole('button',{name,exact:true}).click();assert(!/Não há revisão de mudança disponível/.test(await p.locator('#detailBody').innerText()));assert.match(await p.locator('[data-case-return]').innerText(),/CASE-001/);assert(!await p.locator('#detailSourceNote').isVisible());await p.locator('[data-case-return]').click();assert(!await p.locator('#detailDialog').isVisible());assert.equal(await p.evaluate(()=>document.activeElement.id),'consumerDemoTitle');}
+   for(const [name,target] of [['Examinar contrato posterior','contractComparisonTitle'],['Examinar leitor adaptado','consumerDemoTitle']]){await p.getByRole('button',{name,exact:true}).click();assert(!/Não há revisão de mudança disponível/.test(await p.locator('#detailBody').innerText()));assert.match(await p.locator('[data-case-return]').innerText(),/CASE-001/);assert(!await p.locator('#detailSourceNote').isVisible());await p.locator('[data-case-return]').click();assert(!await p.locator('#detailDialog').isVisible());assert.equal(await p.evaluate(()=>document.activeElement.id),target);}
    assert.deepEqual(await p.evaluate(()=>result.consumers),[]);assert.deepEqual(await p.evaluate(()=>data.coverage),[]);assert.equal(await p.evaluate(()=>data.provenance.facts.consumer_runtime_result),'NOT_VERIFIED');
   });
   await check('sidebar keyboard focus contrasts on its dark background and accessible names retain visible labels',async p=>{
@@ -68,8 +79,216 @@ async function main(){
    const url=await copy(p,ctx,'copyDetailLink'),receiver=await context();try{const fresh=await receiver.newPage();await open(fresh,url);assert.equal(await fresh.locator('#detailTitle').innerText(),'Serviço de pedidos');assert(await fresh.locator('#detailSourceNote').isVisible());assert.equal(await fresh.locator('#detailSourceNote').innerText(),'Dados fictícios da demonstração');assert.equal(await fresh.locator('[data-evidence-id][open]').getAttribute('data-evidence-id'),'obs:rel-order-customer');await fresh.screenshot({path:path.join(out,'detalhe-ficticio-compartilhado.png')});}finally{await receiver.close();}
    await open(p,caseAnalysis);await p.getByRole('button',{name:'Examinar contrato posterior',exact:true}).click();assert(!await p.locator('#detailSourceNote').isVisible());assert.match(await p.locator('#detailBody').innerText(),/Documentação pública/);
   },analysis);
+  await check('Stripe selector and Aurora navigation open manual AI governance with working graph links',async p=>{
+   await p.setViewportSize({width:390,height:900});
+   let releaseScript;
+   const scriptGate=new Promise(resolve=>{releaseScript=resolve;});
+   await p.route('**/api/governance/status',route=>route.fulfill({json:{available:false,providers:[]}}));
+   await p.route('**/preview-m2/governance.js?*',async route=>{
+    await scriptGate;
+    await route.continue();
+   });
+   try{
+    await p.locator('#workspaceSource').selectOption('governance');
+    await p.waitForURL(url=>url.pathname===new URL(preview).pathname&&url.searchParams.get('eg_view')==='governance',{waitUntil:'commit'});
+    // Force the core to become ready before the deferred governance script arrives.
+    await p.waitForFunction(()=>window.EG_READY===true);
+   }finally{releaseScript();}
+   const panel=p.locator('#governanceView');
+   await panel.getByRole('heading',{name:'Leitura de CPF por um agente'}).waitFor();
+   assert.match(await panel.innerText(),/cenários e as fontes são fictícios/);
+   assert.match(await panel.locator('#governance-facts').innerText(),/Envio ao modelo\s+UNKNOWN/);
+   const send=panel.locator('#governance-facts li').filter({has:p.getByRole('heading',{name:'Envio ao modelo',exact:true})});
+   assert.match(await send.locator('dl').innerText(),/Sem fonte registrada[\s\S]*Lacuna de evidência/);
+   await panel.getByText('Assistente indisponível neste servidor.').waitFor();
+   assert(await panel.getByText('python -B evidence-graph/governance/serve.py --port 8765').isVisible());
+   assert(await panel.locator('#governance-ask').isHidden());
+   const select=panel.getByLabel('Cenário',{exact:true});
+   await select.focus();
+   await p.keyboard.press('ArrowDown');
+   await p.waitForURL(url=>url.searchParams.get('eg_governance_case')==='modelo');
+   assert.match(await panel.locator('#governance-facts').innerText(),/Fallback de svc-operacoes-reposicao\s+.*UNKNOWN/);
+   const fallback=panel.locator('#governance-facts li').filter({has:p.getByRole('heading',{name:'Fallback de svc-operacoes-reposicao',exact:true})});
+   assert.match(await fallback.locator('dl').innerText(),/Configuração[\s\S]*Parcial/);
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await select.focus();
+   await p.keyboard.press('Tab');
+   await p.keyboard.press('Enter');
+   await p.waitForFunction(()=>window.EGNavigation&&EGGraph.snapshot().root==='agent-dados-previsao');
+   assert(await p.locator('#lineageView').isVisible());
+   await p.goBack();
+   await panel.getByRole('heading',{name:'Indisponibilidade de um modelo'}).waitFor();
+   await panel.getByText('Assistente indisponível neste servidor.').waitFor();
+   await p.locator('[data-view="analysis"]').click();
+   const navigation=p.getByRole('button',{name:'Governança de IA'});
+   const bounds=await navigation.boundingBox();
+   assert(bounds.x>=0&&bounds.x+bounds.width<=390);
+   await navigation.click();
+   assert(await panel.isVisible());
+   await p.screenshot({path:path.join(out,'governanca-celular.png'),fullPage:true});
+  });
+  await check('shared model-change and revocation cases show scoped evidence and open the same graph',async p=>{
+   const panel=p.locator('#governanceView');
+   await panel.getByRole('heading',{name:'Troca de modelo em produção'}).waitFor();
+   const facts=panel.locator('#governance-facts');
+   assert.match(await facts.innerText(),/homologação/i);
+   assert.match(await facts.innerText(),/UNKNOWN.*produção/i);
+   const select=panel.getByLabel('Cenário',{exact:true});
+   assert.equal(await select.inputValue(),'troca-modelo');
+   await select.selectOption('revogacao');
+   await p.waitForURL(url=>url.searchParams.get('eg_governance_case')==='revogacao');
+   await p.reload({waitUntil:'networkidle'});
+   await panel.getByRole('heading',{name:'Revogação de leitura de CPF'}).waitFor();
+   assert.match(await facts.innerText(),/negad|negou|recusad/i);
+   assert.match(await facts.innerText(),/UNKNOWN/);
+   await panel.locator('#governance-assets').getByRole('link').first().click();
+   await p.waitForFunction(()=>window.EGNavigation&&EGGraph.snapshot().root==='agent-comercial');
+   assert(await p.locator('#lineageView').isVisible());
+  },new URL('?eg_view=governance&eg_governance_case=troca-modelo',preview).href);
+  await check('governance assistant posts the selected case and links only its evidence',async p=>{
+   await p.route('**/api/governance/status',route=>route.fulfill({json:{available:true,model:'modelo-local'}}));
+   let sent;
+   await p.route('**/api/governance/ask',route=>{
+    assert.equal(route.request().method(),'POST');
+    assert.equal(route.request().headers()['x-eg-access-code'],undefined);
+    sent=route.request().postDataJSON();
+    return route.fulfill({json:{model:'modelo-local',evidence_ids:['read','foreign-fact','policy-initiator','read'],message:'<strong>Texto literal</strong>'}});
+   });
+   await p.getByRole('button',{name:'Governança de IA'}).click();
+   const panel=p.locator('#governanceView');
+   const question=panel.getByLabel('Pergunta sobre o cenário');
+   await question.fill('Qual etapa foi registrada?');
+   assert(await panel.getByLabel('Provedor de IA').isHidden());
+   assert.equal(await panel.locator('input[type=password]').count(),0);
+   await panel.getByRole('button',{name:'Consultar assistente'}).click();
+   await panel.getByText('Modelo usado · modelo-local').waitFor();
+   assert.deepEqual(sent,{case_id:'cpf',question:'Qual etapa foi registrada?'});
+   assert.equal(await panel.locator('#governance-answer-message').innerText(),'<strong>Texto literal</strong>');
+   assert.equal(await panel.locator('#governance-answer-message strong').count(),0);
+   const sources=panel.getByRole('list',{name:'Fontes da resposta'});
+   assert.deepEqual(await sources.getByRole('link').allTextContents(),['Leitura do campo','Permissão de quem iniciou']);
+   await sources.getByRole('link',{name:'Leitura do campo'}).click();
+   assert.match(await p.locator(':target').innerText(),/O serviço retornou o campo ao agente/);
+   await panel.getByLabel('Cenário',{exact:true}).selectOption('modelo');
+   assert(await panel.locator('#governance-answer').isHidden());
+  },analysis);
+  await check('configured AI providers switch on mobile and discard a late reply',async p=>{
+   await p.setViewportSize({width:390,height:900});
+   await p.addInitScript(()=>{
+    const fetchRequest=window.fetch.bind(window);
+    window.fetch=(resource,options)=>resource==='/api/governance/ask'
+      ? fetchRequest(resource,{...options,signal:undefined}) : fetchRequest(resource,options);
+   });
+   const providers=[{id:'gemini',label:'Gemini',model:'gemini-demo'},{id:'openai',label:'OpenAI',model:'gpt-demo'}];
+   await p.route('**/api/governance/status',route=>route.fulfill({json:{available:true,model:'gpt-demo',providers,default_provider:'openai'}}));
+   let releaseGemini;
+   const replyGate=new Promise(resolve=>{releaseGemini=resolve;});
+   const sent=[];
+   await p.route('**/api/governance/ask',async route=>{
+    const payload=route.request().postDataJSON();
+    sent.push(payload);
+    const settings=providers.find(provider=>provider.id===payload.provider);
+    assert(settings);
+    if(payload.provider==='gemini')await replyGate;
+    await route.fulfill({json:{provider:settings.id,model:settings.model,evidence_ids:['read'],message:'Resposta de '+settings.label}});
+   });
+   try{
+    await open(p,analysis);
+    await p.getByRole('button',{name:'Governança de IA'}).click();
+    const panel=p.locator('#governanceView');
+    const question=panel.getByLabel('Pergunta sobre o cenário');
+    const provider=panel.getByLabel('Provedor de IA');
+    const submit=panel.getByRole('button',{name:'Consultar assistente'});
+    const answer=panel.locator('#governance-answer');
+    await question.fill('O que ficou registrado?');
+    assert.equal(await provider.inputValue(),'openai');
+    await submit.click();
+    await panel.getByText('Modelo usado · OpenAI · gpt-demo').waitFor();
+    await provider.focus();
+    await p.keyboard.press('ArrowUp');
+    assert.equal(await provider.inputValue(),'gemini');
+    assert(await answer.isHidden());
+    assert.equal(await panel.locator('#governance-answer-message').textContent(),'');
+    assert.equal(await question.inputValue(),'O que ficou registrado?');
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const gemini=p.waitForRequest(request=>request.url().endsWith('/api/governance/ask')&&request.postDataJSON().provider==='gemini');
+    await submit.click();
+    await gemini;
+    await provider.selectOption('openai');
+    await submit.click();
+    await panel.getByText('Modelo usado · OpenAI · gpt-demo').waitFor();
+    const delayed=p.waitForResponse(response=>response.url().endsWith('/api/governance/ask')&&response.request().postDataJSON().provider==='gemini');
+    releaseGemini();
+    await delayed;
+    await p.waitForLoadState('networkidle');
+    assert.equal(await panel.locator('#governance-answer-message').innerText(),'Resposta de OpenAI');
+    assert.deepEqual(sent,['openai','gemini','openai'].map(id=>({case_id:'cpf',question:'O que ficou registrado?',provider:id})));
+   }finally{releaseGemini();}
+  },analysis);
+  await check('AI providers without a default require an explicit choice',async p=>{
+   const providers=[{id:'openai',label:'OpenAI',model:'gpt-demo'}];
+   await p.route('**/api/governance/status',route=>route.fulfill({json:{available:true,providers}}));
+   const sent=[];
+   await p.route('**/api/governance/ask',route=>{
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({json:{provider:'openai',model:'gpt-demo',evidence_ids:[],message:'Resposta de OpenAI'}});
+   });
+   await p.getByRole('button',{name:'Governança de IA'}).click();
+   const panel=p.locator('#governanceView');
+   const provider=panel.getByLabel('Provedor de IA');
+   const submit=panel.getByRole('button',{name:'Consultar assistente'});
+   await panel.getByLabel('Pergunta sobre o cenário').fill('O que foi registrado?');
+   assert.equal(await provider.inputValue(),'');
+   assert.equal(await provider.locator('option:checked').textContent(),'Escolha um provedor');
+   await submit.click();
+   assert(await provider.evaluate(select=>select.validity.valueMissing));
+   assert.deepEqual(sent,[]);
+   await provider.selectOption('openai');
+   await submit.click();
+   await panel.getByText('Modelo usado · OpenAI · gpt-demo').waitFor();
+   assert.deepEqual(sent,[{case_id:'cpf',question:'O que foi registrado?',provider:'openai'}]);
+  },analysis);
+  await check('public assistant preserves manual review at quota limits and links evidence on success',async p=>{
+   const provider={id:'openai',label:'OpenAI',model:'gpt-demo'};
+   const sent=[];
+   await p.route('**/api/governance/status',route=>route.fulfill({json:{available:true,providers:[provider],default_provider:'openai'}}));
+   await p.route('**/api/governance/ask',route=>{
+    assert.equal(route.request().headers()['x-eg-access-code'],undefined);
+    assert.equal(new URL(route.request().url()).origin,new URL(preview).origin);
+    sent.push(route.request().postDataJSON());
+    if(sent.length===1)return route.fulfill({status:429,json:{error:'quota_exceeded'}});
+    if(sent.length===2)return route.fulfill({status:503,json:{error:'assistant_unavailable'}});
+    return route.fulfill({json:{provider:'openai',model:'gpt-demo',evidence_ids:['read'],message:'Evidência de leitura disponível.'}});
+   });
+   await p.getByRole('button',{name:'Governança de IA'}).click();
+   const panel=p.locator('#governanceView');
+   const submit=panel.getByRole('button',{name:'Consultar assistente'});
+   const question=panel.getByLabel('Pergunta sobre o cenário');
+   const status=panel.locator('#governance-answer-status');
+   const facts=panel.locator('#governance-facts');
+   const text='Qual registro comprova a leitura?';
+   await submit.waitFor();
+   assert.equal(await panel.locator('input[type=password]').count(),0);
+   await question.fill(text);
+   for(const message of [/Limite de consultas atingido/,/Assistente temporariamente indisponível/]){
+    await submit.click();
+    await panel.getByText(message).waitFor();
+    assert.match(await status.innerText(),/fontes da revisão manual/);
+    assert(await facts.isVisible());
+    assert(await facts.getByRole('heading',{name:'Leitura do campo'}).isVisible());
+    assert(await panel.locator('#governance-answer').isHidden());
+   }
+   await submit.click();
+   await panel.getByText('Evidência de leitura disponível.').waitFor();
+   const citation=panel.locator('#governance-answer-sources').getByRole('link',{name:'Leitura do campo'});
+   assert.match(await citation.getAttribute('href'),/^#governance-fact-cpf-\d+$/);
+   await citation.click();
+   assert(await p.locator(':target').getByRole('heading',{name:'Leitura do campo'}).isVisible());
+   const expected={case_id:'cpf',provider:'openai',question:text};
+   assert.deepEqual(sent,[expected,expected,expected]);
+  },analysis);
   if(documentary)await check('documentary-only mode supports comparison and return without a simulated example',async p=>{
-   assert.equal(await p.locator('#consumerDemo').count(),0);assert.equal(new URL(p.url()).searchParams.get('eg_example'),null);await p.locator('#reviewPublicCase').focus();await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>document.activeElement.id),'contractComparisonTitle');
+   assert.equal(await p.locator('#consumerDemo').count(),0);assert.equal(new URL(p.url()).searchParams.get('eg_example'),null);assert(await p.locator('#caseSimulationLink').isHidden());await p.getByRole('button',{name:'Comparar contratos',exact:true}).focus();await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>document.activeElement.id),'contractComparisonTitle');
    // A shorter page stops scrolling at its end; the focused title must still be fully visible.
    const destination=await p.locator('#contractComparisonTitle').evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,viewport:innerHeight,scroll:scrollY,maxScroll:document.documentElement.scrollHeight-innerHeight}));
    assert(destination.scroll>0);assert(destination.top>=0&&destination.bottom<=destination.viewport);assert(destination.top<45||Math.abs(destination.scroll-destination.maxScroll)<=1);record.documentaryDestination=destination;await p.screenshot({path:path.join(out,'comparacao-documental-foco.png')});

@@ -32,6 +32,9 @@ def prepare(texts: dict[str, str]) -> None:
     if texts['index.html'].count('id="workspaceSource"') != 1:
         raise ValueError('Expected a single source selector')
     texts['app.js'] = texts['app.js'].replace('\nboot();', '\nwindow.EGStart = boot;')
+    texts['index.html'] = re.sub(
+        r'<!-- public-preview:start -->.*?<!-- public-preview:end -->\n?',
+        '', texts['index.html'], flags=re.DOTALL)
     texts['index.html'] = texts['index.html'].replace(
         'id="workspaceSource"', 'id="workspaceSource" disabled aria-busy="true"')
     texts['index.html'] = texts['index.html'].replace(

@@ -5,8 +5,14 @@
 <meta name="description" content="EvidentGraph: prévia sintética para revisão de impacto de mudanças.">
 <title>EvidentGraph · Revisão de mudanças</title>
 <link rel="stylesheet" href="styles.css?v=816976e282be9827"><link rel="stylesheet" href="lineage.css?v=ab8f37216dc863ca"><link rel="stylesheet" href="investigation.css?v=4782831f34d3c460">
-<script src="data.js?v=e4a6f53682fa8bcc" defer></script><script src="app.js?v=4b67f17a70300d4d" defer></script><script src="lineage.js?v=4bb8b90324a357f3" defer></script><script src="exploration.js?v=8c428651296725df" defer></script><script src="investigation.js?v=50c261f0c2857e96" defer></script>
-<link rel="stylesheet" href="../brand/brand.css?v=7c86c4c17170fff1"><link rel="icon" type="image/svg+xml" href="../brand/favicon.svg?v=e4fd1542565591fd"></head>
+<script src="data.js?v=e4a6f53682fa8bcc" defer></script><script src="app.js?v=a7fa7683057df466" defer></script><script src="lineage.js?v=4bb8b90324a357f3" defer></script><script src="exploration.js?v=8c428651296725df" defer></script>
+<link rel="stylesheet" href="../brand/brand.css?v=7c86c4c17170fff1"><link rel="icon" type="image/svg+xml" href="../brand/favicon.svg?v=e4fd1542565591fd">
+<!-- public-preview:start -->
+<link rel="stylesheet" href="governance.css?v=9021d193f3557cf7">
+<script src="governance.js?v=410b31e9b28cbdae" defer></script>
+<!-- public-preview:end -->
+<script src="investigation.js?v=30645a1b39dfc9dc" defer></script>
+</head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <aside class="sidebar">
@@ -17,6 +23,9 @@
     <button data-view="analysis" class="nav active" aria-current="page"><span aria-hidden="true">↳</span> Análises de mudança</button>
     <button data-view="inventory" class="nav"><span aria-hidden="true">▦</span> Inventário</button>
     <a class="nav" href="../caso-stripe/?source=case&amp;eg_view=analysis&amp;eg_change=CASE-001&amp;eg_scope=all&amp;eg_technical=1" aria-label="Caso Stripe — abrir caso público com consumidor simulado"><span aria-hidden="true">↗</span> Caso Stripe</a>
+<!-- public-preview:start -->
+    <button data-view="governance" class="nav"><span aria-hidden="true">※</span> Governança de IA</button>
+<!-- public-preview:end -->
   </nav>
   <div class="side-foot"><span class="workspace-label">COMÉRCIO E DISTRIBUIÇÃO</span><button id="aboutBtn" class="side-link">Sobre o ambiente ↗</button></div>
 </aside>
@@ -67,6 +76,58 @@
       <section class="table-card"><div class="toolbar"><label class="sr-only" for="inventorySearch">Buscar ativo</label><input id="inventorySearch" type="search" placeholder="Buscar por nome ou identificador"><label class="filter-label">Tipo<select id="kindFilter"><option value="">Todos os tipos</option></select></label><label class="filter-label">Área<select id="domainFilter"><option value="">Todas as áreas</option></select></label></div>
       <div class="table-scroll"><table><thead><tr><th>Ativo</th><th>Tipo</th><th>Área / responsável</th><th>Ambiente</th><th><span class="sr-only">Detalhes</span></th></tr></thead><tbody id="inventoryRows"></tbody></table></div><div class="table-footer"><span id="inventoryCount" role="status"></span><div class="pager"><button id="prevPage" class="secondary">Anterior</button><span id="pageNumber"></span><button id="nextPage" class="secondary">Próxima</button></div></div></section>
     </section>
+<!-- public-preview:start -->
+    <section id="governanceView" hidden>
+      <header class="page-head">
+        <div>
+          <h1>Governança de IA</h1>
+          <p>Revise o acesso a dados e os impactos de uma mudança no Grupo Aurora. Os cenários e as fontes são fictícios.</p>
+        </div>
+      </header>
+      <p id="governanceLoadStatus" class="notice" role="status">Carregando evidências dos cenários…</p>
+      <div id="governanceWorkspace" class="governance-layout" hidden>
+        <section class="governance-card" aria-labelledby="governanceManual">
+          <h2 id="governanceManual">Revisão manual</h2>
+          <label for="governance-case">Cenário</label>
+          <select id="governance-case"></select>
+          <h3 id="governance-case-title"></h3>
+          <p id="governance-case-summary"></p>
+          <h3>Ativos no mapa</h3>
+          <ul class="governance-assets" id="governance-assets"></ul>
+          <h3>Fontes do cenário</h3>
+          <ol class="governance-facts" id="governance-facts"></ol>
+        </section>
+        <section class="governance-card" aria-labelledby="governanceAssistant">
+          <h2 id="governanceAssistant">Assistente de IA</h2>
+          <p id="governance-assistant-status" role="status">Verificando a disponibilidade do assistente…</p>
+          <div id="governance-local-help" hidden>
+            <p>Para começar com o Gemini, execute na raiz do clone e informe a chave quando o terminal pedir.</p>
+            <p><code>python -B evidence-graph/governance/serve.py --ask-key gemini</code></p>
+            <p>Se já configurou um provedor no ambiente, inicie o servidor.</p>
+            <p><code>python -B evidence-graph/governance/serve.py --port 8765</code></p>
+            <p>Abra a prévia pelo servidor local. <a href="https://github.com/evidentgraph/evidentgraph.github.io#rodar-e-testar">Instruções para OpenAI e outros provedores</a>.</p>
+          </div>
+          <form id="governance-ask" hidden>
+            <div id="governance-provider-field" hidden>
+              <label for="governance-provider">Provedor de IA</label>
+              <select id="governance-provider"></select>
+            </div>
+            <label for="governance-question">Pergunta sobre o cenário</label>
+            <textarea id="governance-question" rows="4" maxlength="500" required aria-describedby="governance-question-help"></textarea>
+            <p id="governance-question-help">O provedor recebe a pergunta e os fatos sintéticos deste cenário. Use apenas dados fictícios.</p>
+            <button class="primary" type="submit">Consultar assistente</button>
+          </form>
+          <p id="governance-answer-status" role="status"></p>
+          <section id="governance-answer" aria-labelledby="governance-answer-title" hidden>
+            <h3 id="governance-answer-title">Resposta para revisão</h3>
+            <p id="governance-answer-message"></p>
+            <p id="governance-answer-model"></p>
+            <ul class="governance-assets" id="governance-answer-sources" aria-label="Fontes da resposta"></ul>
+          </section>
+        </section>
+      </div>
+    </section>
+<!-- public-preview:end -->
     <footer class="footer"><span>EvidentGraph · Grupo Aurora</span><span id="datasetLabel"></span></footer>
   </main>
 </div>

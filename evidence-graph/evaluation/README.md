@@ -39,3 +39,183 @@ A pasta de saída precisa ser nova. Saídas no projeto ficam sob `evaluation/run
 São 12 casos de consumidor derivados de seis funções, não 12 implementações independentes de mercado. `oracle_consumers.py` não importa o preditor nem os requisitos do manifesto. O critério funcional é conclusão/exceção sobre os inputs preparados; não julga correção de negócio sem exceção.
 
 As heurísticas de R/C deste experimento não foram integradas ao grafo ou ao cálculo de impacto do produto. Resultados, inclusive erros, devem ser mantidos. Uma próxima política de decisão exige nova versão do experimento.
+
+Na reprodução local de 02/12/2026, o melhor método de fonte única pelo número de acertos, C, acertou 6 dos 12 casos de exceção, com um falso positivo, um falso negativo e quatro abstenções. CR acertou 7, com dois falsos positivos e três abstenções. CRA repetiu o resultado de CR para esse alvo. Na L6-B, o código do consumidor isolado repetiu as 11 previsões corretas do método com todas as fontes. Os resultados mostram como as fontes mudam cobertura e erros nos casos controlados. [Protocolo L6-A](PROTOCOL.md) · [L6-B](refinement/README.md)
+
+## Próxima avaliação proposta
+
+Compare um método de fonte única e um método que combine fontes sob o mesmo recorte de tempo, operação e entrada. Declare quais fontes cada método recebe e selecione a melhor referência de fonte única no conjunto de desenvolvimento, antes de abrir o conjunto de avaliação. Inclua casos novos de autoria independente, com evidência incompleta, conflitante, desatualizada e convergente.
+
+1. Especifique antes da medição os alvos separados de uso, permissão, regressão e resultado de negócio. Congele a revisão do código, as fontes, a política, as expectativas e as versões analisadas.
+2. Valide a referência com teste autorizado ou controlado nas versões anterior e posterior. Guarde essa referência fora da entrada dos métodos. Retenha casos ambíguos como indeterminados e registre o motivo.
+3. Publique por alvo e por método uma tabela de acertos, erros, abstenções, cobertura, recuperação dos positivos e custo de coletar ou conciliar cada fonte. Conte um caso-base uma vez e identifique as vistas da mesma execução como relacionadas.
+4. Em uma tarefa adicional com revisores, ofereça as mesmas fontes com e sem a explicação do EvidentGraph. Registre tempo, correção da decisão proposta e próxima verificação. Alterne a ordem das condições e use casos diferentes para reduzir efeito de aprendizagem.
+
+Esta avaliação ainda precisa de casos independentes e participantes autorizados. Para a trilha de governança proposta, aplique o mesmo desenho ao vínculo entre agente, identidade efetiva, ferramenta, dado classificado e execução. Compare também o grafo com o assistente sobre a mesma visão autorizada. Registre o identificador do modelo, as citações conferidas e as abstenções. [Recorte candidato para a Fase III](../../docs/sidi/README.md#proposta-de-evolução-para-validar)
+
+## Avaliação da investigação de governança
+
+O conjunto inicial [governance_tasks.json](governance_tasks.json) tem oito perguntas em português para os dois cenários sintéticos do Aurora. Seis têm referências esperadas e duas exercitam abstenção. As perguntas iniciais foram preparadas junto com o protótipo. Um novo conjunto pode ter autoria separada, humana ou automatizada, com as referências fixadas antes de rodar os métodos. Registre a origem das perguntas. Use `--tasks` e, se houver novos cenários, sirva e informe em `--scenarios` a mesma versão avaliada.
+
+Com o [servidor integrado e um provedor configurado](../../README.md#rodar-e-testar), comece com uma pergunta para verificar o acesso ao Gemini com uma única chamada. A pergunta `cpf-03` verifica se o modelo cita a lacuna no registro de envio do campo.
+
+~~~sh
+python -B evidence-graph/evaluation/evaluate_governance.py --provider gemini --task cpf-03 --out evidence-graph/evaluation/runs/gemini-smoke.json
+~~~
+
+Para comparar Gemini e OpenAI, use os mesmos insumos e o mesmo conjunto congelado de perguntas:
+
+~~~sh
+python -B evidence-graph/evaluation/evaluate_governance.py --provider gemini --out evidence-graph/evaluation/runs/governance-gemini-01.json
+python -B evidence-graph/evaluation/evaluate_governance.py --provider openai --out evidence-graph/evaluation/runs/governance-openai-01.json
+~~~
+
+O resultado preserva os hashes das perguntas e dos cenários, as perguntas selecionadas, o provedor solicitado e o respondido, o modelo configurado, as referências selecionadas, abstenções, erros HTTP e latência da API. Uma referência de que um resultado é `UNKNOWN` pode ser a evidência correta para uma pergunta. Uma falha do provedor tem resultado próprio.
+
+Para medir a tarefa humana, use a mesma versão do Aurora nas duas condições. Na manual, o revisor consulta as evidências, o mapa e o inventário. Na assistida, também pode consultar o assistente. Alterne a ordem entre pessoas e use perguntas equivalentes para reduzir efeito de aprendizagem. Defina critérios de acerto antes de começar. Registre um pseudônimo, a pergunta, a condição, o tempo e se a conclusão atende à referência. O argumento `--human` recebe registros no formato abaixo:
+
+~~~json
+{"trials": [{"reviewer_id": "r1", "task_id": "cpf-01", "condition": "manual", "seconds": 42, "correct": true}]}
+~~~
+
+Use `manual` e `assistida` no registro. Compare acerto e tempo mediano por condição. O tempo humano e a latência da API têm medidas separadas.
+
+### Ensaios locais de integração em 02/12/2026
+
+Os ensaios em CPU usaram os dois cenários e as oito perguntas internas. O SmolLM2 135M não produziu resposta válida para as oito perguntas. O Qwen2.5 0.5B, após simplificar para referências numeradas, produziu uma resposta estruturalmente válida. A seleção dessa resposta omitiu uma evidência necessária e incluiu referências dispensáveis. As outras sete solicitações terminaram em erro da API. Nenhuma das duas abstenções esperadas foi confirmada. Os pesos rodaram localmente, sem chave de provedor pago.
+
+O teste confirma que o servidor consegue chamar um modelo local e validar referências. Os modelos avaliados não atingiram a qualidade necessária para uma demonstração assistida confiável. O próximo ensaio deve usar o modelo escolhido para a demonstração e uma referência preparada sem consultar suas respostas. A medição com revisores nas condições manual e assistida ainda está pendente.
+
+### Ensaio com a API da OpenAI
+
+Em 02/12/2026, o `gpt-5.4-mini` selecionou a evidência esperada de envio indeterminado de CPF na chamada inicial (`cpf-03`). Na rodada completa, retornou oito respostas bem formadas e acertou as seis seleções com evidência disponível. Nas duas perguntas sem evidência, o comportamento esperado era a abstenção. A pergunta sobre o horário exato da primeira tentativa de consulta recebeu a referência à falta de registro de envio. A pergunta sobre o custo da indisponibilidade recebeu a referência ao teste de contingência ausente. Nenhuma das duas seleções respondeu ao que foi perguntado.
+
+A mediana da latência do endpoint local, incluindo a chamada à OpenAI, foi de 1,29 s. A maior latência foi de 1,72 s. Os resultados se referem às oito perguntas internas e aos dois cenários sintéticos, na configuração com saída estruturada. A avaliação independente e a medição com revisores ficam em aberto.
+
+| Entrada | SHA-256 |
+| --- | --- |
+| Perguntas | `e5894163b5cd474a833d9f0541f36454d30ac5b5ef787c7e76147c61775d372f` |
+| Cenários | `0fcefbfc905a9217b2d047087126a6f1c9ff01f0a3bd0cd0976228529b0dfe56` |
+
+### Comparar relevância e abstenção
+
+A revisão `eg-evidence-selection-v2` descreve o atributo coberto, a entidade, o tipo de fonte e a cobertura de cada fato. O prompt exige correspondência com o que a pergunta pede. Uma falta de registro de envio ao modelo pode sustentar uma resposta sobre envio. Se a pergunta pedir o horário exato de uma tentativa anterior, esse fato fica fora da seleção.
+
+O [conjunto de relevância](governance_relevance_tasks.json) traz perguntas adicionais preparadas no desenvolvimento. Inclui perguntas cuja resposta é um estado desconhecido da evidência correta e perguntas em que o fato mais parecido ainda é insuficiente. O ensaio anterior com oito perguntas fica como referência histórica. Para comparar modelos, use as mesmas perguntas, os mesmos cenários e a mesma versão de seleção. Uma comparação de versões do prompt deve registrar a mudança no contexto junto com a versão.
+
+Para comparar dois modelos do mesmo provedor, sirva a mesma revisão em duas portas. Configure `EG_OPENAI_MODEL=gpt-5.4-mini` na porta 8766 e `EG_OPENAI_MODEL=gpt-6.1-terra` na 8767. Execute a mesma rodada em cada uma:
+
+~~~powershell
+$tarefas = 'evidence-graph/evaluation/governance_relevance_tasks.json'
+$versao = 'eg-evidence-selection-v2'
+python -B evidence-graph/evaluation/evaluate_governance.py --base-url http://127.0.0.1:8766 --provider openai --require-model gpt-5.4-mini --require-selection-version $versao --tasks $tarefas --out evidence-graph/evaluation/runs/mini-relevancia-01.json
+python -B evidence-graph/evaluation/evaluate_governance.py --base-url http://127.0.0.1:8767 --provider openai --require-model gpt-6.1-terra --require-selection-version $versao --tasks $tarefas --out evidence-graph/evaluation/runs/terra-relevancia-01.json
+~~~
+
+A verificação inicial confirma a versão, o hash dos cenários e o modelo configurado. O avaliador confere também o modelo e a versão informados pelo servidor em cada resposta. Use `--task` para testar o acesso ao provedor com uma chamada. A validação em perguntas novas fica mais informativa ao variar também os cenários.
+
+### Mini e Terra com o mesmo contexto em 02/12/2026
+
+Uma chamada inicial confirmou o acesso ao Terra. Em seguida, cada modelo recebeu as mesmas 12 perguntas na mesma ordem, com os mesmos fatos e a revisão `eg-evidence-selection-v2`. Foram usadas as configurações padrão de raciocínio da API para cada modelo, `none` no Mini e `medium` no Terra. As medianas incluem a ida ao servidor local e à API da OpenAI. O ensaio não registrou tokens nem custo. [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) · [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
+
+| Resultado | GPT-5.4 mini | GPT-6.1 Terra |
+| --- | ---: | ---: |
+| Seleções corretas entre perguntas com evidência | 5/6 | 6/6 |
+| Abstenções corretas entre perguntas sem evidência | 2/6 | 6/6 |
+| Respostas emitidas em perguntas sem evidência | 4 | 0 |
+| Respostas com referências fora do gabarito | 5 | 0 |
+| Erros de API | 0 | 0 |
+| Latência mediana / máxima | 1,28 s / 1,74 s | 2,57 s / 3,02 s |
+
+Na pergunta sobre autorização para transferir CPF, o Mini citou a política de leitura. Na pergunta sobre o tempo de interrupção do serviço, citou o teste de contingência e a lista de serviços afetados. Nenhuma dessas fontes informa o atributo perguntado. O Terra se absteve nos dois casos.
+
+Em Chromium a 390 px, duas consultas adicionais ao Terra verificaram o fluxo pela interface. A pergunta sobre autorização de transferência mostrou abstenção sem links. A pergunta sobre o registro de envio mostrou a evidência `UNKNOWN` com um link que abriu o fato correspondente no painel. Essas consultas ficaram fora da tabela.
+
+Nas oito perguntas históricas, repetir com o Mini e o contexto atual elevou as abstenções corretas de 0/2 para 2/2. As seleções corretas nas perguntas com evidência foram de 6/6 para 5/6. Na investigação restrita ao fallback de Reposição, a rodada nova também citou Previsão. O prompt e os metadados dos fatos mudaram juntos, e cada revisão teve uma rodada.
+
+O Terra é o candidato para a próxima avaliação assistida. As duas bases são sintéticas e as perguntas foram elaboradas durante o desenvolvimento. O resultado caracteriza a seleção de fontes nessas condições. A qualidade da decisão e o tempo de trabalho de revisores ainda precisam de medição.
+
+| Entrada ou relatório local | SHA-256 |
+| --- | --- |
+| Perguntas de relevância | `903939edfc6ce45ec7d825c8f1496732ac3dfc995a3fb40b6226ee0504345d34` |
+| Cenários com metadados v2 | `7054f22bdd1ea97240f03a613fb0c9c89ec17ecefa5945d3a66b0ebd03d2205d` |
+| Mini v2, relevância | `db57a9919582dc5280f63d3bab460aeb2dfd12fd43ef19bda9d1ed630e3d441b` |
+| Terra v2, relevância | `0c7fa09c293caca21950c2bd426d175a5dd651d3f30e152ca56780d3cca1e2d2` |
+| Mini v2, perguntas históricas | `c1ba5fdb6d482f147bfcf3b3336bcddb3c7ba5a4768c9191fbc0745e8a2b3104` |
+
+Na verificação local, passaram 16 testes do núcleo e servidor de governança e 11 do avaliador de governança. A execução mais ampla em Windows passou 53 testes de avaliação com uma exclusão: `test_symlink_output_refused` falhou ao preparar a pasta porque o processo não podia criar um link simbólico (`WinError 1314`).
+
+A regressão também passou nos 31 testes de contratos e revisor e nos 43 do modelo Aurora. Em Chromium 143 com Playwright 1.57.0 e sandbox, a Round4 passou os 13 casos com servidor estático, incluindo a variante documental, e os 12 do servidor de governança sem provedor. O caso manual simula a resposta de status com provedor desativado para que a navegação não interrompa o carregamento de uma página 404 do servidor estático.
+
+### Validação técnica com busca por palavras
+
+O [conjunto de validação](governance_validation_tasks.json) contém 12 perguntas novas sobre os dois cenários sintéticos. Um subagente preparou as perguntas e as referências, e outro conferiu o gabarito contra os fatos do catálogo antes da rodada. Cinco perguntas exigem duas referências. Seis pedem atributos que o catálogo não registra.
+
+O comparador `eg-lexical-overlap-v1` conta termos em comum entre a pergunta e cada fato, usando rótulo, detalhe e os mesmos quatro campos de contexto disponíveis ao assistente. A regra usa pelo menos dois termos coincidentes e metade dos termos úteis da pergunta. Os melhores resultados empatados são apresentados juntos. Os critérios foram fixados antes de comparar com o gabarito. A busca roda offline com a biblioteca padrão do Python.
+
+~~~powershell
+$tarefas = 'evidence-graph/evaluation/governance_validation_tasks.json'
+python -B evidence-graph/evaluation/governance_lexical.py --tasks $tarefas --out evidence-graph/evaluation/runs/lexical-validacao-01.json
+python -B evidence-graph/evaluation/evaluate_governance.py --base-url http://127.0.0.1:8767 --provider openai --require-model gpt-6.1-terra --require-selection-version eg-evidence-selection-v2 --tasks $tarefas --out evidence-graph/evaluation/runs/terra-validacao-01.json
+~~~
+
+Os relatórios guardam os hashes das perguntas e dos cenários, a ordem das tarefas e os fatos selecionados. Confira esses campos antes de comparar. O ensaio mede o desempenho na seleção de evidências em perguntas com gabarito. Ganho de tempo e qualidade de decisão de usuários são medidas de uma avaliação de uso.
+
+Em 02/12/2026, o Terra foi consultado nas 12 perguntas novas. Para a rodada anterior, o resultado do Terra veio do relatório já registrado. Nos dois conjuntos, os métodos usaram os mesmos arquivos de perguntas e cenários.
+
+| Conjunto | Método | Seleções corretas com evidência | Abstenções corretas sem evidência |
+| --- | --- | ---: | ---: |
+| Relevância | Busca por palavras | 3/6 | 4/6 |
+| Relevância | GPT-6.1 Terra | 6/6 | 6/6 |
+| Validação | Busca por palavras | 1/6 | 4/6 |
+| Validação | GPT-6.1 Terra | 6/6 | 6/6 |
+
+Na pergunta sobre a falha no modelo primário e a alternativa configurada para Reposição, a busca achou a falha. O Terra encontrou também a configuração da alternativa, que estava em outro fato. Nas cinco perguntas novas que exigiam dois fatos, o Terra devolveu os dois em todos os casos. A busca apresentou referências sem suporte em duas das seis perguntas novas com abstenção esperada. Nessa rodada, o Terra não teve erros de API e a latência mediana foi de 3,19 s. Os dois conjuntos exercitam o mesmo par de cenários sintéticos.
+
+| Entrada ou relatório local | SHA-256 |
+| --- | --- |
+| Perguntas de validação | `79a6cb3ba457768471711b8fcd198779b748adb5dca358dd8385be1bc907ec2f` |
+| Busca por palavras, relevância | `d74051ffddf45178271ddbd56ca95430a5c46302c7823ba460f01ce628737864` |
+| Busca por palavras, validação | `faed923ed4cfe5b76243781b91eb0d49418110743490829df3fb42ed4b3448c2` |
+| Terra, validação | `0afddc58f5d87af8d874106ee28f223f9f0d28af6790fafe257a5be2af385877` |
+
+### Troca de modelo e revogação de leitura
+
+O catálogo padrão também oferece dois cenários novos. Na troca de modelo, a configuração declara a versão nova, uma execução registrada em produção usa a anterior e o teste com a nova termina em homologação. Falta teste do novo modelo em produção. Na revogação, a política passa a negar a leitura, o teste posterior registra uma recusa e o envio ao modelo continua indeterminado.
+
+O [gabarito de mudanças](governance_change_tasks.json) tem 12 perguntas, seis com fonte pertinente e seis com abstenção esperada. Quatro exigem duas fontes e duas têm como resposta uma lacuna explícita `UNKNOWN`. A busca por palavras obteve **2/6** seleções corretas e **5/6** abstenções corretas. O resultado com o Terra para este conjunto continua pendente.
+
+~~~powershell
+python -B evidence-graph/evaluation/governance_lexical.py --tasks evidence-graph/evaluation/governance_change_tasks.json --out evidence-graph/evaluation/runs/lexical-mudancas-01.json
+~~~
+
+Com um servidor recém-iniciado usando o catálogo padrão de quatro cenários e o GPT-6.1 Terra, a mesma rodada usa o comando abaixo. Confira a porta do servidor configurado. A versão do prompt e o hash do catálogo são verificados antes das consultas. Um servidor iniciado com os cenários históricos é recusado.
+
+~~~powershell
+python -B evidence-graph/evaluation/evaluate_governance.py --base-url http://127.0.0.1:8770 --provider openai --require-model gpt-6.1-terra --require-selection-version eg-evidence-selection-v2 --tasks evidence-graph/evaluation/governance_change_tasks.json --out evidence-graph/evaluation/runs/terra-mudancas-01.json
+~~~
+
+| Entrada ou relatório local | SHA-256 |
+| --- | --- |
+| Catálogo com os quatro cenários | `615379e43213a656ae389aad637df99968c8774481fb6788a2886ef1db6c447e` |
+| Perguntas sobre troca e revogação | `1e7de84cda2ad3baf41e06f7dc3c2430adde63e7541bea965fe8730404d0ae7d` |
+| Busca por palavras, mudanças | `ac7bc6a18175cf4619416a3175a0b3ed9443e0a0a76424c6538e06f5ce88232c` |
+
+O [catálogo histórico v2](fixtures/governance-scenarios-v2.json) preserva os bytes usados na comparação Mini × Terra e na validação técnica inicial. Ao repetir uma dessas rodadas, use esse arquivo com `--scenarios` no servidor e no avaliador. A busca offline também aceita a opção. O servidor entrega ao navegador o mesmo catálogo carregado para as consultas, com hash verificável no status.
+
+Na branch local, passaram 20 testes de governança, 14 de avaliação e 13 de navegador com Chromium em loopback. A verificação no navegador abriu os dois novos casos, recarregou a seleção e seguiu o ativo até o mesmo grafo. Um provedor simulado permitiu testar o fluxo HTTP das 12 perguntas e o isolamento entre os cenários. A busca offline sobre o catálogo v2 arquivado reproduziu o relatório original byte a byte.
+
+### Verificação local da revisão de candidatura
+
+| Área | Testes aprovados |
+| --- | ---: |
+| Revisor OpenAPI, demonstração Stripe e manifestos | 31 |
+| Modelo Aurora | 43 |
+| Governança | 20 |
+| Avaliação, incluindo o assistente e a busca offline | 57 |
+| Inferência e correção de negócio | 62 |
+| Laboratório, incluindo autorização e isolamento de capturas | 124 |
+| Revisão L7 | 20 |
+| Chromium via HTTP, com sandbox | 49 |
+
+Os 49 testes de navegador incluem 13 das demonstrações públicas, 22 do laboratório e 14 da revisão L7. Em 320 e 1440 pixels, a conferência da governança verificou a cobertura dos fatos, contraste, operação por teclado e ausência de rolagem horizontal. Os testes de links simbólicos passaram no Ubuntu via WSL. Em um checkout temporário com `core.autocrlf=true`, os hashes dos catálogos e gabaritos foram preservados. O ensaio com Terra para os casos novos segue pendente. [Comandos de verificação por área](../../.agents/skills/validar-entrega-evidentgraph/SKILL.md)

@@ -1,0 +1,74 @@
+{
+  "cpf": {
+    "initiator": "pessoa-operadora-demo",
+    "effective_identity": "identity-comercial-agent",
+    "agent": "agent-comercial",
+    "service": "svc-comercial-clientes",
+    "model": "model-comercial",
+    "field": "cpf",
+    "read_policy": {
+      "pessoa-operadora-demo": false,
+      "identity-comercial-agent": true
+    },
+    "observations": {
+      "attempt": true,
+      "read": true
+    }
+  },
+  "modelo": {
+    "agent": "agent-dados-previsao",
+    "primary": "model-dados-previsao",
+    "availability": {
+      "model-dados-previsao": false
+    },
+    "services": {
+      "svc-dados-previsao": {
+        "primary": "model-dados-previsao",
+        "fallback": "model-dados",
+        "primary_failure": true,
+        "fallback_completed": true
+      },
+      "svc-operacoes-reposicao": {
+        "primary": "model-dados-previsao",
+        "fallback": "model-dados",
+        "primary_failure": true
+      },
+      "svc-dados-indicadores": {
+        "primary": "model-dados"
+      }
+    }
+  },
+  "troca_modelo": {
+    "agent": "agent-dados-previsao",
+    "service": "svc-dados-previsao",
+    "previous_model": "model-dados-previsao",
+    "planned_model": "model-dados",
+    "target_environment": "produção",
+    "runtime": {
+      "produção": "model-dados-previsao",
+      "homologação": "model-dados"
+    },
+    "acceptance": {
+      "homologação": {
+        "model": "model-dados",
+        "completed": true
+      }
+    }
+  },
+  "revogacao": {
+    "agent": "agent-comercial",
+    "effective_identity": "identity-comercial-agent",
+    "service": "svc-comercial-clientes",
+    "model": "model-comercial",
+    "field": "cpf",
+    "environment": "produção",
+    "read_policy": {
+      "before": true,
+      "after": false
+    },
+    "reads": {
+      "before": "returned",
+      "after": "denied"
+    }
+  }
+}

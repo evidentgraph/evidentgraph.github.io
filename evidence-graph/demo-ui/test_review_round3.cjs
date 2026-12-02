@@ -96,7 +96,7 @@ async function main(){
    assert.equal(facts.synthetic,false);assert.deepEqual(facts.consumers,[]);assert.deepEqual(facts.coverage,[]);assert.deepEqual(facts.relationships,['CONTAINS','CONTAINS']);
    assert.equal(facts.caseFacts.consumer_coverage,'UNKNOWN');assert.equal(facts.caseFacts.consumer_runtime_result,'NOT_VERIFIED');await shot(page,'stripe-graph');
    await page.locator('#graphToList').click();assert.equal(await page.locator('[data-explore-row]').count(),4);
-   await page.locator('#reviewPublicCase').click();assert.match(await page.locator('#conclusionTitle').innerText(),/impacto ainda desconhecido/);
+   await page.locator('#reviewPublicCase').click();assert.match(await page.locator('.case-overview').innerText(),/Impacto real\s+Desconhecido/);
    assert.match(await page.locator('#contractComparison').innerText(),/parent.subscription_details.subscription/);
    assert(await page.locator('#metrics').isHidden());await shot(page,'stripe-analysis');
    const pending=page.waitForEvent('download');await page.locator('#exportBtn').click();const download=await pending;const file=path.join(output,'stripe-analysis.md');await download.saveAs(file);

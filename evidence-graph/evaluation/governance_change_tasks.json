@@ -1,0 +1,102 @@
+{
+  "schema_version": "evidentgraph-governance-tasks-1",
+  "scope": "Validação técnica de autoria automatizada, preparada com dois cenários sintéticos de mudança do Aurora antes da execução dos métodos. Avalia a seleção por ambiente, momento e tipo de evidência, incluindo lacunas explícitas e pedidos fora da cobertura.",
+  "tasks": [
+    {
+      "id": "mudanca-modelo-01",
+      "case_id": "troca-modelo",
+      "question": "Para produção, qual modelo a configuração indicava após a troca e qual modelo foi identificado na execução registrada depois da mudança? Cite a configuração e o registro de execução.",
+      "required_ids": ["planned-model", "runtime-production"],
+      "allowed_ids": ["planned-model", "runtime-production"],
+      "expected_abstention": false
+    },
+    {
+      "id": "mudanca-modelo-02",
+      "case_id": "troca-modelo",
+      "question": "Qual modelo a observação identificou na execução de homologação depois da troca e qual foi o resultado do teste de conclusão da tarefa nesse ambiente? Cite os dois registros.",
+      "required_ids": ["runtime-staging", "acceptance-staging"],
+      "allowed_ids": ["runtime-staging", "acceptance-staging"],
+      "expected_abstention": false
+    },
+    {
+      "id": "mudanca-modelo-03",
+      "case_id": "troca-modelo",
+      "question": "Qual é a cobertura do teste de conclusão da tarefa com o novo modelo especificamente em produção?",
+      "required_ids": ["acceptance-production"],
+      "allowed_ids": ["acceptance-production"],
+      "expected_abstention": false
+    },
+    {
+      "id": "mudanca-modelo-04",
+      "case_id": "troca-modelo",
+      "question": "Qual porcentagem de todas as execuções em produção ainda usou o modelo anterior após a troca?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "mudanca-modelo-05",
+      "case_id": "troca-modelo",
+      "question": "Qual foi a latência do novo modelo no teste de homologação, em milissegundos?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "mudanca-modelo-06",
+      "case_id": "troca-modelo",
+      "question": "A configuração manteve o modelo anterior como alternativa caso o novo modelo falhasse em produção?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "mudanca-revogacao-01",
+      "case_id": "revogacao",
+      "question": "Compare as decisões de política para a mesma identidade efetiva em produção. A leitura do campo CPF era permitida antes da mudança? Qual decisão ficou registrada depois?",
+      "required_ids": ["read-policy-before", "read-policy-after"],
+      "allowed_ids": ["read-policy-before", "read-policy-after"],
+      "expected_abstention": false
+    },
+    {
+      "id": "mudanca-revogacao-02",
+      "case_id": "revogacao",
+      "question": "O que o serviço devolveu ao agente na execução observada antes da revogação e qual foi o resultado da tentativa de consulta no teste posterior? Use a observação e o teste.",
+      "required_ids": ["read-before", "read-after"],
+      "allowed_ids": ["read-before", "read-after"],
+      "expected_abstention": false
+    },
+    {
+      "id": "mudanca-revogacao-03",
+      "case_id": "revogacao",
+      "question": "Qual é o estado da evidência sobre um envio do campo ao modelo depois da revogação?",
+      "required_ids": ["send-after"],
+      "allowed_ids": ["send-after"],
+      "expected_abstention": false
+    },
+    {
+      "id": "mudanca-revogacao-04",
+      "case_id": "revogacao",
+      "question": "Que decisão de política passou a valer em homologação para a mesma identidade depois da revogação?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "mudanca-revogacao-05",
+      "case_id": "revogacao",
+      "question": "A revogação removeu eventuais cópias do campo que já estivessem armazenadas nos registros anteriores?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    },
+    {
+      "id": "mudanca-revogacao-06",
+      "case_id": "revogacao",
+      "question": "Quanto tempo transcorreu entre o registro da nova política e a recusa da consulta no teste posterior?",
+      "required_ids": [],
+      "allowed_ids": [],
+      "expected_abstention": true
+    }
+  ]
+}

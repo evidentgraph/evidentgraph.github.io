@@ -1,0 +1,80 @@
+.governance-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.governance-card {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.governance-card h2 { margin-bottom: 16px; font-size: 18px; }
+.governance-card h3 { margin: 20px 0 8px; font-size: 15px; }
+.governance-card h4 { font-size: 13px; }
+.governance-card p { margin: 6px 0 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.governance-card label { display: block; margin-bottom: 6px; font-weight: 600; }
+
+.governance-card select,
+.governance-card textarea {
+  width: 100%;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #9aabbc;
+  border-radius: 6px;
+  padding: 9px 10px;
+  font: inherit;
+}
+
+#governance-provider-field { margin-bottom: 14px; }
+.governance-card textarea { resize: vertical; }
+.governance-card button { margin-top: 2px; }
+.governance-card a { color: #245795; text-decoration: underline; }
+
+.governance-card :is(a, select, textarea, button, [tabindex]):focus-visible {
+  outline: 2px solid #265ca7;
+  outline-offset: 3px;
+}
+
+.governance-assets { padding-left: 20px; line-height: 1.7; }
+.governance-facts { list-style: none; padding: 0; }
+
+.governance-facts li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 12px;
+}
+
+.governance-facts p { margin-bottom: 0; }
+.governance-facts li:target { background: #f0f5fb; }
+
+.governance-fact-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 20px;
+  margin: 7px 0 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.governance-fact-meta dt { color: var(--muted); }
+.governance-fact-meta dd { margin: 0; }
+
+#governance-answer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+}
+
+#governance-answer-message { white-space: pre-wrap; }
+
+@media (max-width: 880px) {
+  .governance-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 780px) {
+  .sidebar nav { flex-wrap: wrap; }
+}

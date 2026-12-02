@@ -28,7 +28,11 @@ async function main(){
  try{
   await check('mixed sources are explicit and no real consumer or API execution is invented',async p=>{
    assert.match(await p.locator('#workspaceEnvironment').innerText(),/Contratos públicos \+ consumidor simulado/);
-   assert.match(await p.locator('#conclusionTitle').innerText(),/perde a associação no exemplo/);
+   const overview=await p.locator('.case-overview').innerText();
+   assert.match(overview,/Contrato público.*GET \/v1\/invoices\/\{invoice\}.*subscription/s);
+   assert.match(overview,/leitor antigo perdeu a associação da fatura sem lançar exceção/);
+   assert.match(overview,/Impacto real\s+Desconhecido/);
+   assert.match(overview,/Próxima verificação\s+Teste a mesma expectativa nas duas versões da API com uma integração autorizada/);
    const state=await p.evaluate(()=>({real:data.provenance.facts,simulation:data.provenance.consumer_demo,consumers:result.consumers,coverage:data.coverage}));
    assert.equal(state.real.consumer_coverage,'UNKNOWN');assert.equal(state.real.consumer_runtime_result,'NOT_VERIFIED');
    assert.equal(state.simulation.synthetic,true);assert.equal(state.simulation.external_api_called,false);assert.equal(state.simulation.runs.length,23);
@@ -90,6 +94,8 @@ async function main(){
   await check('320 and 390 pixel layouts keep examples and evidence usable',async()=>{
    for(const width of [320,390]){const ctx=await context({width,height:900});try{
     const p=await ctx.newPage();await open(p);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const nextCheck=await p.locator('.case-findings>div').last().boundingBox();
+    assert(nextCheck.y+nextCheck.height<=900);
     const rects=await p.locator('.demo-run').evaluateAll(nodes=>nodes.map(n=>({top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})));
     assert(rects[1].top>=rects[0].bottom);assert(rects[2].top>=rects[1].bottom);
     await p.locator('.demo-run').nth(1).locator('summary').click();assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

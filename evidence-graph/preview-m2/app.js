@@ -100,7 +100,23 @@ function openDetails(id, fromInventory=false){const asset=assets[id];if(!asset)r
   }
   $('detailBody').innerHTML=html;detailContext={kind:row?'consumer':'asset',id,evidence:''};$('detailShareStatus').textContent='';$('detailDialog').showModal();$('closeDetail').focus();emit('detail');
 }
-function setView(next){view=next;$('lineageView').hidden=next!=='lineage';$('analysisView').hidden=next!=='analysis';$('inventoryView').hidden=next!=='inventory';$('breadcrumb').textContent=next==='analysis'?'Análises de mudança':next==='lineage'?'Mapa de dependências':'Inventário';document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===next);if(b.dataset.view===next)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(next==='inventory')renderInventory();emit('view');}
+const VIEW_LABELS = {lineage:'Mapa de dependências',analysis:'Análises de mudança',inventory:'Inventário',governance:'Governança de IA'};
+function setView(next){
+  view=next;
+  for(const name of Object.keys(VIEW_LABELS)){
+    const section=$(name+'View');
+    if(section)section.hidden=next!==name;
+  }
+  $('breadcrumb').textContent=VIEW_LABELS[next];
+  document.querySelectorAll('[data-view]').forEach(button=>{
+    const active=button.dataset.view===next;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  if(next==='inventory')renderInventory();
+  emit('view');
+}
 function inventoryRows(){return data.assets.filter(a=>(!$('kindFilter').value||a.kind===$('kindFilter').value)&&(!$('domainFilter').value||a.domain===$('domainFilter').value)&&norm([a.name,a.id,team(a.owner)].join(' ')).includes(norm($('inventorySearch').value))).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));}
 function renderInventory(){const rows=inventoryRows(),pages=Math.max(1,Math.ceil(rows.length/15));inventoryPage=Math.max(0,Math.min(inventoryPage,pages-1));const visible=rows.slice(inventoryPage*15,(inventoryPage+1)*15);
   $('inventoryRows').innerHTML=visible.map(a=>`<tr><td><h3>${esc(a.name)}</h3><span class="inventory-id">${esc(a.id)}</span></td><td>${esc(KINDS[a.kind]||a.kind)}</td><td>${esc(team(a.owner))}</td><td>${esc(envLabel(a.environment))}</td><td><button class="row-open" data-asset="${esc(a.id)}" aria-label="Abrir ativo ${esc(a.name)}">Detalhes →</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhum ativo corresponde aos filtros.</td></tr>';
