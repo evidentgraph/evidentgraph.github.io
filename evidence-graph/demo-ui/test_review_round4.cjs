@@ -22,7 +22,7 @@ async function main(){
  try{
   if(process.env.EG_TEST_SHORT_DEMOS)await check('short paths open clean and sharing preserves the selected view',async(p,ctx)=>{
    const entry=pathname=>new URL(pathname,preview).href;
-   await p.goto(entry('/'),{waitUntil:'load'});
+   await p.goto(entry('/'),{waitUntil:'networkidle'});
    assert.equal(p.url(),entry('/'));
    const enter=p.getByRole('link',{name:'Entrar',exact:true});
    assert.equal(await enter.count(),1);
@@ -38,9 +38,9 @@ async function main(){
    assert(!await p.getByRole('button',{name:'Pausar animação'}).isVisible());
    await p.emulateMedia({reducedMotion:'no-preference'});
    await enter.focus();await p.keyboard.press('Enter');
-   await p.waitForURL(entry('/aurora/'));
+   await p.waitForURL(entry('/aurora/'),{waitUntil:'networkidle'});
    await p.getByRole('heading',{name:'Mapa de dependências'}).waitFor();
-   await p.goto(entry('/'),{waitUntil:'load'});
+   await p.goto(entry('/'),{waitUntil:'networkidle'});
    for(const [name,route] of [['Caso Stripe','/stripe/'],['Grupo Aurora','/aurora/'],['Governança de IA','/governanca/']]){
     assert.equal(await p.getByRole('link',{name:new RegExp(name)}).getAttribute('href'),route);
    }
@@ -61,11 +61,11 @@ async function main(){
    assert.equal(await receiver.locator('#demoCaseSelect').inputValue(),'subscription-id');
    await receiver.close();
    await p.locator('#workspaceSource').selectOption('aurora');
-   await p.waitForURL(entry('/aurora/'));await open(p,entry('/aurora/'));
+   await p.waitForURL(entry('/aurora/'),{waitUntil:'networkidle'});
    assert.equal(p.url(),entry('/aurora/'));
    assert(await p.getByRole('heading',{name:'Mapa de dependências'}).isVisible());
    await p.getByRole('link',{name:/Caso Stripe — abrir caso público/}).click();
-   await p.waitForURL(entry('/stripe/'));
+   await p.waitForURL(entry('/stripe/'),{waitUntil:'networkidle'});
    await open(p,entry('/governanca/'));
    assert.equal(p.url(),entry('/governanca/'));
    const panel=p.locator('#governanceView');
