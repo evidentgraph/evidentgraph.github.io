@@ -29,13 +29,9 @@ async function main(){
    const route=p.locator('.graph-route');
    const graphStyle=()=>route.evaluate(node=>{const style=getComputedStyle(node);return {duration:style.animationDuration,iterations:style.animationIterationCount,playing:style.animationPlayState};});
    assert.deepEqual(await graphStyle(),{duration:'7s',iterations:'infinite',playing:'running'});
-   await p.getByRole('button',{name:'Pausar animação'}).click();
-   assert.equal((await graphStyle()).playing,'paused');
-   await p.getByRole('button',{name:'Retomar animação'}).click();
-   assert.equal((await graphStyle()).playing,'running');
+   assert.equal(await p.getByRole('button',{name:/Pausar|Retomar/}).count(),0);
    await p.emulateMedia({reducedMotion:'reduce'});
    assert.equal(await route.evaluate(node=>getComputedStyle(node).animationName),'none');
-   assert(!await p.getByRole('button',{name:'Pausar animação'}).isVisible());
    await p.emulateMedia({reducedMotion:'no-preference'});
    await enter.focus();await p.keyboard.press('Enter');
    await p.waitForURL(entry('/aurora/'),{waitUntil:'networkidle'});
