@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evidence-graph" / "governance"))
-from serve import PUBLISHED_ASSETS
+from serve import DEMO_ENTRIES, PUBLISHED_ASSETS, demo_entry_html
 
 
 def build():
@@ -26,6 +26,11 @@ def build():
             target = static / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
+        for route, (directory, view) in DEMO_ENTRIES.items():
+            source = static / directory.lstrip("/") / "index.html"
+            target = static / route.lstrip("/") / "index.html"
+            target.parent.mkdir()
+            target.write_bytes(demo_entry_html(source.read_bytes(), directory, view))
 
         if output.exists():
             shutil.rmtree(output)
@@ -36,4 +41,4 @@ def build():
 
 if __name__ == "__main__":
     path = build()
-    print(f"{len(PUBLISHED_ASSETS)} arquivos públicos em {path.name}/")
+    print(f"{len(PUBLISHED_ASSETS) + len(DEMO_ENTRIES)} arquivos públicos em {path.name}/")

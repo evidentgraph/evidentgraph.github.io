@@ -2,11 +2,124 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="refresh" content="0;url=evidence-graph/caso-stripe/?source=case&amp;eg_view=analysis&amp;eg_change=CASE-001">
-  <title>EvidentGraph</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16182a">
+  <meta name="description" content="Investigue com evidências o impacto de mudanças em APIs, sistemas, dados e agentes de IA.">
+  <title>EvidentGraph · Impacto de mudanças</title>
+  <link rel="icon" href="/evidence-graph/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/evidence-graph/brand/home.css">
 </head>
 <body>
-  <p>Abrindo o EvidentGraph. <a href="evidence-graph/caso-stripe/?source=case&amp;eg_view=analysis&amp;eg_change=CASE-001">Continuar para o caso Stripe</a>.</p>
+  <header class="site-header">
+    <div class="container wordmark">
+      <img src="/evidence-graph/brand/fenda-white.svg" width="32" height="32" alt="">
+      <span>EvidentGraph</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro" aria-labelledby="intro-title">
+      <div class="intro-copy">
+        <h1 id="intro-title">Entenda o impacto antes de mudar.</h1>
+        <p>Investigue com evidências as dependências entre sistemas, o acesso a dados e o impacto de falhas.</p>
+        <a class="enter" href="#casos">Entrar</a>
+      </div>
+
+      <div class="graph-preview">
+        <svg class="intro-graph" viewBox="0 0 720 390" role="img" aria-labelledby="graph-title graph-description">
+          <title id="graph-title">Exemplo de dependências no EvidentGraph</title>
+          <desc id="graph-description">O caminho em destaque conecta uma API a um modelo, aos dados e ao relatório afetado.</desc>
+
+          <g class="graph-branches">
+            <path d="M131 184 H206 Q232 184 232 158 V150 Q232 129 253 129 H281"/>
+            <path d="M270 56 H332 Q360 56 360 84 V113"/>
+            <path d="M381 129 H484 Q510 129 510 103 V86 Q510 60 536 60 H637"/>
+            <path d="M414 214 H351 Q326 214 326 239 V278"/>
+            <path d="M506 214 H526 Q553 214 553 187 V177 H594"/>
+            <path d="M545 307 H471"/>
+          </g>
+
+          <path class="graph-track" d="M59 62 H209 Q235 62 235 88 V103 Q235 129 261 129 H364 Q389 129 389 154 V189 Q389 214 414 214 H495 Q520 214 520 239 V281 Q520 307 546 307 H612"/>
+          <path class="graph-route" pathLength="1" d="M59 62 H209 Q235 62 235 88 V103 Q235 129 261 129 H364 Q389 129 389 154 V189 Q389 214 414 214 H495 Q520 214 520 239 V281 Q520 307 546 307 H612"/>
+
+          <g class="graph-junctions">
+            <circle cx="59" cy="62" r="7"/>
+            <circle cx="131" cy="184" r="5"/>
+            <circle cx="270" cy="56" r="5"/>
+            <circle cx="637" cy="60" r="5"/>
+            <circle cx="326" cy="278" r="5"/>
+            <circle cx="594" cy="177" r="5"/>
+            <circle cx="471" cy="307" r="5"/>
+          </g>
+
+          <g class="graph-node" transform="translate(86 43)">
+            <rect width="84" height="38" rx="9"/>
+            <text x="42" y="19">API</text>
+          </g>
+          <g class="graph-node" transform="translate(281 110)">
+            <rect width="100" height="38" rx="9"/>
+            <text x="50" y="19">Modelo</text>
+          </g>
+          <g class="graph-node" transform="translate(414 195)">
+            <rect width="92" height="38" rx="9"/>
+            <text x="46" y="19">Dados</text>
+          </g>
+          <g class="graph-node graph-impact" transform="translate(581 288)">
+            <circle cx="-12" cy="19" r="7"/>
+            <rect width="108" height="38" rx="9"/>
+            <text x="54" y="19">Relatório</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="cases" id="casos" aria-labelledby="cases-title" tabindex="-1">
+      <h2 id="cases-title">Casos para explorar</h2>
+      <ul class="case-list">
+        <li>
+          <a class="case-link" href="/stripe/">
+            <svg class="case-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="m16 4 12 6-12 6-12-6 12-6Zm-12 12 12 6 12-6M4 22l12 6 12-6"/>
+            </svg>
+            <span>
+              <strong>Caso Stripe</strong>
+              <span>Mudança em um contrato de API</span>
+            </span>
+            <span class="case-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="case-link" href="/aurora/">
+            <svg class="case-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="13" y="3" width="6" height="6" rx="1"/>
+              <path d="M16 9v13M5 22v-6h22v6"/>
+              <rect x="2" y="22" width="6" height="6" rx="1"/>
+              <rect x="13" y="22" width="6" height="6" rx="1"/>
+              <rect x="24" y="22" width="6" height="6" rx="1"/>
+            </svg>
+            <span>
+              <strong>Grupo Aurora</strong>
+              <span>Impacto em sistemas e processos</span>
+            </span>
+            <span class="case-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="case-link" href="/governanca/">
+            <svg class="case-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="7" y="7" width="18" height="18" rx="3"/>
+              <path d="M12 3v4m8-4v4M12 25v4m8-4v4M3 12h4m-4 8h4m18-8h4m-4 8h4"/>
+              <circle cx="16" cy="16" r="3"/>
+            </svg>
+            <span>
+              <strong>Governança de IA</strong>
+              <span>Modelos e acesso a dados</span>
+            </span>
+            <span class="case-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </main>
 </body>
 </html>

@@ -12,6 +12,21 @@
   },
   "redirects": [
     {
+      "source": "/stripe",
+      "destination": "/stripe/",
+      "permanent": true
+    },
+    {
+      "source": "/aurora",
+      "destination": "/aurora/",
+      "permanent": true
+    },
+    {
+      "source": "/governanca",
+      "destination": "/governanca/",
+      "permanent": true
+    },
+    {
       "source": "/evidence-graph",
       "destination": "/evidence-graph/",
       "permanent": true
@@ -28,6 +43,18 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/stripe/",
+      "destination": "/stripe/index.html"
+    },
+    {
+      "source": "/aurora/",
+      "destination": "/aurora/index.html"
+    },
+    {
+      "source": "/governanca/",
+      "destination": "/governanca/index.html"
+    },
     {
       "source": "/api/governance/status",
       "destination": "/api/governance?operation=status"

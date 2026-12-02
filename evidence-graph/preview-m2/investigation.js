@@ -95,6 +95,7 @@
   }
   // Share view state and evidence identifiers; local notes and checks never do.
   let navigationReady=false,restoring=false,navigationTimer=null;
+  const entryView=document.querySelector('base[data-entry-view]')?.dataset.entryView;
   const routeKeys=['view','change','open','focus','asset','scope','area','technical','mode','depth','expanded','rep','impact','owner','activity','search','sort','inventory','kind','inventoryArea','page','detail','detailKind','evidence','example','governance_case'];
   function routeURL(){
     const url=new URL(location.href),s=EGGraph.snapshot();
@@ -125,6 +126,7 @@
   }
   function readRoute(){
     const p=new URL(location.href).searchParams,get=key=>(p.get('eg_'+key)||'').slice(0,12000);
+    if(entryView&&entryView!=='lineage'&&!p.has('eg_view'))p.set('eg_view',entryView);
     const choice=(key,allowed,fallback)=>allowed.includes(get(key))?get(key):fallback;
     const changes=data.results.map(r=>r.change.id),change=choice('change',changes,changes[0]);
     const open=choice('open',changes,change),opened=data.results.find(r=>r.change.id===open);
@@ -172,7 +174,16 @@
   }
   function initializeNavigation(){
     if(navigationReady)return;
-    navigationReady=true;restoreRoute();recordRoute(true);
+    navigationReady=true;restoreRoute();
+    if(!entryView)recordRoute(true);
+    if(entryView){
+      for(const link of document.querySelectorAll('[data-demo-entry]'))link.href=link.dataset.demoEntry;
+      document.querySelector('.skip').addEventListener('click',event=>{
+        event.preventDefault();
+        $('main').focus({preventScroll:true});
+        $('main').scrollIntoView();
+      });
+    }
     for(const event of ['view','analysis','graphpaint','graphselect','filtered','representation','detail'])document.addEventListener('eg:'+event,()=>scheduleRoute());
     // Record a selected example before an immediate copy or reload can lose it.
     document.addEventListener('eg:example',()=>{clearTimeout(navigationTimer);recordRoute();});
@@ -194,10 +205,9 @@
     },true);
     for(const id of ['copyContextLink','copyDetailLink'])$(id).disabled=!['http:','https:'].includes(location.protocol);
     const copyLink=async()=>{
-      clearTimeout(navigationTimer);recordRoute(true);
       let message;
-      try{await navigator.clipboard.writeText(location.href);message=$('detailDialog').open?'Link copiado. Reabre este detalhe e a evidência selecionada. Notas continuam locais.':'Link copiado. Ele reabre esta vista, a seleção e os filtros. Notas continuam locais.';}
-      catch{message='Copie o endereço na barra do navegador. Notas continuam locais.';}
+      try{await navigator.clipboard.writeText(routeURL().href);message=$('detailDialog').open?'Link copiado. Reabre este detalhe e a evidência selecionada. Notas continuam locais.':'Link copiado. Ele reabre esta vista, a seleção e os filtros. Notas continuam locais.';}
+      catch{clearTimeout(navigationTimer);recordRoute(true);message='Copie o endereço na barra do navegador. Notas continuam locais.';}
       if($('detailDialog').open)$('detailShareStatus').textContent=message;else notify(message);
     };
     $('copyContextLink').addEventListener('click',copyLink);$('copyDetailLink').addEventListener('click',copyLink);
