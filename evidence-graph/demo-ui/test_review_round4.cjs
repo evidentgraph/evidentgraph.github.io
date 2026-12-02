@@ -288,7 +288,9 @@ async function main(){
     for(const [key,value] of expected.searchParams)assert.equal(cited.searchParams.get(key),value);
     await p.locator(selectionId).selectOption(changed);
     assert(await card.locator('#governance-answer').isHidden());
-    assert.notEqual(await question.inputValue(),scenario.question);
+    const next=cases.find(item=>item.id===scope+"-"+changed);
+    await card.getByText(next.title,{exact:true}).waitFor();
+    assert.equal(await question.inputValue(),next.question);
    }
    assert.deepEqual(sent,Object.keys(selected).map(case_id=>({case_id,provider:'gemini',question:cases.find(item=>item.id===case_id).question})));
   },caseAnalysis);
