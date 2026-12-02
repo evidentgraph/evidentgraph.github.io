@@ -115,7 +115,7 @@ Você pode copiar este pedido para uma primeira leitura crítica.
 
 ## Contribuir
 
-A `main` é a referência do projeto e a fonte do site. Use [Issues](https://github.com/evidentgraph/evidentgraph.github.io/issues) para combinar o objetivo, o responsável e o critério de aceite de uma tarefa. Use o [modelo de proposta](https://github.com/evidentgraph/evidentgraph.github.io/issues/new?template=proposta.md) para discutir uma mudança de direção. Em um [pull request](https://github.com/evidentgraph/evidentgraph.github.io/pulls), vincule a Issue quando houver, explique a mudança e inclua as verificações com seus resultados e limites. Consulte as [instruções do projeto](AGENTS.md) e a [skill de validação](.agents/skills/validar-entrega-evidentgraph/SKILL.md) para preparar a entrega.
+A `main` guarda a versão de referência. O site público e a API de IA são publicados na Vercel. Use [Issues](https://github.com/evidentgraph/evidentgraph.github.io/issues) para combinar o objetivo, o responsável e o critério de aceite de uma tarefa. Use o [modelo de proposta](https://github.com/evidentgraph/evidentgraph.github.io/issues/new?template=proposta.md) para discutir uma mudança de direção. Em um [pull request](https://github.com/evidentgraph/evidentgraph.github.io/pulls), vincule a Issue quando houver, explique a mudança e inclua as verificações com seus resultados e limites. Consulte as [instruções do projeto](AGENTS.md) e a [skill de validação](.agents/skills/validar-entrega-evidentgraph/SKILL.md) para preparar a entrega.
 
 | Caminho | Conteúdo |
 | --- | --- |
