@@ -82,7 +82,7 @@ PUBLISHED_ASSETS = {
         "sources/after.json", "sources/CONTRACTS_LICENSE.txt",
     )),
     *(f"/evidence-graph/brand/{name}" for name in (
-        "brand.css", "home.css", "home.js", "navigation.css", "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
+        "brand.css", "home.css", "navigation.css", "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
         "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2",
         "fonts/roboto-mono-latin.woff2", "fonts/roboto-mono-latin-ext.woff2",
         "fonts/Inter-OFL.txt", "fonts/RobotoMono-OFL.txt",
