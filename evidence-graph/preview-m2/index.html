@@ -11,9 +11,9 @@
 <link rel="stylesheet" href="../brand/assistant.css?v=150488b5fa7af242">
 <script src="../brand/assistant.js?v=8a893133925297c4" defer></script>
 <link rel="stylesheet" href="governance.css?v=3682ecab97136647">
-<script src="governance.js?v=1f166516b117798d" defer></script>
+<script src="governance.js?v=14fb539fd57aadb4" defer></script>
 <!-- public-preview:end -->
-<script src="investigation.js?v=8f20f25a41839d97" defer></script>
+<script src="investigation.js?v=108a36222721a8f9" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
@@ -25,13 +25,13 @@
   <div class="sidebar-case-group">
     <div class="workspace-label">Casos</div>
     <nav class="sidebar-cases" aria-label="Casos">
-      <a class="nav" data-case-link="stripe" href="../caso-stripe/?source=case&amp;eg_view=analysis&amp;eg_change=CASE-001&amp;eg_scope=all&amp;eg_technical=1" data-demo-entry="/stripe/"><span aria-hidden="true">▤</span> Caso Stripe</a>
+      <a class="nav" data-case-link="stripe" href="../caso-stripe/" data-demo-entry="/stripe/"><span aria-hidden="true">▤</span> Caso Stripe</a>
       <a class="nav" data-case-link="aurora" href="../preview-m2/" data-demo-entry="/aurora/" aria-current="page"><span aria-hidden="true">◇</span> Grupo Aurora</a>
       <a class="nav" data-case-link="governance" href="../preview-m2/?eg_view=governance" data-demo-entry="/governanca/"><span aria-hidden="true">✧</span> Governança de IA</a>
     </nav>
   </div>
   <!-- public-preview:end -->
-  <div class="workspace-label">Espaço de trabalho</div>
+  <div class="workspace-label" id="workspaceLabel">Espaço de trabalho</div>
   <div class="company">Grupo Aurora<small>Comércio e distribuição</small></div>
   <nav aria-label="Navegação principal">
     <button data-view="lineage" class="nav"><span aria-hidden="true">◇</span> Mapa de dependências</button>
@@ -112,7 +112,7 @@
           <select id="governance-case"></select>
           <h3 id="governance-case-title"></h3>
           <p id="governance-case-summary"></p>
-          <h3>Ativos no mapa</h3>
+          <h3>Ativos no mapa do Grupo Aurora</h3>
           <ul class="governance-assets" id="governance-assets"></ul>
           <h3>Fontes do cenário</h3>
           <ol class="governance-facts" id="governance-facts"></ol>

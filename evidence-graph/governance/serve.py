@@ -92,7 +92,7 @@ PUBLISHED_ASSETS = {
     )),
 }
 DEMO_ENTRIES = {
-    "/stripe/": ("/evidence-graph/caso-stripe/", "analysis"),
+    "/stripe/": ("/evidence-graph/caso-stripe/", "lineage"),
     "/aurora/": ("/evidence-graph/preview-m2/", "lineage"),
     "/governanca/": ("/evidence-graph/preview-m2/", "governance"),
 }

@@ -146,7 +146,7 @@
     $('graphTechnical').closest('label').lastChild.textContent=' Campos e identidades';
     $('graphReset').textContent='Focar contrato anterior';
     $('graphReview').textContent='← Revisar esta mudança';
-    $('contractCaseNotice').innerHTML=`<strong>${esc(f.title)}</strong><button id="reviewPublicCase" class="primary">Voltar ao resumo da revisão</button>`;
+    $('contractCaseNotice').innerHTML=`<strong>${esc(f.title)}</strong><button id="reviewPublicCase" class="primary">Ver resumo da revisão</button>`;
     $('reviewPublicCase').addEventListener('click',()=>openReview('conclusionTitle'));
     $('detailBody').addEventListener('click',e=>{
       const button=e.target.closest('[data-case-return]');
