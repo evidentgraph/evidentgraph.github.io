@@ -37,7 +37,7 @@
   document.getElementById('breadcrumb').textContent = titles[view];
   if (stripe) {
     document.getElementById('contextName').textContent = 'Caso + simulação';
-    document.getElementById('workspaceEnvironment').textContent = 'Contratos públicos + consumidor simulado';
+    document.getElementById('workspaceEnvironment').textContent = 'Contratos públicos · Faturas fictícias';
     sidebar.querySelector('.side-foot .workspace-label').textContent = 'REVISÃO DOCUMENTAL';
   }
 

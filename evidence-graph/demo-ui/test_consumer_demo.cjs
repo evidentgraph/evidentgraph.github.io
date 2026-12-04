@@ -28,10 +28,10 @@ async function main(){
  }
  try{
   await check('mixed sources are explicit and no real consumer or API execution is invented',async p=>{
-   assert.match(await p.locator('#workspaceEnvironment').innerText(),/Contratos públicos \+ consumidor simulado/);
+   assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos · Faturas fictícias');
    const overview=await p.locator('.case-overview').innerText();
    assert.match(overview,/Contrato público.*GET \/v1\/invoices\/\{invoice\}.*subscription/s);
-   assert.match(overview,/leitor antigo perdeu a associação da fatura sem lançar exceção/);
+   assert.match(overview,/código antigo respondeu “Sem assinatura”.*A execução terminou sem erro/s);
    assert.match(overview,/Impacto real\s+Desconhecido/);
    assert.match(overview,/Próxima verificação\s+Teste a mesma expectativa nas duas versões da API com uma integração autorizada/);
    const state=await p.evaluate(()=>({real:data.provenance.facts,simulation:data.provenance.consumer_demo,consumers:result.consumers,coverage:data.coverage}));
@@ -61,14 +61,16 @@ async function main(){
    await p.locator('#consumerDemo').screenshot({path:path.join(output,'revisao-necessaria.png')});
   });
   await check('simulated consumer evidence link restores in a new context and closes before reload',async(p,ctx)=>{
-   await p.locator('[data-demo-detail="demo-legacy"]').click();assert.match(await p.locator('#detailTitle').innerText(),/simulado/);
+   await p.locator('[data-demo-detail="demo-legacy"]').click();assert.equal(await p.locator('#detailTitle').innerText(),'Código antigo');
+   assert.match(await p.locator('#detailBody .case-evidence-intro').innerText(),/resultados foram registrados com faturas fictícias/);
    const ev=p.locator('#detailBody [data-evidence-id="demo-evidence-legacy"]');await ev.locator('summary').click();
    await p.waitForFunction(()=>location.search.includes('eg_evidence=demo-evidence-legacy'));
    await ctx.grantPermissions(['clipboard-read','clipboard-write']);await p.locator('#copyDetailLink').click();
    await p.waitForFunction(()=>document.querySelector('#detailShareStatus').textContent.includes('Link copiado'));
    const url=await p.evaluate(()=>navigator.clipboard.readText());const other=await context();
    try{const fresh=await other.newPage();await open(fresh,url);assert(await fresh.locator('#detailDialog').isVisible());assert.equal(await fresh.locator('[data-evidence-id][open]').getAttribute('data-evidence-id'),'demo-evidence-legacy');
-    assert.match(await fresh.locator('#detailBody').innerText(),/Não identifica uso real/);
+    assert.equal(await fresh.locator('#detailTitle').innerText(),'Código antigo');
+    assert(await fresh.locator('#detailDialog').getByRole('heading',{name:'Teste com faturas fictícias',exact:true}).isVisible());
     await fresh.keyboard.press('Escape');await fresh.reload({waitUntil:'networkidle'});assert(!(await fresh.locator('#detailDialog').isVisible()));
    }finally{await other.close();}
   });
@@ -84,7 +86,10 @@ async function main(){
   await check('graph and list show labeled illustrative reads; Aurora remains separate',async p=>{
    await p.locator('#analysisToGraph').click();assert.equal(await p.locator('[data-node]').count(),6);assert.equal(await p.locator('[data-edge]').count(),4);
    const rels=await p.evaluate(()=>data.relations.filter(r=>r.kind==='DEMO_READS'));assert.equal(rels.length,2);assert(rels.every(r=>r.environment==='simulation'));
-   await p.locator('[data-node="demo-legacy"]').click();assert.match(await p.locator('.inspector-impact p').innerText(),/não representa uma integração real/);
+   await p.locator('[data-node="demo-legacy"]').click();
+   const inspector=p.locator('#graphInspector');
+   assert.equal(await inspector.locator('.inspector-type').innerText(),'Código de exemplo');
+   assert.match(await inspector.locator('.case-asset-description').innerText(),/procura a assinatura.*contrato anterior/);
    await p.locator('#graphFit').click();await p.locator('#graphViewport').screenshot({path:path.join(output,'grafo-com-exemplo.png')});
    await p.locator('#graphToList').click();assert.equal(await p.locator('[data-explore-row]').count(),6);
    await p.locator('#graphAsGraph').click();assert(await p.locator('#graphViewport').isVisible());

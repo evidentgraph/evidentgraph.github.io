@@ -173,7 +173,7 @@ async function main(){
      }
      if(destination.current==='Caso Stripe'){
       assert.equal(await p.locator('#contextName').innerText(),'Caso + simulação');
-      assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos + consumidor simulado');
+      assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos · Faturas fictícias');
      }
      assert.equal(p.url(),entry(destination.path));
     }finally{
@@ -188,6 +188,48 @@ async function main(){
     await p.waitForLoadState('networkidle');
    }
   },preview);
+  await check('Stripe explains the graph and opens the contract source on desktop and mobile',async()=>{
+   for(const width of [1440,390]){
+    const ctx=await context({width,height:900});
+    try{
+     const p=await ctx.newPage();
+     await open(p,caseURL);
+     const map=p.locator('#lineageView');
+     await map.getByRole('heading',{name:'Por que a fatura apareceu sem assinatura?',exact:true}).waitFor();
+     assert(await map.getByText('Como ler as setas',{exact:true}).isVisible());
+     const guide=await map.locator('.case-map-guide').innerText();
+     assert.match(guide,/Do contrato para o campo.*Do código para o campo/s);
+
+     if(width===390){
+      await map.getByRole('button',{name:/Lista de conexões/}).click();
+      await map.locator('[data-explore-row="field-before"]').getByRole('button',{name:'Assinatura na fatura',exact:true}).click();
+     }else{
+      const field=map.locator('[data-node="field-before"]');
+      assert.match(await field.getAttribute('aria-label'),/^Assinatura na fatura, Campo da resposta/);
+      await field.click();
+     }
+     const inspector=map.locator('#graphInspector');
+     await inspector.getByRole('heading',{name:'Assinatura na fatura',exact:true}).waitFor();
+     assert.equal(await inspector.locator('.inspector-type').innerText(),'Campo da resposta');
+     assert.match(await inspector.locator('.case-asset-description').innerText(),/qual assinatura gerou a fatura/);
+     for(const label of ['Responsável','Processo','Ambiente']){
+      assert(await inspector.getByText(label,{exact:true}).isHidden());
+     }
+     await inspector.getByRole('button',{name:'Ver fonte do contrato',exact:true}).click();
+     const detail=p.locator('#detailDialog');
+     await detail.getByRole('heading',{name:'O que este item mostra',exact:true}).waitFor();
+     assert.match(await detail.locator('.case-evidence-intro').innerText(),/qual assinatura gerou a fatura/);
+     assert.equal(await detail.locator('.case-evidence-intro code').innerText(),'subscription');
+     const evidence=detail.locator('[data-evidence-id="contract-before"]');
+     const disclosure=evidence.getByText('Ver registro técnico do contrato',{exact:true});
+     assert(await disclosure.isVisible());
+     assert.equal(await evidence.evaluate(item=>item.open),false);
+     assert(await evidence.locator('pre').isHidden());
+     await disclosure.click();
+     assert(await evidence.locator('pre').isVisible());
+    }finally{await ctx.close();}
+   }
+  },caseURL);
   await check('all nine examples keep selection and outcomes in a copied link opened in a fresh context',async(p,ctx)=>{
    const ids=await p.locator('#demoCaseSelect option').evaluateAll(options=>options.map(o=>o.value));assert.equal(ids.length,9);
    for(const id of ids){await example(p,id);const before=await state(p);assert.equal(before.id,id);const url=await copy(p,ctx);assert.equal(new URL(url).searchParams.get('eg_example'),id);
