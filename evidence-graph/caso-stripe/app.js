@@ -18,7 +18,7 @@ let checks={}, persist=true, toastTimer, detailContext=null;
 window.EG_READY=false;
 const date = s => s ? new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',dateStyle:'short',timeStyle:'short'}).format(new Date(s))+' UTC' : 'Não disponível';
 const team = id => (teams[id]?.name || id).replace('Equipe Demo ', 'Equipe ');
-const envLabel = value => value==='simulation'?'Simulação local':value==='documentation'?'Documentação pública':value === 'prod-demo' ? 'Produção' : value === 'qa-demo' ? 'Homologação' : value;
+const envLabel = value => value==='simulation'?'Simulação local':value==='documentation'?(data?.provenance?.kind==='synthetic_contract_case'?'Contrato sintético':'Documentação pública'):value === 'prod-demo' ? 'Produção' : value === 'qa-demo' ? 'Homologação' : value;
 const emit = name => document.dispatchEvent(new CustomEvent('eg:'+name));
 const proc = ids => ids.map(id=>processes[id]?.name || id).join(' · ');
 const badge = row => `<span class="badge ${IMPACT[row.impact][1]}">${esc(IMPACT[row.impact][0])}</span>`;
@@ -117,7 +117,20 @@ function download(){const content=report(),blob=new Blob([content],{type:'text/m
 async function boot(){try{
   if(!window.EG_PACKED)throw new Error('O arquivo data.js não foi carregado. Extraia todos os arquivos do ZIP.');
   if(!window.DecompressionStream)throw new Error('Este navegador não oferece descompressão local. Abra em uma versão recente do Chrome, Edge ou Firefox.');
-  const bytes=Uint8Array.from(atob(window.EG_PACKED),c=>c.charCodeAt(0));data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  const query=new URLSearchParams(location.search);
+  const catalog=window.EGReviewData;
+  const selected=query.get('eg_api');
+  const selectedBundle=catalog&&Object.hasOwn(catalog,selected)?catalog[selected]:null;
+  if(selectedBundle?.provenance?.review&&query.get('source')!=='aurora'){
+    data=selectedBundle;
+  }else{
+    const bytes=Uint8Array.from(atob(window.EG_PACKED),c=>c.charCodeAt(0));
+    data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    if(data.provenance?.kind==='public_contract_case'){
+      data.provenance.api_id='stripe';
+      data.provenance.review=window.EGReviewData.stripe;
+    }
+  }
   if((data.synthetic!==true&&data.provenance?.kind!=='public_contract_case')||!data.results?.length||!Array.isArray(data.assets))throw new Error('Pacote de dados inválido.');
   const map=items=>Object.fromEntries(items.map(x=>[x.id,x]));assets=map(data.assets);teams=map(data.teams);processes=map(data.processes);relations=map(data.relations);evidences=map(data.evidence);
   try{const saved=JSON.parse(localStorage.getItem('eg-m2:'+data.dataset_version)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))for(const [k,v] of Object.entries(saved))if(v&&typeof v==='object')checks[k]={done:v.done===true,note:typeof v.note==='string'?v.note.slice(0,2000):''};}catch{persist=false;}

@@ -56,7 +56,7 @@
   const answerSources = field('governance-answer-sources');
   const providers = new Map();
 
-  let scope, currentCase, governanceCase, request;
+  let scope, currentCase, currentVersion, governanceCase, request;
   let catalog, catalogRequest, catalogUnavailable = false;
   let availability, availabilityRequest;
 
@@ -79,6 +79,7 @@
 
   function selectedCase() {
     if (scope === 'governance') return governanceCase;
+    if (scope === 'orders') return catalog?.get('orders-' + window.EGGraph?.snapshot().caseVersion);
     const selection = scope === 'stripe'
       ? window.EGConsumerDemo?.selection()
       : (view === 'analysis' ? document.getElementById('changeSelect').value : result?.change.id);
@@ -88,12 +89,17 @@
 
   function updateCase() {
     const selected = selectedCase();
-    if (selected !== currentCase) {
+    const version = scope === 'stripe' ? window.EGGraph?.snapshot().caseVersion : undefined;
+    if (selected !== currentCase || version !== currentVersion) {
       clearAnswer();
       currentCase = selected;
+      currentVersion = version;
       context.hidden = !selected;
       context.querySelector('span').textContent = selected?.title || '';
-      question.value = selected?.question || '';
+      const latestVersion = scope === 'stripe' && data.provenance.review?.versions.at(-1)?.tag;
+      question.value = selected && version && latestVersion && version !== latestVersion
+        ? `Na versão ${version}, quais resultados estão registrados para o cenário “${selected.title}”?`
+        : selected?.question || '';
     }
     const unavailable = availability === false;
     const missing = scope !== 'governance' && (catalogUnavailable || (catalog && !selected));
@@ -179,7 +185,7 @@
   ]);
 
   function focusStripeSource() {
-    if (scope !== 'stripe' || view !== 'analysis') return;
+    if (!['stripe', 'orders'].includes(scope) || view !== 'analysis') return;
     const id = stripeSourceHeadings.get(location.hash);
     const heading = id && document.getElementById(id);
     if (!heading) return;
@@ -197,7 +203,8 @@
     try {
       const url = new URL(fact.href, location.origin);
       if (url.origin !== location.origin) return '';
-      if (scope === 'stripe' && view === 'analysis' && stripeSourceHeadings.has(url.hash)) {
+      if (scope === 'stripe' && view === 'analysis' && stripeSourceHeadings.has(url.hash) &&
+          !url.searchParams.has('eg_version')) {
         return new URL(url.hash, location.href).href;
       }
       return url.href;
@@ -297,7 +304,8 @@
     const mount = document.querySelector('main > section:not([hidden]) [data-assistant-mount]');
     if (!mount) return;
     let nextScope = mount.dataset.assistantMount;
-    if (nextScope === 'stripe' && data?.provenance?.kind !== 'public_contract_case') nextScope = 'aurora';
+    if (nextScope === 'stripe' && data?.provenance?.api_id === 'orders') nextScope = 'orders';
+    else if (nextScope === 'stripe' && data?.provenance?.kind !== 'public_contract_case') nextScope = 'aurora';
     if (nextScope === 'stripe' && !window.EGConsumerDemo?.selection()) return;
     if (scope !== nextScope) {
       scope = nextScope;
@@ -316,6 +324,7 @@
   document.getElementById('changeSelect')?.addEventListener('change', placeCard);
   window.addEventListener('popstate', () => setTimeout(placeCard, 0));
   document.addEventListener('eg:workspace-ready', focusStripeSource);
+  document.addEventListener('eg:graphpaint', () => { if (scope === 'orders' || scope === 'stripe') updateCase(); });
   window.addEventListener('hashchange', focusStripeSource);
   window.EGAssistant = {
     setGovernanceCase(selected) {

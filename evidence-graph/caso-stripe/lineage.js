@@ -8,69 +8,60 @@
   const domainNames={demonstracao:'Consumidor simulado',documentos:'Contratos documentados',comercial:'Comercial',atendimento:'Atendimento',operacoes:'Operações',financeiro:'Financeiro',dados:'Dados',plataforma:'Plataforma'};
   const names={clientes:'Clientes',pedidos:'Pedidos',precos:'Preços',catalogo:'Catálogo',chamados:'Chamados',conhecimento:'Conhecimento',conversas:'Conversas',satisfacao:'Satisfação',reposicao:'Reposição',conciliacao:'Conciliação',pagamentos:'Pagamentos',faturas:'Faturas',previsao:'Previsão',estoque:'Estoque',expedicao:'Expedição',fornecedores:'Fornecedores',qualidade:'Qualidade',acessos:'Acessos',monitoramento:'Monitoramento',custos:'Custos',contratos:'Contratos'};
   const relNames={DEMO_READS:'Lê no exemplo',CALLS:'Chama',READS:'Lê',WRITES:'Grava',DERIVES_TO:'Origina',ROUTES_TO:'Encaminha para',CONTAINS:'Contém',USES_TOOL:'Usa ferramenta',HOSTS:'Hospeda',HAS_IDENTITY:'Tem identidade',USES_MODEL:'Usa modelo',TRAINED_ON:'Treinado com'};
-  const stripeNames={
-    'response-before':'Contrato anterior',
-    'response-after':'Contrato novo',
-    'field-before':'Assinatura na fatura',
-    'field-after':'Assinatura nos detalhes de origem',
-    'demo-legacy':'Código antigo',
-    'demo-migrated':'Código adaptado'
-  };
-  const stripeKinds={api:'Contrato público',column:'Campo da resposta',service:'Código de exemplo'};
-  const stripeHeadings={1:'CONTRATOS PÚBLICOS',2:'CAMPOS DA RESPOSTA',4:'CÓDIGOS DE EXEMPLO'};
-  const stripeVersions=[
-    {key:'before',label:'Versão anterior',ids:['response-before','field-before','demo-legacy']},
-    {key:'after',label:'Versão nova',ids:['response-after','field-after','demo-migrated']}
-  ];
-  const stripeCardHeight=122,stripeRowHeight=159,stripePanelWidth=286,stripePanelGap=22;
+  const contractKinds={api:'Contrato',column:'Campo da resposta',service:'Código de exemplo'};
+  const reviewCardHeight=122,contractGap=110,contractRowHeight=161;
   const stripeRelations={
     CONTAINS:'Declara o campo',
     DEMO_READS:'Busca no exemplo'
   };
   const symbols={application:'▣',agent:'✧',api:'↗',service:'⊞',pipeline:'⇢',table:'▤',column:'#',model:'◇',dashboard:'▥',mcp_server:'⌘',mcp_tool:'⚒',identity:'○'};
-  let custom=null,caseVersion='',versionPanels=[],simulation=false;
+  let custom=null,caseVersion='',comparison=false,simulation=false,vertical=false;
   let root,selected,shown=[],links=[],positions={},expanded=new Set(),zoom=1,tx=0,ty=0,graphWidth=0,graphHeight=0,pan=null,ready=false,resizeObserver,activeColumns=[],keyboardNavigation=false;
-  const isStripeDemo=()=>data?.provenance?.kind==='public_contract_case'&&Boolean(data.provenance.consumer_demo);
+  const review=()=>data?.provenance?.review;
+  const versions=()=>review()?.versions || [];
+  const versionByValue=value=>versions().find(version=>version.tag===value);
+  const versionOf=id=>versionByValue(caseAssetVersion(assets[id]));
+  const contractId=version=>data.assets.find(asset=>asset.kind==='api'&&asset.version===version?.tag)?.id;
+  const fieldId=version=>data.assets.find(asset=>asset.kind==='column'&&asset.version===version?.tag&&asset.name===version.field)?.id;
+  const latest=()=>versions().at(-1);
+  const sizeLabel=(assets,relations)=>`${assets} ${assets===1?'ativo':'ativos'} · ${relations} ${relations===1?'relação':'relações'}`;
   const isSimulatedAsset=id=>assets[id]?.material_kind==='simulated_consumer';
   function isSimulatedRelation(id){
     const link=relations[id];
     return Boolean(link&&(link.material_kind==='simulated_consumer'||isSimulatedAsset(link.source)||isSimulatedAsset(link.target)));
   }
   const isSimulatedDetail=detail=>detail?.kind==='relation'?isSimulatedRelation(detail.id):isSimulatedAsset(detail?.id);
-  const showAsset=id=>!isStripeDemo()||simulation||!isSimulatedAsset(id);
-  const kindLabel=a=>a?((isStripeDemo()?stripeKinds[a.kind]:null)||KINDS[a.kind]):'';
-  const relationLabel=r=>(isStripeDemo()?stripeRelations[r.kind]:null)||relNames[r.kind]||r.kind;
-  const technicalName=a=>isStripeDemo()&&a?.kind==='column'&&Object.hasOwn(stripeNames,a.id)?a.name:'';
-  const cardHeight=()=>isStripeDemo()?stripeCardHeight:H;
-  const versionForId=id=>stripeVersions.find(version=>version.ids.includes(id));
-  const versionValue=version=>assets[version.ids[0]]?.version;
-  function caseAssetVersion(a){
-    const version=isStripeDemo()?versionForId(a?.id):undefined;
-    return version?versionValue(version)||'':'';
+  function caseAssetVersion(asset){
+    if(!review()||!asset)return '';
+    if(!isSimulatedAsset(asset.id))return asset.version;
+    // A declared read describes a code path, independent of its results on other versions.
+    const path=data.relations.find(relation=>relation.kind==='DEMO_READS'&&relation.source===asset.id);
+    return assets[path?.target]?.version || '';
   }
-  function versionByValue(value){
-    return isStripeDemo()&&value?stripeVersions.find(version=>versionValue(version)===value):undefined;
+  const showAsset=id=>!review()||(caseAssetVersion(assets[id])===caseVersion&&(simulation||!isSimulatedAsset(id)));
+  const kindLabel=a=>a?((review()?contractKinds[a.kind]:null)||KINDS[a.kind]):'';
+  const relationLabel=r=>(review()?stripeRelations[r.kind]:null)||relNames[r.kind]||r.kind;
+  const technicalName=a=>review()&&a?.kind==='column'?a.name:'';
+  const cardHeight=()=>review()?reviewCardHeight:H;
+  function previousVersion(){
+    const index=versions().findIndex(version=>version.tag===caseVersion);
+    return versions()[index-1];
   }
-  function caseStatus(a){
-    if(!isStripeDemo())return null;
-    if(a?.id==='field-after')return {
-      kind:'change',symbol:'→',label:'Mudou de lugar',
-      description:'O contrato novo declara a referência à assinatura nos detalhes de origem.'
-    };
-    if(simulation&&a?.id==='demo-legacy'&&shown.some(asset=>asset.id==='response-after')){
-      const failed=data.provenance.consumer_demo.runs?.find(run=>
-        run.case_id==='subscription-id'&&run.stage==='after'&&run.implementation==='legacy'
-        &&run.expected?.status==='LINKED'&&run.actual?.status==='NO_SUBSCRIPTION'&&!run.matches_expectation&&!run.exception);
-      if(failed)return {
-        kind:'failure',symbol:'×',label:'Perdeu a assinatura',context:'No teste com a versão nova',
-        description:`Na simulação de fatura vinculada, o código antigo perdeu a referência à assinatura com o contrato ${failed.api_version}, sem lançar exceção.`
-      };
-    }
-    return null;
+  function caseStatus(asset){
+    const version=versionByValue(caseVersion),previous=previousVersion();
+    if(!comparison||!previous||asset?.id!==fieldId(version)||previous.field===version.field)return null;
+    return {kind:'change',symbol:'↳',label:'Alteração no contrato',description:version.changeNote||'Caminho diferente do registrado na versão anterior.'};
   }
   const label=a=>{
     if(!a)return '';
-    if(isStripeDemo()&&Object.hasOwn(stripeNames,a.id))return stripeNames[a.id];
+    if(review()){
+      if(a.kind==='api')return review().operation;
+      if(a.kind==='column'){
+        const version=versionOf(a.id);
+        if(version?.field===a.name)return version.fieldName;
+      }
+      return a.name;
+    }
     if(a.name!==a.id)return a.name;
     const bits=a.id.split('-'),tail=bits.slice(2).join(' '),topic=names[bits[2]]||tail||domainNames[a.domain];
     if(a.kind==='table')return (bits.at(-1)==='raw'?'Bruto · ':'Tratado · ')+topic;
@@ -96,38 +87,41 @@
     if(custom)ids=new Set(custom.ids);
     else if($('graphScope').value==='all')ids=new Set(data.assets.map(a=>a.id));
     else if($('graphScope').value==='impact'){
-      ids=new Set([result.change.target]);for(const row of visibleRows())for(const p of row.paths)for(const id of p){const r=relations[id];ids.add(r.source);ids.add(r.target);}
+      ids=new Set([review()?contractId(versionByValue(caseVersion)):result.change.target]);if(review())ids=neighbors(ids);for(const row of visibleRows())for(const p of row.paths)for(const id of p){const r=relations[id];ids.add(r.source);ids.add(r.target);}
     }else{
       ids=neighbors(neighbors(new Set([root])));
       // Include dashboards that read this neighborhood: actual links only, no invented edges.
       for(const r of data.relations)if(r.kind==='READS'&&ids.has(r.target)&&assets[r.source].kind==='dashboard')ids.add(r.source);
     }
     for(const id of expanded)for(const n of neighbors(new Set([id])))ids.add(n);
-    const d=$('graphDomain').value,technical=$('graphTechnical').checked,version=versionByValue(caseVersion);
-    return new Set([...ids].filter(id=>assets[id]&&showAsset(id)&&(!d||assets[id].domain===d)&&(technical||!['column','identity'].includes(assets[id].kind))&&(!version||version.ids.includes(id))));
+    const d=$('graphDomain').value,technical=$('graphTechnical').checked;
+    return new Set([...ids].filter(id=>assets[id]&&showAsset(id)&&(!d||assets[id].domain===d)&&(technical||!['column','identity'].includes(assets[id].kind))));
   }
-  function layoutVersions(){
-    if(!isStripeDemo())return false;
-    const version=versionByValue(caseVersion);
-    const panels=(version?[version]:stripeVersions).map(panel=>({...panel,ids:panel.ids.filter(showAsset)}));
-    const visibleIds=new Set(shown.map(asset=>asset.id));
-    if(!panels.every(panel=>panel.ids.every(id=>visibleIds.has(id))))return false;
-    positions={};activeColumns=[];
-    const graphMargin=16,verticalInset=68;
-    versionPanels=panels.map((panel,i)=>{
-      const x=graphMargin+i*(stripePanelWidth+stripePanelGap),y=graphMargin;
-      panel.ids.forEach((id,row)=>{positions[id]={x:x+(stripePanelWidth-W)/2,y:verticalInset+row*stripeRowHeight};});
-      return {...panel,x,y,height:verticalInset+(panel.ids.length-1)*stripeRowHeight+stripeCardHeight};
-    });
-    graphWidth=2*graphMargin+panels.length*stripePanelWidth+(panels.length-1)*stripePanelGap;
-    graphHeight=2*graphMargin+versionPanels[0].height;
-    return true;
+  function layoutContract(){
+    const lanes=['api','column','service'].map(kind=>shown.filter(asset=>asset.kind===kind));
+    const rest=shown.filter(asset=>!contractKinds[asset.kind]);
+    if(rest.length)lanes.push(rest);
+    const populated=lanes.filter(lane=>lane.length);
+    const longest=Math.max(1,...populated.map(lane=>lane.length));
+    const margin=18;
+    vertical=$('graphViewport').clientWidth<W*2+contractGap+margin*2;
+    activeColumns=[];positions={};
+    const rows=vertical?populated.length:longest,columns=vertical?longest:populated.length;
+    const rowPitch=vertical?reviewCardHeight+54:contractRowHeight,columnPitch=W+contractGap;
+    for(const [lane,items] of populated.entries()){
+      for(const [index,asset] of items.entries()){
+        const row=vertical?lane:index+(longest-items.length)/2;
+        const column=vertical?index+(longest-items.length)/2:lane;
+        positions[asset.id]={x:margin+column*columnPitch,y:margin+row*rowPitch};
+      }
+    }
+    graphWidth=2*margin+W+Math.max(0,columns-1)*columnPitch;
+    graphHeight=2*margin+reviewCardHeight+Math.max(0,rows-1)*rowPitch;
   }
   function layout(){
-    versionPanels=[];
-    if(layoutVersions())return;
+    if(review()){layoutContract();return;}
     const buckets=Array.from({length:5},()=>[]);
-    const columnFor=a=>data.provenance?.consumer_demo?({api:1,column:2,service:4}[a.kind]??cols[a.kind]??2):(cols[a.kind]??2);
+    const columnFor=a=>cols[a.kind]??2;
     for(const a of shown)buckets[columnFor(a)].push(a);
     for(const b of buckets)b.sort((a,b)=>a.domain.localeCompare(b.domain)||label(a).localeCompare(label(b),'pt-BR'));
     // Deterministic barycentric ordering reduces unnecessary crossings between adjacent columns.
@@ -141,7 +135,7 @@
     if(data.provenance?.kind==='public_contract_case')for(const bucket of buckets)bucket.sort((a,b)=>Number(a.id.endsWith('after')||a.id==='demo-migrated')-Number(b.id.endsWith('after')||b.id==='demo-migrated'));
     const longest=Math.max(1,...buckets.map(b=>b.length));
     activeColumns=buckets.map((b,i)=>b.length?i:-1).filter(i=>i>=0);
-    const rowHeight=isStripeDemo()?stripeRowHeight:DY;
+    const rowHeight=DY;
     positions={};activeColumns.forEach((c,column)=>buckets[c].forEach((a,i)=>positions[a.id]={x:24+column*DX,y:TOP+i*rowHeight+(longest-buckets[c].length)*Math.min(18,rowHeight/2)}));
     graphWidth=48+Math.max(0,activeColumns.length-1)*DX+W;graphHeight=TOP+longest*rowHeight+20;
   }
@@ -151,7 +145,7 @@
   }
   function route(r){
     const a=positions[r.source],b=positions[r.target],half=cardHeight()/2;
-    if(versionPanels.length&&a.x===b.x){
+    if(review()&&vertical&&a.x===b.x){
       const {x,y1,y2}=verticalEdge(a,b);
       return `M${x},${y1} V${y2}`;
     }
@@ -160,14 +154,6 @@
     return `M${x1},${y1} C${x1+s*curve},${y1} ${x2-s*curve},${y2} ${x2},${y2}`;
   }
   function edgeType(r){return r.kind==='DERIVES_TO'?'lineage':['CONTAINS','HAS_IDENTITY','HOSTS'].includes(r.kind)?'structure':'dependency';}
-  function addVersionPanels(scene){
-    for(const panel of versionPanels){
-      const group=svgEl('g',{'data-stripe-version':panel.key,'data-api-version':versionValue(panel)});
-      group.appendChild(svgEl('rect',{x:panel.x,y:panel.y,width:stripePanelWidth,height:panel.height,rx:12,class:'stripe-version-band'}));
-      addText(group,panel.x+16,panel.y+29,`${panel.label} · ${versionValue(panel)}`,'stripe-version-title');
-      scene.appendChild(group);
-    }
-  }
   function addFieldPath(node,path,top){
     const lines=[''];
     path.split('.').map((part,i,all)=>part+(i<all.length-1?'.':'')).forEach(part=>{
@@ -189,34 +175,40 @@
   }
   function paint(){
     if(!ready||view!=='lineage')return;
-    const ids=visibleSet();shown=data.assets.filter(a=>ids.has(a.id));links=data.relations.filter(r=>ids.has(r.source)&&ids.has(r.target)&&(!custom||custom.edgeIds.includes(r.id))&&(!isStripeDemo()||simulation||!isSimulatedRelation(r.id)));layout();
+    const ids=visibleSet();shown=data.assets.filter(a=>ids.has(a.id));links=data.relations.filter(r=>ids.has(r.source)&&ids.has(r.target)&&(!custom||custom.edgeIds.includes(r.id))&&(!review()||simulation||!isSimulatedRelation(r.id)));layout();
     const svg=$('lineageSvg');svg.replaceChildren();
-    if(isStripeDemo()){
+    if(review()){
       svg.dataset.stripeSimulation=String(simulation);
       $('graphViewport').dataset.stripeSimulation=String(simulation);
+      $('graphViewport').dataset.orientation=vertical?'vertical':'horizontal';
     }
     const defs=svgEl('defs');for(const [id,color] of [['dependency','#a1b0bf'],['lineage','#4e917d'],['structure','#b4bec9'],['selected','#3869b0']]){const m=svgEl('marker',{id:'arr-'+id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse',markerUnits:'strokeWidth'});m.appendChild(svgEl('path',{d:'M1 1 L9 5 L1 9 z',fill:color}));defs.appendChild(m);}svg.appendChild(defs);
     const scene=svgEl('g',{id:'graphScene'});svg.appendChild(scene);
-    addVersionPanels(scene);
+    if(review())scene.setAttribute('data-api-version',caseVersion);
     const context=typeof window.CanvasRenderingContext2D==='function'?document.createElement('canvas').getContext('2d'):null;
     if(context){const probe=addText(scene,0,0,'','node-name');context.font=getComputedStyle(probe).font;probe.remove();}
     const measure=text=>context?context.measureText(text).width:text.length*8;
-    activeColumns.forEach((column,i)=>{scene.appendChild(svgEl('rect',{x:12+i*DX,y:14,width:DX-10,height:graphHeight-14,rx:10,class:'graph-lane'}));addText(scene,24+i*DX,35,isStripeDemo()?(stripeHeadings[column]||headings[column]):column===4&&shown.some(a=>a.kind==='column')?'CAMPOS, MODELOS & PAINÉIS':headings[column],'lane-title');});
+    activeColumns.forEach((column,i)=>{scene.appendChild(svgEl('rect',{x:12+i*DX,y:14,width:DX-10,height:graphHeight-14,rx:10,class:'graph-lane'}));addText(scene,24+i*DX,35,column===4&&shown.some(a=>a.kind==='column')?'CAMPOS, MODELOS & PAINÉIS':headings[column],'lane-title');});
     for(const r of links){
       const type=edgeType(r),path=route(r),source=positions[r.source],target=positions[r.target];
       const g=svgEl('g',{'data-edge':r.id,class:'graph-edge-group',role:'button',tabindex:-1,'aria-label':`${label(assets[r.source])} ${relationLabel(r)} ${label(assets[r.target])}`});
       g.appendChild(svgEl('path',{d:path,class:`graph-edge ${type}`,'marker-end':`url(#arr-${type})`}));
       g.appendChild(svgEl('path',{d:path,class:'edge-hit'}));
       g.appendChild(svgEl('title',{},`${label(assets[r.source])} → ${label(assets[r.target])} · ${relationLabel(r)}`));
-      if(versionPanels.length&&source.x===target.x){
-        const {x,y1,y2}=verticalEdge(source,target);
-        addText(g,x+12,(y1+y2)/2+4,relationLabel(r),'stripe-edge-label');
+      if(review()){
+        if(vertical&&source.x===target.x){
+          const {x,y1,y2}=verticalEdge(source,target);
+          addText(g,x+10,(y1+y2)/2+4,relationLabel(r),'stripe-edge-label');
+        }else if(!vertical&&source.x!==target.x){
+          const x=(source.x+target.x+W)/2;
+          addText(g,x,(source.y+target.y)/2+cardHeight()/2-8,relationLabel(r),'stripe-edge-label').setAttribute('text-anchor','middle');
+        }
       }
       scene.appendChild(g);
     }
     const consumers=new Map(result.consumers.map(r=>[r.consumer,r]));
     for(const a of shown){
-      const pos=positions[a.id],row=consumers.get(a.id),isTarget=a.id===result.change.target,h=cardHeight();
+      const pos=positions[a.id],row=consumers.get(a.id),isTarget=!review()&&a.id===result.change.target,h=cardHeight();
       const technical=technicalName(a),status=caseStatus(a),descriptionId='stripe-note-'+a.id;
       const ariaLabel=[label(a),kindLabel(a),domainNames[a.domain],technical,status?.label].filter(Boolean).join(', ');
       const g=svgEl('g',{transform:`translate(${pos.x},${pos.y})`,class:`graph-node kind-${a.kind}${isTarget?' change-target':''}`,role:'button',tabindex:0,'aria-label':ariaLabel,'data-node':a.id});
@@ -225,6 +217,7 @@
       if(lines.length>1)addText(g,11,64,lines[1],'node-name');
       if(row){g.appendChild(svgEl('circle',{cx:W-12,cy:16,r:4,class:'node-status '+IMPACT[row.impact][1]}));}
       if(technical)addFieldPath(g,technical,lines.length>1?79:71);
+      else if(review()&&a.kind==='api')addText(g,11,74,caseVersion,'stripe-field-path');
       if(status){
         addCaseFlag(g,status);
         g.appendChild(svgEl('desc',{id:descriptionId},status.description));
@@ -232,13 +225,13 @@
       }
       g.appendChild(svgEl('title',{},[label(a),technical,a.id,team(a.owner),row?IMPACT[row.impact][0]:'',status?.description].filter(Boolean).join('\n')));scene.appendChild(g);
     }
-    const version=versionByValue(caseVersion);
-    const stripeTitle=version?`${version.label} · ${caseVersion}`:simulation?'Contratos e códigos de exemplo':'Comparação dos contratos';
-    $('graphFocusName').textContent=custom?label(assets[custom.root]):$('graphScope').value==='all'?(data.provenance?.kind==='public_contract_case'?(isStripeDemo()?stripeTitle:'Contratos antes e depois'):'Visão corporativa'):$('graphScope').value==='impact'?'Caminhos da mudança':label(assets[root]);
-    $('graphVisibleCount').textContent=`${shown.length} ativos · ${links.length} relações neste recorte`;
-    const catalogAssets=isStripeDemo()&&!simulation?data.assets.filter(a=>showAsset(a.id)).length:data.assets.length;
-    const catalogRelations=isStripeDemo()&&!simulation?data.relations.filter(r=>!isSimulatedRelation(r.id)).length:data.relations.length;
-    $('graphCatalogTotal').textContent=`${catalogAssets} ativos · ${catalogRelations} relações`;
+    const isPublicCase=data.provenance?.kind==='public_contract_case';
+    if(review())$('graphFocusName').textContent=review().operation+' · '+caseVersion;
+    else $('graphFocusName').textContent=custom?label(assets[custom.root]):$('graphScope').value==='all'?(isPublicCase?'Contratos antes e depois':'Visão corporativa'):$('graphScope').value==='impact'?'Caminhos da mudança':label(assets[root]);
+    $('graphVisibleCount').textContent=sizeLabel(shown.length,links.length)+' neste recorte';
+    const catalogAssets=data.assets.filter(asset=>showAsset(asset.id)).length;
+    const catalogRelations=data.relations.filter(relation=>showAsset(relation.source)&&showAsset(relation.target)).length;
+    $('graphCatalogTotal').textContent=sizeLabel(catalogAssets,catalogRelations);
     $('graphEmpty').hidden=shown.length>0;
     frameGraph();highlight();inspector();emit('graphpaint');
   }
@@ -253,7 +246,7 @@
   }
   function moveMap(direction){const s=viewportState();if(!s[direction])return;if(direction==='left')tx+=s.width*.65;if(direction==='right')tx-=s.width*.65;if(direction==='up')ty+=s.height*.65;if(direction==='down')ty-=s.height*.65;transform();}
   function fit(maxZoom=1.15){const v=$('graphViewport');zoom=Math.max(.16,Math.min(maxZoom,(v.clientWidth-32)/graphWidth,(v.clientHeight-28)/graphHeight));tx=(v.clientWidth-graphWidth*zoom)/2;ty=Math.max(12,(v.clientHeight-graphHeight*zoom)/2);transform();}
-  function frameGraph(){if(versionPanels.length)fit(1);else readable();}
+  function frameGraph(){if(review())fit(1);else readable();}
   function readable(){
     const v=$('graphViewport'),p=positions[selected]||positions[root];zoom=1;
     tx=p?v.clientWidth/2-(p.x+W/2):16;
@@ -271,11 +264,13 @@
     $('lineageSvg').querySelectorAll('[data-edge]').forEach(g=>{const active=edgeIds.has(g.dataset.edge);g.classList.toggle('edge-selected',active);const r=relations[g.dataset.edge];g.firstElementChild.setAttribute('marker-end',`url(#arr-${active?'selected':edgeType(r)})`);});
   }
   function inspector(){
-    const a=assets[selected];if(!a)return;const row=result.consumers.find(r=>r.consumer===a.id),matches=data.results.filter(r=>r.change.target===a.id),total=data.relations.filter(r=>r.source===a.id||r.target===a.id).length;
+    const a=assets[selected];if(!a)return;const row=result.consumers.find(r=>r.consumer===a.id),matches=data.results.filter(r=>r.change.target===a.id);
+    const connected=data.relations.filter(r=>r.source===a.id||r.target===a.id);
+    const expandable=review()?connected.filter(r=>showAsset(r.source)&&showAsset(r.target)&&!links.includes(r)).length:connected.length;
     let html=`<div class="inspector-overline">ATIVO SELECIONADO</div><div class="inspector-title"><span>${symbols[a.kind]||'◇'}</span><h2>${esc(label(a))}</h2></div><p class="inspector-type">${esc(kindLabel(a))} · ${esc(domainNames[a.domain])}</p><dl class="inspector-meta"><dt>Responsável</dt><dd>${esc(team(a.owner))}</dd><dt>Processo</dt><dd>${esc(proc(a.processes))}</dd><dt>Ambiente</dt><dd>${esc(envLabel(a.environment))} · v${esc(a.version)}</dd></dl>`;
     if(row)html+=`<div class="inspector-impact"><span class="inspector-overline">NESTA MUDANÇA</span>${badge(row)}<p>${esc(consumerReason(row))}</p><strong>Próximo passo</strong><p>${esc(row.next_step)}</p></div>`;
     else if(a.id===result.change.target)html+=`<div class="inspector-impact"><span class="inspector-overline">${esc(result.change.id)}</span><strong>${esc(SCENARIOS[result.change.id])}</strong><p>${result.consumers.length} consumidores na revisão. Selecione um para destacar seu caminho.</p></div>`;
-    html+=`<div class="inspector-actions"><button class="secondary" data-inspect="${esc(a.id)}">Ver detalhes e evidências</button><button class="text-btn" data-expand="${esc(a.id)}">Expandir conexões (${total})</button><button class="text-btn" data-center="${esc(a.id)}">Focar este ativo</button></div>`;
+    html+=`<div class="inspector-actions"><button class="secondary" data-inspect="${esc(a.id)}">Ver detalhes e evidências</button>${expandable?`<button class="text-btn" data-expand="${esc(a.id)}">Expandir conexões (${expandable})</button>`:''}<button class="text-btn" data-center="${esc(a.id)}">Focar este ativo</button></div>`;
     if(matches.length)html+=`<button class="primary inspector-main-action" data-review="${esc(matches[0].change.id)}">Revisar impacto →</button>`;
     if(a.id===result.change.target)html+='<div class="inspector-consumers"><h3>Consumidores em análise</h3>'+visibleRows().map(r=>`<button data-select-node="${esc(r.consumer)}"><i class="state-dot ${IMPACT[r.impact][1]}"></i><span>${esc(r.name)}<small>${esc(IMPACT[r.impact][0])}</small></span><b>↗</b></button>`).join('')+'</div>';
     if(!positions[selected])html+='<p class="local-note">O ativo selecionado está fora deste recorte. Use “Focar este ativo” para localizá-lo.</p>';
@@ -289,10 +284,10 @@
     $('graphAssets').innerHTML=data.assets.filter(a=>showAsset(a.id)).map(a=>`<option value="${esc(a.id)}">${esc(label(a))}</option>`).join('');
   }
   function setSimulation(value){
-    if(!isStripeDemo()||simulation===Boolean(value))return;
+    if(!review()||!data.provenance.consumer_demo||simulation===Boolean(value))return;
     simulation=Boolean(value);
     if(!simulation){
-      const documented=id=>isSimulatedAsset(id)?versionForId(id)?.ids[0]||result.change.target:id;
+      const documented=id=>isSimulatedAsset(id)?contractId(versionByValue(caseVersion)):id;
       root=documented(root);selected=documented(selected);
       if(custom&&isSimulatedAsset(custom.root)){custom=null;$('graphScope').value='context';}
       expanded=new Set([...expanded].filter(showAsset));
@@ -300,24 +295,46 @@
     }
     updateSearchAssets();paint();
   }
+  function setComparison(value){
+    comparison=Boolean(value&&previousVersion());paint();emit('caseversion');
+  }
   function setCaseVersion(value){
-    if(!isStripeDemo())return;
     const version=versionByValue(value);
-    caseVersion=version?versionValue(version):'';
-    root=selected=(version||stripeVersions[0]).ids[0];custom=null;expanded.clear();
-    $('graphScope').value='all';$('graphDomain').value='';$('graphTechnical').checked=true;paint();
+    if(!version)return;
+    const original=versionByValue(caseVersion);
+    const corresponding=id=>{
+      if(assets[id]?.kind==='api')return contractId(version);
+      if(original&&id===fieldId(original))return fieldId(version)||contractId(version);
+      return caseAssetVersion(assets[id])===version.tag?id:null;
+    };
+    root=corresponding(root)||contractId(version);
+    selected=corresponding(selected)||root;
+    expanded=new Set([...expanded].map(corresponding).filter(Boolean));
+    if(custom)custom=EGExplore.query(data,root,custom.mode,custom.maxDepth);
+    caseVersion=version.tag;
+    comparison=Boolean(comparison&&previousVersion());
+    updateSearchAssets();paint();emit('caseversion');
+  }
+  function resetContract(){
+    root=selected=contractId(versionByValue(caseVersion));
+    expanded.clear();custom=null;$('graphScope').value='all';$('graphDomain').value='';
+    $('graphTechnical').checked=true;paint();
   }
   function focus(id){
     const asset=assets[id];if(!asset)return;
-    if(isStripeDemo()&&isSimulatedAsset(id)&&!simulation){simulation=true;updateSearchAssets();}
-    if(caseVersion)caseVersion=caseAssetVersion(asset);
+    if(review()){
+      if(isSimulatedAsset(id))simulation=true;
+      caseVersion=caseAssetVersion(asset);
+      comparison=Boolean(comparison&&previousVersion());
+      updateSearchAssets();
+    }
     custom=null;root=selected=id;expanded.clear();$('graphScope').value='context';$('graphDomain').value='';
     if(['column','identity'].includes(asset.kind))$('graphTechnical').checked=true;
     setView('lineage');paint();
   }
   function openEdge(id){
     const r=relations[id];if(!r)return;
-    const stripeRelation=isStripeDemo();
+    const stripeRelation=review();
     const help=stripeRelation?window.EGContractCase.helpButton('relationship','Sobre esta conexão',r.id):'';
     const note=stripeRelation?'':'<p class="local-note">A relação descreve o vínculo indicado, não comprova por si só uma execução, permissão ou falha.</p>';
     detailSourceNote();$('detailTitle').textContent=relationLabel(r);$('detailKind').textContent='RELAÇÃO';
@@ -330,16 +347,17 @@
   function currentAnalysis(id){$('changeSelect').value=id;meta();openAnalysis();$('graphChange').value=id;}
   // Explicit bridge: selection and filtered IDs are shared by the two representations.
   window.EGGraph={
-    label,kindLabel,relationLabel,technicalName,caseStatus,caseAssetVersion,setCaseVersion,setSimulation,select,focus,openEdge,
-    snapshot:()=>({root,selected,custom,caseVersion,simulation,expanded:[...expanded],ids:shown.map(a=>a.id),edgeIds:links.map(r=>r.id)}),
+    label,kindLabel,relationLabel,technicalName,sizeLabel,caseStatus,caseAssetVersion,setCaseVersion,setComparison,setSimulation,select,focus,openEdge,
+    snapshot:()=>({root,selected,custom,caseVersion,comparison,simulation,expanded:[...expanded],ids:shown.map(a=>a.id),edgeIds:links.map(r=>r.id)}),
     restore:state=>{
-      const version=versionByValue(state.caseVersion);
-      caseVersion=version?versionValue(version):'';
-      simulation=isStripeDemo()&&(state.simulation===true||isSimulatedAsset(state.root)||isSimulatedAsset(state.selected)||isSimulatedDetail(state.detail));
-      const validAsset=id=>Object.hasOwn(assets,id)&&showAsset(id)&&(!version||version.ids.includes(id));
-      root=validAsset(state.root)?state.root:(version?.ids[0]||result.change.target);
+      const version=versionByValue(state.caseVersion)||latest();
+      caseVersion=version?.tag||'';
+      comparison=Boolean(state.comparison&&previousVersion());
+      simulation=Boolean(data.provenance?.consumer_demo&&(state.simulation||isSimulatedAsset(state.root)||isSimulatedAsset(state.selected)||isSimulatedDetail(state.detail)));
+      const validAsset=id=>Object.hasOwn(assets,id)&&showAsset(id);
+      root=validAsset(state.root)?state.root:(version?contractId(version):result.change.target);
       selected=validAsset(state.selected)?state.selected:root;
-      expanded=new Set((state.expanded||[]).filter(id=>Object.hasOwn(assets,id)&&showAsset(id)));
+      expanded=new Set((state.expanded||[]).filter(validAsset));
       custom=state.mode?EGExplore.query(data,root,state.mode,state.depth):null;
       $('graphScope').value=custom?'investigation':state.scope;$('graphDomain').value=state.domain;
       $('graphTechnical').checked=state.technical;updateSearchAssets();paint();
@@ -349,7 +367,7 @@
   };
   function initializeGraph(){
     if(ready)return;
-    ready=true;root=selected=result.change.target;
+    ready=true;caseVersion=latest()?.tag||'';root=selected=review()?contractId(latest()):result.change.target;
     $('graphChange').innerHTML=$('changeSelect').innerHTML;
     $('graphDomain').innerHTML+=data.domains.map(d=>`<option value="${esc(d.id)}">${esc(domainNames[d.id]||d.name)}</option>`).join('');
     updateSearchAssets();
@@ -357,12 +375,12 @@
     $('graphScope').addEventListener('change',()=>{custom=null;expanded.clear();if($('graphScope').value==='all')$('graphTechnical').checked=true;paint();});
     for(const id of ['graphDomain','graphTechnical'])$(id).addEventListener('change',paint);
     $('graphReset').addEventListener('click',()=>{
-      if(isStripeDemo())setCaseVersion(caseVersion);
+      if(review())resetContract();
       else focus(result.change.target);
     });
     $('graphReview').addEventListener('click',()=>setView('analysis'));
     // Workspace tabs are managed by investigation.js; analysis remains a separate task.
-    $('analysisToGraph').addEventListener('click',()=>{custom=null;root=selected=result.change.target;expanded.clear();$('graphScope').value='impact';$('graphDomain').value='';setView('lineage');window.EGInvestigation?.showGraph();});
+    $('analysisToGraph').addEventListener('click',()=>{if(review())resetContract();else{custom=null;root=selected=result.change.target;expanded.clear();$('graphScope').value='impact';$('graphDomain').value='';}setView('lineage');window.EGInvestigation?.showGraph();});
     $('analysisToGraph').disabled=$('analysisResult').hidden;
     $('graphReview').disabled=false;
     $('graphZoomIn').addEventListener('click',()=>zoomAt(1.25));$('graphZoomOut').addEventListener('click',()=>zoomAt(.8));$('graphFit').addEventListener('click',()=>fit());$('graphReadable').addEventListener('click',readable);
@@ -373,8 +391,8 @@
       const query=$('graphSearch').value,q=norm(query);if(!q)return;
       const available=data.assets.filter(a=>showAsset(a.id));
       const asset=available.find(a=>a.id===query)
-        ||available.find(a=>norm(label(a))===q||(isStripeDemo()&&norm(a.name)===q))
-        ||available.find(a=>norm(label(a)+' '+a.id+(isStripeDemo()?' '+a.name:'')).includes(q));
+        ||available.find(a=>norm(label(a))===q||(review()&&norm(a.name)===q))
+        ||available.find(a=>norm(label(a)+' '+a.id+(review()?' '+a.name:'')).includes(q));
       if(asset)focus(asset.id);else notify('Nenhum ativo encontrado.');
     };
     $('graphFind').addEventListener('click',find);$('graphSearch').addEventListener('keydown',e=>{if(e.key==='Enter')find();});
@@ -388,12 +406,17 @@
     document.addEventListener('pointerdown',()=>{keyboardNavigation=false;},true);
     document.addEventListener('keydown',e=>{if(e.key==='Tab')keyboardNavigation=true;},true);
     $('lineageSvg').addEventListener('focusin',e=>{const node=e.target.closest('[data-node]');if(!node||!keyboardNavigation)return;const p=positions[node.dataset.node],v=$('graphViewport');if(p){tx=v.clientWidth/2-(p.x+W/2)*zoom;ty=v.clientHeight/2-(p.y+H/2)*zoom;transform();}});
-    resizeObserver=new ResizeObserver(()=>{if(view==='lineage')frameGraph();});resizeObserver.observe(vp);
+    resizeObserver=new ResizeObserver(()=>{
+      if(view!=='lineage'||vp.hidden)return;
+      if(review()&&vertical!==(vp.clientWidth<W*2+contractGap+36))paint();
+      else frameGraph();
+    });
+    resizeObserver.observe(vp);
     setView('lineage');
   }
   document.addEventListener('eg:ready',initializeGraph);
   document.addEventListener('eg:view',()=>{if(ready&&view==='lineage')paint();});
-  document.addEventListener('eg:analysis',()=>{if(!ready)return;custom=null;root=selected=result.change.target;expanded.clear();$('graphChange').value=result.change.id;paint();});
+  document.addEventListener('eg:analysis',()=>{if(!ready)return;if(!review()){custom=null;root=selected=result.change.target;expanded.clear();}$('graphChange').value=result.change.id;paint();});
   document.addEventListener('eg:filtered',()=>{if(ready)paint();});
   // Register dependent listeners before catching up with an earlier eg:ready.
   if(window.EG_READY)initializeGraph();

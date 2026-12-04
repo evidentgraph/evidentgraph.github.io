@@ -77,14 +77,15 @@ def stripe_scenarios(bundle, simulation):
 
     for example, runs in runs_by_example.items():
         stripe_view = {"eg_view": "analysis", "eg_change": "CASE-001", "eg_example": example}
-        contract_href = route("/stripe/", "contractComparison", **stripe_view)
+        before_href = route("/stripe/", "contractComparison", **stripe_view, eg_version=versions["before"])
+        contract_href = route("/stripe/", "contractComparison", **stripe_view, eg_version=versions["after"])
         runs_href = route("/stripe/", "consumerDemo", **stripe_view)
         facts = [
             fact("contract-before", "Contrato anterior", (
                 f'O contrato público de {api} na versão {versions["before"]} declarava {field} como campo '
                 f'{"obrigatório" if contract["previous"]["required"] else "opcional"} da resposta JSON '
                 f'{contract["response_status"]}.'
-            ), contract_href, "Presença e obrigatoriedade do campo no contrato anterior", [api, field], ["contract"]),
+            ), before_href, "Presença e obrigatoriedade do campo no contrato anterior", [api, field], ["contract"]),
             fact("contract-after", "Contrato posterior", (
                 f'O contrato público de {api} na versão {versions["after"]} deixou de declarar {field} no mesmo '
                 f'objeto da resposta JSON {contract["response_status"]}. A referência aparece em {replacement}.'
@@ -204,6 +205,27 @@ def aurora_scenarios(dataset):
         }
 
 
+def orders_scenarios(bundle):
+    case = bundle["provenance"]
+    contract = case["facts"]
+    api = f'{contract["method"]} {contract["endpoint"]}'
+    for version in case["review"]["versions"]:
+        tag = version["tag"]
+        href = route("/stripe/", "contractComparison", eg_api="orders", eg_view="analysis", eg_version=tag)
+        record = version["execution"]
+        facts = [fact("field", "Campo documentado", f'O contrato sintético {tag} declara {version["field"]} na resposta de {api}.',
+                      href, "Campo da resposta nesta versão", [api, version["field"], tag], ["contract"])]
+        for index, run in enumerate(record["runs"]):
+            facts.append(fact(f"run-{index}", run["name"],
+                              f'Na simulação de {record["scenario"]} com {tag}, {run["name"]} teve o resultado “{run["actual"]}”. A expectativa era “{record["expectation"]}”.',
+                              href, "Resultado registrado da execução sintética", [record["scenario"], run["name"], tag], ["test"]))
+        facts.append(fact("real-impact", "Impacto em produção", case["review"]["impact"]["detail"], href,
+                          "Cobertura da execução em produção", [api, "integrações reais"], [], "unknown"))
+        yield {"id": "orders-" + tag, "scope": "orders", "title": f"Pedidos · versão {tag}",
+               "question": f"Qual foi o resultado de cada revisão do importador na versão {tag}?",
+               "summary": "Contratos e execuções sintéticos de um importador de pedidos.", "facts": facts}
+
+
 def build_catalog(root=ROOT):
     inputs = {
         path: (root / path).read_bytes()
@@ -213,12 +235,16 @@ def build_catalog(root=ROOT):
     if not packed_data:
         raise ValueError("Não foi possível localizar o catálogo publicado do Grupo Aurora.")
     aurora = json.loads(gzip.decompress(base64.b64decode(packed_data.group(1), validate=True)))
+    workspace_path = "evidence-graph/caso-stripe/review-data.js"
+    inputs[workspace_path] = (root / workspace_path).read_bytes()
+    workspace_json = inputs[workspace_path].split(b"window.EGReviewData = ", 1)[1].rstrip().removesuffix(b";")
     return {
         "schema_version": SCHEMA,
         "sources": [{"file": path, "sha256": sha256(content).hexdigest()} for path, content in inputs.items()],
         "cases": [
             *stripe_scenarios(json.loads(inputs[STRIPE_CONTRACT]), json.loads(inputs[STRIPE_RUNS])),
             *aurora_scenarios(aurora),
+            *orders_scenarios(json.loads(workspace_json)["orders"]),
         ],
     }
 

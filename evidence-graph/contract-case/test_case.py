@@ -7,9 +7,13 @@ import tempfile
 import unittest
 
 from build_case import build, inspect_case, make_bundle
+from build_workspace import OUTPUT, workspace_bytes
 
 
 class PublishedCaseTests(unittest.TestCase):
+    def test_workspace_is_reproducible_from_the_two_apis(self):
+        self.assertEqual(OUTPUT.read_bytes(), workspace_bytes())
+
     def test_published_case_and_brand_match_their_manifests(self):
         site = Path(__file__).resolve().parents[1]
         for directory, field in [('caso-stripe', 'outputs_sha256'), ('brand', 'files_sha256')]:

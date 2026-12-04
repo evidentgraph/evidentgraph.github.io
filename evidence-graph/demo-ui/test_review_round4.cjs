@@ -90,7 +90,7 @@ async function main(){
    await p.waitForURL(url=>url.searchParams.get('eg_view')==='analysis');
    const reviewLink=await copy(p,ctx);
    await open(receiver,reviewLink);
-   assert(await receiver.getByRole('heading',{name:/Stripe · referência de assinatura/}).isVisible());
+   assert(await receiver.getByRole('heading',{name:'Consulta de fatura'}).isVisible());
    assert(await receiver.locator('#demoCaseSelect').isHidden());
    await receiver.close();
    await p.goBack();
@@ -155,7 +155,7 @@ async function main(){
     {path:'/stripe/',card:'Caso Stripe',current:'Caso Stripe',breadcrumb:map,heading:map},
     {path:'/aurora/',card:'Grupo Aurora',current:'Grupo Aurora',breadcrumb:map,heading:map},
     {path:'/governanca/',card:governance,current:governance,breadcrumb:governance,heading:'Leitura de CPF por um agente'},
-    {path:'/stripe/?eg_view=analysis&eg_example=explicit-null',current:'Caso Stripe',breadcrumb:review,heading:/Stripe · referência de assinatura/,example:'explicit-null'},
+    {path:'/stripe/?eg_view=analysis&eg_example=explicit-null',current:'Caso Stripe',breadcrumb:review,heading:'Consulta de fatura',example:'explicit-null'},
     {path:'/governanca/?eg_view=governance&eg_governance_case=modelo',current:governance,breadcrumb:governance,heading:'Indisponibilidade de um modelo'},
    ];
    for(const destination of destinations){
@@ -200,7 +200,7 @@ async function main(){
       assert.equal(await active.getAttribute('aria-current'),'page',destination.path);
      }
      if(destination.current==='Caso Stripe'){
-      assert.equal(await p.locator('#contextName').innerText(),'Stripe');
+      assert.equal(await p.locator('#contextName').innerText(),'Faturas · Stripe');
       assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos');
      }
      assert.equal(p.url(),entry(destination.path));
@@ -222,7 +222,7 @@ async function main(){
   await check('Stripe starts with a review workflow and keeps the demonstration guide closed',async(p,ctx)=>{
    const review=p.getByRole('region',{name:'Revisão da mudança',exact:true});
    assert.equal(await review.getAttribute('id'),'stripeReviewHeader');
-   await review.getByRole('heading',{name:/Stripe · referência de assinatura/}).waitFor();
+   await review.getByRole('heading',{name:'Consulta de fatura'}).waitFor();
    assert(await review.getByText('Validação pendente',{exact:true}).isVisible());
    const order=await review.evaluate(header=>{
     const map=document.querySelector('#lineageView .graph-workspace');
@@ -262,7 +262,7 @@ async function main(){
 
    await p.getByRole('button',{name:'Ver evidências',exact:true}).click();
    await p.waitForURL(url=>url.searchParams.get('eg_view')==='analysis');
-   await p.getByRole('heading',{name:/Stripe · referência de assinatura/}).waitFor();
+   await p.getByRole('heading',{name:'Consulta de fatura'}).waitFor();
    assert(await p.locator('#demoCaseSelect').isHidden());
    await showResults(p);
    assert.equal(await p.locator('#demoCaseSelect').inputValue(),'subscription-id');
@@ -322,16 +322,17 @@ async function main(){
      await open(p,caseURL);
      const map=p.locator('#lineageView');
      await map.getByRole('heading',{name:'Mapa de dependências',exact:true}).waitFor();
+     await map.locator('#caseVersion').selectOption('2025-02-24.acacia');
      if(width===390){
       await map.getByRole('button',{name:/Lista de conexões/}).click();
-      await map.locator('[data-explore-row="field-before"]').getByRole('button',{name:'Assinatura na fatura',exact:true}).click();
+      await map.locator('[data-explore-row="field-before"]').getByRole('button',{name:'Assinatura da fatura',exact:true}).click();
      }else{
       const field=map.locator('[data-node="field-before"]');
-      assert.match(await field.getAttribute('aria-label'),/^Assinatura na fatura, Campo da resposta/);
+      assert.match(await field.getAttribute('aria-label'),/^Assinatura da fatura, Campo da resposta/);
       await field.click();
      }
      const inspector=map.locator('#graphInspector');
-     await inspector.getByRole('heading',{name:'Assinatura na fatura',exact:true}).waitFor();
+     await inspector.getByRole('heading',{name:'Assinatura da fatura',exact:true}).waitFor();
      assert.equal(await inspector.locator('.inspector-type').innerText(),'Campo da resposta');
      assert.equal(await inspector.locator('.case-field-name code').innerText(),'subscription');
      assert.doesNotMatch(await inspector.innerText(),/qual assinatura gerou a fatura/);
@@ -344,7 +345,7 @@ async function main(){
      }
      await inspector.getByRole('button',{name:'Ver fonte do contrato',exact:true}).click();
      const detail=p.locator('#detailDialog');
-     await detail.getByRole('heading',{name:'Assinatura na fatura',exact:true}).waitFor();
+     await detail.getByRole('heading',{name:'Assinatura da fatura',exact:true}).waitFor();
      assert.doesNotMatch(await detail.innerText(),/qual assinatura gerou a fatura/);
      assert.equal(await detail.locator('.case-field-name code').innerText(),'subscription');
      await p.waitForURL(url=>url.searchParams.get('eg_detail')==='field-before');
@@ -362,97 +363,78 @@ async function main(){
     }finally{await ctx.close();}
    }
   },caseURL);
-  await check('Stripe compares both contracts by default and restores the selected version from its URL',async p=>{
-   const stripeEntry=process.env.EG_TEST_SHORT_DEMOS?new URL('/stripe/',caseURL).href:caseURL;
+  await check('API, version and comparison restore the same evidence map and list',async(p,ctx)=>{
+   const entry=process.env.EG_TEST_SHORT_DEMOS?new URL('/stripe/',caseURL).href:caseURL;
    const acacia='2025-02-24.acacia',basil='2025-03-31.basil';
-   const fields=[
-    ['field-before','subscription'],
-    ['field-after','parent.subscription_details.subscription'],
-   ];
-   await open(p,stripeEntry);
-   const map=p.locator('#lineageView');
-   const version=map.getByRole('combobox',{name:'Versões no mapa',exact:true});
-   assert.equal(await version.getAttribute('id'),'caseVersion');
-   assert.equal(await version.evaluate(select=>select.tagName),'SELECT');
-   assert.deepEqual(await version.locator('option').evaluateAll(options=>options.map(option=>option.value)),['',acacia,basil]);
-   assert.equal(await version.inputValue(),'');
-   const node=id=>map.locator(`[data-node="${id}"]`);
-   for(const [id,rawPath] of fields){
-    const pathLabel=node(id).locator('.stripe-field-path');
-    await pathLabel.waitFor({state:'visible'});
-    assert.equal(await pathLabel.textContent(),rawPath);
-   }
-   assert.equal(await map.locator('.stripe-field-path:visible').count(),2);
-   assert.equal(await map.locator('[data-node]').count(),4);
-   assert.equal(await map.locator('[data-edge]').count(),2);
-   assert(await map.locator('.stripe-node-flag--change').isVisible());
-
-   const marker=map.locator('.stripe-node-flag--failure');
-   const failure=map.locator('#caseMapFailure');
-   const openTest=failure.getByRole('button',{name:'Ver teste da quebra',exact:true});
-   assert(await marker.isHidden());
-   assert(await failure.isHidden());
-   const simulation=map.getByText('Simulação · Faturas fictícias',{exact:true});
-   assert(await simulation.isHidden());
-   await showMapSimulation(p);
-   assert(await simulation.isVisible());
-   assert.equal(await map.locator('[data-node]').count(),6);
-   assert.equal(await map.locator('[data-edge]').count(),4);
-   assert(await marker.isVisible());
-   await version.selectOption(acacia);
-   assert(await node('field-before').isVisible());
-   assert(await node('field-after').isHidden());
-   assert(await node('response-after').isHidden());
-   assert(await marker.isHidden());
-   assert(await failure.isHidden());
-
-   await version.selectOption(basil);
-   await p.waitForURL(url=>url.searchParams.get('eg_version')===basil);
-   assert(await node('field-before').isHidden());
-   assert(await node('response-before').isHidden());
-   assert(await node('demo-legacy').isHidden());
-   assert(await node('field-after').isVisible());
-   assert(await marker.isHidden());
-   assert(await failure.isVisible());
-   assert.doesNotMatch(await failure.innerText(),/código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura/);
-   const failureHelp=caseHelpButton(failure,'failure');
-   assert.match(await (await openCaseHelp(p,failureHelp)).innerText(),/código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura/);
-   await closeCaseHelp(p,failureHelp);
-   const link=p.url();
-   await node('field-after').click();
-   await map.getByRole('button',{name:'Focar contrato desta versão',exact:true}).click();
+   await open(p,entry);
+   const map=p.locator('#lineageView'),version=p.locator('#caseVersion'),compare=p.locator('#caseCompare');
+   const ids=()=>map.locator('#lineageSvg [data-node]').evaluateAll(nodes=>nodes.map(node=>node.dataset.node).sort());
+   const field=stage=>map.locator('[data-node="field-'+stage+'"]');
    assert.equal(await version.inputValue(),basil);
-   assert(await node('field-after').isVisible());
-   assert(await node('field-before').isHidden());
-   assert.equal(await p.evaluate(()=>EGGraph.snapshot().selected),'response-after');
-   await openTest.click();
-   const divergence=p.locator('#consumerDemo .demo-run.differs');
-   await divergence.waitFor({state:'visible'});
-   assert.match(await divergence.innerText(),/Sem assinatura.*terminou sem exceção/s);
+   assert.deepEqual(await ids(),['field-after','response-after']);
+   assert.equal(await map.locator('[data-edge]').count(),1);
+   assert.equal(await field('after').locator('.stripe-field-path').textContent(),'parent.subscription_details.subscription');
+   assert.equal(await compare.isChecked(),false);
+   assert(await map.locator('.stripe-node-flag--change').isHidden());
+
+   await compare.check();
+   await p.waitForURL(url=>url.searchParams.get('eg_compare')==='1');
+   assert(await field('after').locator('.stripe-node-flag--change').isVisible());
+   assert.deepEqual(await ids(),['field-after','response-after']);
+   await field('after').click();
+   await p.waitForURL(url=>url.searchParams.get('eg_asset')==='field-after');
+   await version.selectOption(acacia);
+   await p.waitForURL(url=>url.searchParams.get('eg_version')===acacia);
+   assert.deepEqual(await ids(),['field-before','response-before']);
+   assert.equal(await field('before').locator('.stripe-field-path').textContent(),'subscription');
+   assert.equal(await p.evaluate(()=>EGGraph.snapshot().selected),'field-before');
+   assert(await compare.isDisabled());
+   await p.goBack();
+   await p.waitForFunction(tag=>document.getElementById('caseVersion').value===tag,basil);
+   assert(await compare.isChecked());
+   assert.equal(await p.evaluate(()=>EGGraph.snapshot().selected),'field-after');
+
+   await showMapSimulation(p);
+   assert.deepEqual(await ids(),['demo-migrated','field-after','response-after']);
+   assert.equal(await map.locator('[data-edge]').count(),2);
+   await version.selectOption(acacia);
+   assert.deepEqual(await ids(),['demo-legacy','field-before','response-before']);
+   const legacy=new URL(entry);
+   legacy.search='?source=case&eg_view=lineage&eg_focus=field-before';
+   await open(p,legacy.href);
+   assert.equal(await version.inputValue(),acacia);
+   assert.equal(await p.evaluate(()=>EGGraph.snapshot().root),'field-before');
+
+   await p.locator('#caseApi').selectOption('orders');
+   await p.waitForURL(url=>url.searchParams.get('eg_api')==='orders');
+   await version.waitFor({state:'visible'});
+   assert.equal(await version.inputValue(),'2.0');
+   assert.deepEqual(await ids(),['field-after','response-after']);
+   assert.equal(await field('after').locator('.stripe-field-path').textContent(),'buyer_id');
+   await compare.check();
+   assert.equal(await p.locator('#caseVersionDelta [data-previous]').innerText(),'customer_id');
+   assert.equal(await p.locator('#caseVersionDelta [data-current]').innerText(),'buyer_id');
+   assert.deepEqual(await ids(),['field-after','response-after']);
+   const link=new URL(await copy(p,ctx));
+   assert.equal(link.searchParams.get('eg_api'),'orders');
+   assert.equal(link.searchParams.get('eg_compare'),'1');
+   assert.equal(link.searchParams.get('eg_version'),'2.0');
 
    const mobile=await context({width:390,height:900});
    try{
     const page=await mobile.newPage();
-    const mobileMap=page.locator('#lineageView');
-    const showList=()=>mobileMap.getByRole('button',{name:/Lista de conexões/}).click();
-    const row=id=>mobileMap.locator(`[data-explore-row="${id}"]`);
-    await open(page,stripeEntry);
-    await showList();
-    for(const [id,rawPath] of fields)assert(await row(id).getByText(rawPath,{exact:true}).isVisible());
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-
-    await open(page,link);
-    assert.equal(await mobileMap.getByRole('combobox',{name:'Versões no mapa',exact:true}).inputValue(),basil);
-    await showList();
+    await open(page,link.href);
+    assert.equal(await page.locator('#caseApi').inputValue(),'orders');
+    assert.equal(await page.locator('#caseVersion').inputValue(),'2.0');
+    assert(await page.locator('#caseCompare').isChecked());
+    await page.locator('#graphToList').click();
+    const row=id=>page.locator('[data-explore-row="'+id+'"]');
     assert(await row('field-before').isHidden());
-    assert(await row('field-after').getByText(fields[1][1],{exact:true}).isVisible());
-    assert(await row('demo-migrated').isVisible());
-    assert.equal(new URL(page.url()).searchParams.get('eg_sim'),'1');
-    await page.getByRole('button',{name:'Ocultar simulação',exact:true}).click();
-    await page.waitForURL(url=>!url.searchParams.has('eg_sim'));
-    assert(await row('demo-migrated').isHidden());
-    assert(await row('field-after').isVisible());
-    assert.equal(new URL(page.url()).searchParams.get('eg_version'),basil);
+    assert(await row('field-after').getByText('buyer_id',{exact:true}).isVisible());
+    await page.locator('#caseVersion').selectOption('1.0');
+    assert(await row('field-after').isHidden());
+    assert(await row('field-before').getByText('customer_id',{exact:true}).isVisible());
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    }finally{await mobile.close();}
   },caseURL);
   await check('all nine examples keep selection and outcomes in a copied link opened in a fresh context',async(p,ctx)=>{
@@ -488,7 +470,7 @@ async function main(){
   },analysis);
   await check('review buttons focus the contracts, example and overview at their reading positions',async()=>{
    for(const width of [1440,390]){const ctx=await context({width,height:900});try{const p=await ctx.newPage();await open(p,caseAnalysis);
-    for(const [name,target] of [['Comparar contratos','contractComparisonTitle'],['Ver resultados simulados','consumerDemoTitle']]){
+    for(const [name,target] of [['Ver contrato','contractComparisonTitle'],['Ver resultados simulados','consumerDemoTitle']]){
       await p.getByRole('button',{name,exact:true}).click();
       assert.equal(await p.evaluate(()=>document.activeElement.id),target);
       const box=await p.locator('#'+target).boundingBox();
@@ -505,8 +487,9 @@ async function main(){
   });
   await check('posterior contract and adapted reader return to their comparison without inventing consumers',async p=>{
    await showResults(p);
+   await p.locator('#contractComparison [data-evidence-type="contract"] summary').click();
    for(const [name,returnTitle,target] of [
-    ['Examinar contrato posterior','Ver comparação dos contratos','contractComparisonTitle'],
+    ['Examinar registro','Ver evidências do contrato','contractComparisonTitle'],
     ['Examinar leitor adaptado','Ver resultados do exemplo','consumerDemoTitle'],
    ]){
     await p.getByRole('button',{name,exact:true}).click();
@@ -530,7 +513,11 @@ async function main(){
   await check('shared Aurora details identify fictional data locally without relabelling public contracts',async(p,ctx)=>{
    await p.locator('[data-detail="svc-comercial-pedidos"]').click();const ev=p.locator('[data-evidence-id="obs:rel-order-customer"]');assert.match(await ev.locator('summary').innerText(),/Uso observado neste cenário fictício/);await ev.locator('summary').click();await p.waitForFunction(()=>location.search.includes('eg_evidence='));
    const url=await copy(p,ctx,'copyDetailLink'),receiver=await context();try{const fresh=await receiver.newPage();await open(fresh,url);assert.equal(await fresh.locator('#detailTitle').innerText(),'Serviço de pedidos');assert(await fresh.locator('#detailSourceNote').isVisible());assert.equal(await fresh.locator('#detailSourceNote').innerText(),'Dados fictícios da demonstração');assert.equal(await fresh.locator('[data-evidence-id][open]').getAttribute('data-evidence-id'),'obs:rel-order-customer');await fresh.screenshot({path:path.join(out,'detalhe-ficticio-compartilhado.png')});}finally{await receiver.close();}
-   await open(p,caseAnalysis);await p.getByRole('button',{name:'Examinar contrato posterior',exact:true}).click();assert(!await p.locator('#detailSourceNote').isVisible());assert.match(await p.locator('#detailBody').innerText(),/Documentação pública/);
+   await open(p,caseAnalysis);
+   await p.locator('#contractComparison [data-evidence-type="contract"] summary').click();
+   await p.getByRole('button',{name:'Examinar registro',exact:true}).click();
+   assert(!await p.locator('#detailSourceNote').isVisible());
+   assert(await p.locator('#detailBody').getByText('Público',{exact:true}).isVisible());
   },analysis);
   await check('The shared cases menu opens manual AI governance with working graph links',async p=>{
    await p.setViewportSize({width:390,height:900});

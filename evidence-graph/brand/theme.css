@@ -1,0 +1,204 @@
+/* Shared palette used by the public workspaces and their native controls. */
+:root {
+  --eg-surface: #fff;
+  --eg-panel: #f3f3f9;
+  --eg-canvas: #faf9fd;
+  --eg-text: #222337;
+  --eg-muted: #585d73;
+  --eg-border: #dcdfe9;
+  --eg-accent: #474ac0;
+  --eg-accent-soft: #efeffd;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --eg-surface: #1b1b2a;
+  --eg-panel: #242436;
+  --eg-canvas: #171723;
+  --eg-text: #f3f2f9;
+  --eg-muted: #b9bdd0;
+  --eg-border: #404156;
+  --eg-accent: #b8b5ff;
+  --eg-accent-soft: #302f49;
+  --eg-hover: #34354b;
+  --eg-warn: #f3c67d;
+  --eg-warn-soft: #3b3022;
+  --eg-danger: #ffacbc;
+  --eg-danger-soft: #412932;
+  --eg-good: #92dac3;
+}
+
+eg-theme-picker { display: inline-block; flex: none; }
+eg-theme-picker label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font: 500 12px/1.4 Inter, system-ui, sans-serif;
+  letter-spacing: normal;
+  color: var(--eg-muted);
+}
+eg-theme-picker select {
+  min-height: 36px;
+  padding: .4rem .5rem;
+  border: 1px solid var(--eg-border);
+  border-radius: 7px;
+  font: inherit;
+  background: var(--eg-surface);
+  color: var(--eg-text);
+  cursor: pointer;
+}
+eg-theme-picker select:focus-visible {
+  outline: 2px solid var(--eg-accent);
+  outline-offset: 3px;
+}
+.wordmark eg-theme-picker { margin-inline-start: auto; }
+@media (pointer: coarse) {
+  eg-theme-picker select { min-height: 44px; }
+}
+
+/* The landing page has its own dark artwork; adapt it only for an explicit light choice. */
+:root[data-theme-default="dark"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f6fa;
+  --ink: var(--eg-text);
+  --muted: var(--eg-muted);
+  --accent: #4656be;
+  --border: #c9cce0;
+  --impact: #815210;
+  & .wordmark img { filter: brightness(.15); }
+  & .site-header { border-color: var(--border); }
+  & .enter { background: var(--accent); color: white; }
+  & .enter:hover { background: #3443a4; }
+  & .case-link, & .graph-node rect { background: var(--eg-surface); fill: var(--eg-surface); }
+  & .case-link:hover { background: var(--eg-accent-soft); }
+  & .graph-branches { stroke: #9aa5c9; }
+  & .graph-track { stroke: #6575b4; }
+  & .graph-route { stroke: #3f4fae; }
+  & .graph-junctions { fill: #7180a9; }
+  & .graph-impact rect { fill: #fff0ce; }
+}
+
+/* Apply the same foreground and surface pairs in all workspace views. */
+:root[data-theme="dark"]:not([data-theme-default="dark"]) {
+  --ink: var(--eg-text);
+  --muted: var(--eg-muted);
+  --line: var(--eg-border);
+  --blue: var(--eg-accent);
+  --bg: var(--eg-canvas);
+  --side: #202036;
+
+  & .sidebar { background: var(--side); }
+  & .sidebar .nav.active { background: #4652a8; }
+  & .topbar, & .toolbar, & .skip, & .view-tabs, & .table-card, & .change-card,
+  & .graph-canvas-card, & .graph-inspector, & .investigation-context, & .graph-legend,
+  & .graph-controls, & .graph-controls button, & .total-tag, & .notice,
+  & dialog, & .dialog-head, & #caseHelp, & .contract-comparison,
+  & .has-consumer-demo .contract-comparison, & .consumer-demo, & .governance-card {
+    background: var(--eg-surface);
+    border-color: var(--eg-border);
+  }
+  & .assistant-card {
+    --assistant-accent: var(--eg-accent);
+    --assistant-border: var(--eg-border);
+    background: var(--eg-surface);
+  }
+  & input, & select, & textarea, & .change-choose select, & .case-version-picker select,
+  & .governance-card select, & .consumer-demo select, & .assistant-card :is(select,textarea),
+  & .secondary, & .investigate-actions button {
+    color: var(--eg-text);
+    background: var(--eg-panel);
+    border-color: #67697f;
+  }
+  & :is(input, textarea)::placeholder { color: var(--eg-muted); }
+  & input[type="checkbox"] { accent-color: var(--eg-accent); }
+  & :is(button, a, input, select, summary, textarea, [tabindex]):focus-visible { outline-color: var(--eg-accent); }
+
+  & .workspace-tools .env, & #detailSourceNote, & .change-meta code, & .case-operation code,
+  & .inspector-title > span, & .case-simulation-bar, & .consumer-explanation, & .demo-learning,
+  & .assistant-icon, & .assistant-answer, & .case-notice {
+    background: var(--eg-accent-soft);
+    color: var(--eg-text);
+    border-color: var(--eg-border);
+  }
+  & .graph-navigation, & thead, & th, & .explore-list th, & .path, & .ev pre,
+  & .local-note, & .close-btn, & .case-help-close, & .demo-run,
+  & .case-help-trigger:hover, & .case-help-trigger[aria-expanded="true"] {
+    background: var(--eg-panel);
+    color: var(--eg-text);
+    border-color: var(--eg-border);
+  }
+  & .graph-canvas-head, & .graph-toolbar, & .inspector-meta, & .inspector-consumers, & .inspector-impact,
+  & .footer, & td, & .change-choose, & .change-details, & .demo-evidence, & .contract-versions article {
+    border-color: var(--eg-border);
+  }
+  & .view-tabs button, & .workspace-tools .env, & .eyebrow, & .bottom-note, & .activity,
+  & .case-asset-properties, & .case-operation, & .case-review-facts dt, & #caseHelp p, & .case-help-trigger,
+  & .path em, & .investigation-context > label, & .legend-end, & .graph-empty, & .assistant-context,
+  & .assistant-note, & .assistant-status, & .assistant-actions span, & .assistant-local-help,
+  & .assistant-heading-text span, & #governance-answer-model { color: var(--eg-muted); }
+  & .investigation-context strong, & .case-review-facts dd, & .case-list-path, & .assistant-context strong,
+  & .assistant-answer h3, & .inspector-consumers button, & .row-name, & .metric, & .consumer-demo {
+    color: var(--eg-text);
+  }
+  & .text-btn, & .row-open, & .in-graph, & .graph-guide summary, & .inspector-connections summary,
+  & .investigate-actions button span, & .demo-run summary, & .demo-evidence summary, & .demo-evidence a,
+  & .contract-comparison a, & .governance-card a, & .dialog-body a, & .skip { color: var(--eg-accent); }
+  & .assistant-heading { background: linear-gradient(115deg,#302f49,var(--eg-panel)); }
+  & .assistant-heading:hover, & .secondary:hover, & .graph-controls button:hover,
+  & .investigate-actions button:hover, & .inspector-consumers button:hover, & tbody tr:hover {
+    background: var(--eg-hover);
+  }
+  & .view-tabs button.selected, & .investigate-actions button[aria-pressed="true"],
+  & .explore-list .active-row td, & #consumerRows .active-row td, & .governance-facts li:target {
+    background: var(--eg-accent-soft);
+    color: var(--eg-accent);
+  }
+  & .primary { color: #1d1d31; background: var(--eg-accent); border-color: var(--eg-accent); }
+  & .primary:hover { background: #cbc8ff; }
+  & #analysisView .metric[aria-pressed="true"], & #analysisView .metric:hover {
+    background: var(--eg-accent-soft) !important;
+  }
+  & .case-review-facts .case-review-state, & .badge.warning, & .conclusion {
+    color: var(--eg-warn);
+    background: var(--eg-warn-soft);
+    border-color: #79613d;
+  }
+  & .conclusion-mark { color: var(--eg-warn); border-color: currentColor; }
+  & .case-explained .conclusion.case-overview { background: transparent; color: var(--eg-text); }
+  & .badge.neutral, & .badge.quiet { color: var(--eg-muted); background: var(--eg-panel); border-color: var(--eg-border); }
+  & .badge.danger, & .demo-run.differs, & .case-explained .case-map-failure {
+    color: var(--eg-danger);
+    background: var(--eg-danger-soft);
+    border-color: #77515c;
+  }
+  & .case-map-failure .text-btn, & .demo-run.differs > p > strong, & .case-list-flag--failure { color: var(--eg-danger); }
+  & .activity.unknown, & .analysis-state.pending, & .case-list-flag--change { color: var(--eg-warn); }
+  & .analysis-state, & .demo-run.matches > p > strong { color: var(--eg-good); }
+
+  & .graph-viewport {
+    background-color: var(--eg-canvas);
+    background-image: radial-gradient(#343449 .8px,transparent .8px);
+  }
+  & .graph-lane { fill: #202031b8; stroke: var(--eg-border); }
+  & .lane-title, & .node-kind, & .stripe-edge-label, & .stripe-field-path { fill: var(--eg-muted); }
+  & .node-name, & .stripe-version-title { fill: var(--eg-text); }
+  & .node-card { fill: var(--eg-surface); stroke: #66687f; }
+  & .graph-node.change-target .node-card, & .graph-node:hover .node-card,
+  & .graph-node:focus .node-card { stroke: var(--eg-accent); }
+  & .graph-node.selected .node-card { fill: var(--eg-accent-soft); stroke: var(--eg-accent); }
+  & .node-icon-bg { fill: var(--eg-panel); }
+  & .node-symbol { fill: var(--eg-accent); }
+  & .graph-edge.dependency, & .graph-edge.structure { stroke: #99a5c4; }
+  & .graph-edge.lineage { stroke: var(--eg-good); }
+  & .edge-selected .graph-edge, & .graph-edge-group:hover .graph-edge { stroke: var(--eg-accent); }
+  & #arr-selected path { fill: var(--eg-accent); }
+  & #arr-lineage path { fill: var(--eg-good); }
+  & .stripe-version-band, & [data-stripe-version="after"] .stripe-version-band {
+    fill: var(--eg-panel);
+    stroke: var(--eg-border);
+  }
+  & .stripe-node-flag--change { color: var(--eg-warn); }
+  & .stripe-node-flag--change .stripe-node-flag-bg { fill: var(--eg-warn-soft); }
+  & .stripe-node-flag--failure { color: var(--eg-danger); }
+  & .stripe-node-flag--failure .stripe-node-flag-bg { fill: var(--eg-danger-soft); }
+}

@@ -12,9 +12,9 @@ O Caso Stripe usa documentos públicos de uma API. O Grupo Aurora é uma empresa
 
 Uma equipe de faturamento precisa continuar associando cada fatura à assinatura que a gerou. O contrato Acacia de fevereiro de 2025 declara essa referência no campo `subscription`. No Basil de março de 2025, a documentação indica o caminho `parent.subscription_details.subscription` quando a origem da fatura é uma assinatura. [Contratos e fontes preservadas](../evidence-graph/caso-stripe/README.md)
 
-1. Abra o **Caso Stripe** e clique em **Ver evidências**. Localize o campo que o código consultava na versão anterior e o caminho documentado para a nova versão.
-2. Em **Ver resultados simulados**, escolha **Fatura vinculada a uma assinatura**. Compare o código antigo executado com o contrato novo ao código adaptado. O antigo termina sem exceção e perde a associação. O adaptado encontra a assinatura esperada. [Entradas e 23 registros de execução](../evidence-graph/caso-stripe/demo/result.json)
-3. Abra **Preparar validação**. Antes de aprovar uma migração, a equipe ainda precisaria identificar um consumidor real e repetir com ele a verificação nas duas versões. O impacto sobre integrações reais continua desconhecido. [Abrir Caso Stripe](https://evidentgraph.vercel.app/stripe/)
+1. Abra o **Caso Stripe**. Em **Versão do contrato**, o mapa começa em Basil. Selecione Acacia para inspecionar `subscription`. Volte a Basil e marque **Comparar com a anterior** para localizar a alteração no próprio mapa. [Abrir o mapa de faturas](https://evidentgraph.vercel.app/stripe/)
+2. Abaixo do mapa, abra **Evidências → Execuções registradas**. Confira a expectativa e os resultados dos dois leitores para a versão selecionada. Na Basil, o leitor antigo perde a associação e o adaptado a preserva. Em **Impacto em produção**, confira o que ainda precisa de validação. [Entradas e 23 execuções preservadas](../evidence-graph/caso-stripe/demo/result.json)
+3. Selecione **Pedidos · Exemplo sintético** em **API**. A versão 1.0 declara `customer_id`, e a 2.0 declara `buyer_id`. Abra **Contrato da API** para consultar a fonte de cada versão e **Execuções registradas** para conferir o resultado do importador. O exemplo demonstra a mesma revisão com dados independentes. [Abrir o mapa de pedidos](https://evidentgraph.vercel.app/stripe/?eg_api=orders) · [Contratos e código da simulação](../evidence-graph/contract-case/examples/orders/)
 
 ## Grupo Aurora
 
