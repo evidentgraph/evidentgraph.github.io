@@ -25,9 +25,12 @@
     $('demoLinkStatus').textContent=invalidExample?'O exemplo indicado no link não foi encontrado. Mostrando “Fatura vinculada a uma assinatura”.':'';
     const d=demo(),host=$('demoExample');if(!d||!host)return;
     const rows=d.runs.filter(r=>r.case_id===selected);
+    $('demoExampleHelp').innerHTML=window.EGContractCase.helpButton('example','Sobre este cenário',selected);
     host.classList.toggle('two',rows.length===2);
     host.innerHTML=rows.map(r=>`<article class="demo-run ${r.matches_expectation?'matches':'differs'}"><h3>${r.implementation==='legacy'?'Código antigo':'Código adaptado'}<small>${r.stage==='before'?'Contrato anterior':'Contrato novo'}</small></h3><p class="demo-outcome">${esc(r.exception?'Exceção: '+r.exception.type:outcome(r.actual))}</p><p><strong>${r.matches_expectation?'Confere com a expectativa':'Diverge da expectativa'}</strong></p><p>Esperado: ${esc(outcome(r.expected))}.</p><p>${r.exception?'A execução lançou uma exceção.':'A execução terminou sem exceção.'}</p><details><summary>Ver entrada e resultado</summary><pre>${esc(JSON.stringify({entrada:r.input,esperado:r.expected,obtido:r.actual,excecao:r.exception},null,2))}</pre></details></article>`).join('');
-    $('demoCategory').textContent=rows[0]?.category==='robustness'?'Caso de robustez: entrada incompleta ou fora do escopo; o resultado esperado é pedir revisão.':'Recorte sintético dos campos selecionados. Não é uma resposta completa coletada da API.';
+    const isRobustness=rows[0]?.category==='robustness';
+    $('demoCategory').textContent=isRobustness?'Caso de robustez':'';
+    $('demoCategory').hidden=!isRobustness;
     $('demoSelectionStatus').textContent=`Cenário exibido: ${rows[0]?.label||''}. ${rows.length} execuções registradas.`;
   }
   function render(){
@@ -36,7 +39,29 @@
     if(!$('consumerDemo')){
       const section=document.createElement('section');section.id='consumerDemo';section.hidden=!resultsOpen;section.className='consumer-demo';section.setAttribute('aria-labelledby','consumerDemoTitle');
       const cases=[...new Map(d.runs.map(r=>[r.case_id,r])).values()];
-      section.innerHTML=`<header><h2 id="consumerDemoTitle">Resultados do leitor simulado</h2><p>${esc(d.business_expectation)}</p></header><p>O código de exemplo foi executado em recortes fictícios das duas versões. Cada cenário exibe resultados gravados.</p><label for="demoCaseSelect">Exemplo para conferir</label><select id="demoCaseSelect">${cases.map(r=>`<option value="${esc(r.case_id)}">${esc(r.label)}</option>`).join('')}</select><p id="demoCategory" class="demo-scope"></p><div id="demoExample" class="demo-results"></div><p id="demoSelectionStatus" class="sr-only" role="status"></p><p class="demo-learning">Compare a saída com a expectativa da tarefa, mesmo quando a execução termina sem erro. Informação ausente deve continuar pedindo revisão.</p><div class="demo-actions"><button class="secondary" data-demo-detail="demo-legacy">Examinar leitor antigo</button><button class="secondary" data-demo-detail="demo-migrated">Examinar leitor adaptado</button></div><details class="demo-evidence"><summary>Resultados completos, código e limites</summary><p>Execução registrada em ${esc(date(d.executed_at))}. Foram ${d.runs.length} execuções sobre ${cases.length} cenários preparados, incluindo casos de robustez. Não são testes com clientes.</p><ul>${d.summary.map(s=>`<li>${s.implementation==='legacy'?'Antigo':'Adaptado'} / ${s.stage==='before'?'contrato anterior':'contrato novo'}: ${s.matched} de ${s.total} resultados conferem; ${s.mismatched} divergem; ${s.exceptions} exceções.</li>`).join('')}</ul><p><a href="demo/result.json" download>Baixar resultados completos</a> · <a href="demo/consumer_demo.py" download>Baixar código do exemplo</a> · <a href="demo/consumer_demo_cases.json" download>Baixar recortes e expectativas</a></p><p>Reproduzir a execução requer o projeto e os contratos preservados; instruções no README do adaptador. O arquivo de código isolado não é um aplicativo.</p><ul>${d.limitations.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p>O leitor antigo já confunde um campo omitido com ausência de assinatura no contrato anterior. Essa limitação também aparece nos resultados.</p></details>`;
+      const helpButton=window.EGContractCase.helpButton;
+      section.innerHTML=`
+        <header>
+          <div class="case-help-anchor"><h2 id="consumerDemoTitle">Resultados do leitor simulado</h2>${helpButton('test','Sobre os resultados do teste')}</div>
+          <p class="demo-scope">Simulação · Faturas fictícias</p>
+          <p>Execução registrada em <time datetime="${esc(d.executed_at)}">${esc(date(d.executed_at))}</time></p>
+        </header>
+        <div class="case-help-anchor"><label for="demoCaseSelect">Cenário</label><span id="demoExampleHelp"></span></div>
+        <select id="demoCaseSelect">${cases.map(r=>`<option value="${esc(r.case_id)}">${esc(r.label)}</option>`).join('')}</select>
+        <p id="demoCategory" class="demo-scope" hidden></p>
+        <div id="demoExample" class="demo-results"></div>
+        <p id="demoSelectionStatus" class="sr-only" role="status"></p>
+        <div class="demo-actions">
+          <button class="secondary" data-demo-detail="demo-legacy">Examinar leitor antigo</button>
+          <button class="secondary" data-demo-detail="demo-migrated">Examinar leitor adaptado</button>
+        </div>
+        <details class="demo-evidence">
+          <summary>Resultados completos, código e limites</summary>
+          <p>${d.runs.length} execuções registradas · ${cases.length} cenários</p>
+          <ul>${d.summary.map(s=>`<li>${s.implementation==='legacy'?'Antigo':'Adaptado'} / ${s.stage==='before'?'contrato anterior':'contrato novo'}: ${s.matched} de ${s.total} resultados conferem; ${s.mismatched} divergem; ${s.exceptions} exceções.</li>`).join('')}</ul>
+          <p><a href="demo/result.json" download>Baixar resultados completos</a> · <a href="demo/consumer_demo.py" download>Baixar código do exemplo</a> · <a href="demo/consumer_demo_cases.json" download>Baixar recortes e expectativas</a></p>
+          <ul>${d.limitations.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+        </details>`;
       $('contractComparison').after(section);
       $('caseSimulationLink').hidden=false;
       const status=document.createElement('p');status.id='demoLinkStatus';status.className='demo-scope';status.setAttribute('role','status');$('demoCaseSelect').after(status);

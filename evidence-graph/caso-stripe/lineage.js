@@ -24,8 +24,8 @@
   ];
   const stripeCardHeight=122,stripeRowHeight=159,stripePanelWidth=286,stripePanelGap=22;
   const stripeRelations={
-    CONTAINS:{label:'Declara o campo',description:'O contrato público declara este campo na resposta desta versão.'},
-    DEMO_READS:{label:'Busca no exemplo',description:'O código de exemplo procura a referência da assinatura neste campo nos recortes simulados.'}
+    CONTAINS:'Declara o campo',
+    DEMO_READS:'Busca no exemplo'
   };
   const symbols={application:'▣',agent:'✧',api:'↗',service:'⊞',pipeline:'⇢',table:'▤',column:'#',model:'◇',dashboard:'▥',mcp_server:'⌘',mcp_tool:'⚒',identity:'○'};
   let custom=null,caseVersion='',versionPanels=[],simulation=false;
@@ -39,7 +39,7 @@
   const isSimulatedDetail=detail=>detail?.kind==='relation'?isSimulatedRelation(detail.id):isSimulatedAsset(detail?.id);
   const showAsset=id=>!isStripeDemo()||simulation||!isSimulatedAsset(id);
   const kindLabel=a=>a?((isStripeDemo()?stripeKinds[a.kind]:null)||KINDS[a.kind]):'';
-  const relationLabel=r=>(isStripeDemo()?stripeRelations[r.kind]?.label:null)||relNames[r.kind]||r.kind;
+  const relationLabel=r=>(isStripeDemo()?stripeRelations[r.kind]:null)||relNames[r.kind]||r.kind;
   const technicalName=a=>isStripeDemo()&&a?.kind==='column'&&Object.hasOwn(stripeNames,a.id)?a.name:'';
   const cardHeight=()=>isStripeDemo()?stripeCardHeight:H;
   const versionForId=id=>stripeVersions.find(version=>version.ids.includes(id));
@@ -317,9 +317,14 @@
   }
   function openEdge(id){
     const r=relations[id];if(!r)return;
-    const stripeRelation=isStripeDemo()?stripeRelations[r.kind]:null;
+    const stripeRelation=isStripeDemo();
+    const help=stripeRelation?window.EGContractCase.helpButton('relationship','Sobre esta conexão',r.id):'';
+    const note=stripeRelation?'':'<p class="local-note">A relação descreve o vínculo indicado, não comprova por si só uma execução, permissão ou falha.</p>';
     detailSourceNote();$('detailTitle').textContent=relationLabel(r);$('detailKind').textContent='RELAÇÃO';
-    $('detailBody').innerHTML=`<div class="path"><span>${esc(label(assets[r.source]))}</span><em>↓ ${esc(stripeRelation?.label||r.kind)}</em><span>${esc(label(assets[r.target]))}</span></div>${stripeRelation?`<p>${esc(stripeRelation.description)}</p>`:''}<h3>Evidências de origem</h3>${r.evidence_ids.map(id=>evidences[id]).filter(Boolean).map(evidenceMarkup).join('')}<p class="local-note">A relação descreve o vínculo indicado, não comprova por si só uma execução, permissão ou falha.</p>`;
+    $('detailBody').innerHTML=`
+      <div class="path"><span>${esc(label(assets[r.source]))}</span><em>↓ ${esc(stripeRelation?relationLabel(r):r.kind)}</em><span>${esc(label(assets[r.target]))}</span></div>
+      <div class="case-help-anchor"><h3>Evidências de origem</h3>${help}</div>
+      ${r.evidence_ids.map(id=>evidences[id]).filter(Boolean).map(evidenceMarkup).join('')}${note}`;
     detailContext={kind:'relation',id,evidence:''};$('detailShareStatus').textContent='';$('detailDialog').showModal();$('closeDetail').focus();emit('detail');
   }
   function currentAnalysis(id){$('changeSelect').value=id;meta();openAnalysis();$('graphChange').value=id;}
