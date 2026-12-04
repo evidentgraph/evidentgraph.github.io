@@ -8,6 +8,8 @@ O EvidentGraph é um **projeto em equipe da Residência em TIC do SiDi**. O trab
 
 Acesse a [página inicial do EvidentGraph](https://evidentgraph.vercel.app/) para escolher uma demonstração.
 
+Quem está chegando à equipe pode começar pelo [guia dos três casos](docs/casos.md). Ele mostra como refazer cada investigação e conferir até onde as evidências permitem chegar.
+
 | Experiência | O que você pode verificar |
 | --- | --- |
 | [Caso Stripe](https://evidentgraph.vercel.app/stripe/) | Contratos públicos Acacia e Basil registram a remoção de `subscription` do mesmo objeto em `GET /v1/invoices/{invoice}`. Leitores próprios, com entradas simuladas, mostram formas de perder ou preservar a associação. São nove cenários e 23 registros de execução. Consumidores reais permanecem `UNKNOWN` e sua execução, `NOT_VERIFIED`. |
