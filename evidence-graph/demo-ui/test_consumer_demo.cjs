@@ -62,7 +62,8 @@ async function main(){
    await showResults(p);
    await checkHelp(p,p.locator('#consumerDemo'),'test',/fictíci/i);
    const cards=p.locator('.demo-run');assert.equal(await cards.count(),3);assert.match(await cards.nth(0).innerText(),/Assinatura associada/);
-   assert.match(await cards.nth(1).innerText(),/Sem assinatura/);assert.match(await cards.nth(1).innerText(),/Diverge/);assert.match(await cards.nth(1).innerText(),/sem exceção/);
+   assert.equal(await cards.nth(0).locator('.demo-outcome code').innerText(),'sub_demo_001');
+   assert.equal(await cards.nth(1).locator('.demo-outcome').innerText(),'“Sem assinatura”');assert.match(await cards.nth(1).innerText(),/Diverge/);assert.match(await cards.nth(1).innerText(),/sem exceção/);
    assert.match(await cards.nth(2).innerText(),/Assinatura associada/);
    await p.locator('#consumerDemo').screenshot({path:path.join(output,'comparacao-desktop.png')});
   });

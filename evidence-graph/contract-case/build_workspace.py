@@ -1,8 +1,10 @@
 """Prepare the API review models from the preserved contracts and local execution records."""
 
+from collections import defaultdict
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 from runpy import run_path
 
 from build_case import field_at, make_bundle
@@ -13,6 +15,18 @@ SITE = HERE.parent / "caso-stripe"
 ORDERS = HERE / "examples" / "orders"
 SOURCE_PATH = "/evidence-graph/contract-case/examples/orders/"
 OUTPUT = SITE / "review-data.js"
+
+
+def execution_summary(examples, default_id):
+    counts = defaultdict(lambda: {"total": 0, "diverged": 0})
+    for example in examples:
+        for run in example["runs"]:
+            counts[run["name"]]["total"] += 1
+            counts[run["name"]]["diverged"] += int(not run["matches"])
+    default = next(example for example in examples if example["id"] == default_id)
+    return dict(default, origin="Simulação", byImplementation=[
+        dict(name=name, **count) for name, count in counts.items()
+    ], otherExamples=[example for example in examples if example is not default])
 
 
 def release(source, label, field, field_name, execution):
@@ -32,19 +46,46 @@ def stripe_review():
             return "Assinatura associada · " + row["subscription_id"]
         return {"NO_SUBSCRIPTION": "Sem assinatura", "REVIEW": "Pedir revisão"}[row["status"]]
 
+    def scenario(case_id, runs):
+        described = []
+        effects = []
+        for row in runs:
+            name = names[row["implementation"]]
+            expected, actual = row["expected"], row["actual"]
+            if row["exception"]:
+                result = "Exceção " + row["exception"]["type"]
+                effect = f'lançou a exceção “{row["exception"]["type"]}”'
+            else:
+                result = outcome(actual)
+                if expected["subscription_id"] and expected["subscription_id"] == actual["subscription_id"]:
+                    effect = "preservou a associação com a assinatura"
+                elif expected["subscription_id"] and actual["status"] == "NO_SUBSCRIPTION":
+                    effect = "perdeu a associação com a assinatura"
+                else:
+                    effect = f'devolveu “{result}”'
+            effects.append(f'O {name.lower()} {effect}.')
+            described.append(dict(name=name, actual=result, matches=row["matches_expectation"]))
+        return dict(id=case_id, scenario=runs[0]["label"], finding=" ".join(effects),
+                    expectation=outcome(runs[0]["expected"]), runs=described)
+
     versions = []
     for i, source in enumerate(facts["sources"]):
-        runs = [r for r in records if r["case_id"] == "subscription-id" and r["api_version"] == source["version"]]
-        execution = dict(origin="Simulação", scenario=runs[0]["label"], expectation=outcome(runs[0]["expected"]),
-                         runs=[dict(name=names[r["implementation"]], actual=outcome(r["actual"]),
-                                    matches=r["matches_expectation"]) for r in runs])
+        by_scenario = defaultdict(list)
+        for row in records:
+            if row["api_version"] == source["version"]:
+                by_scenario[row["case_id"]].append(row)
+        examples = [scenario(case_id, rows) for case_id, rows in by_scenario.items()]
+        execution = execution_summary(examples, "subscription-id")
         date, codename = source["version"].split(".", 1)
         label = "/".join(reversed(date.split("-"))) + " · " + codename.capitalize()
         versions.append(release(source, label, facts["replacement_field"] if i else facts["field"],
                                 "Assinatura da fatura", execution))
-    versions[-1]["changeNote"] = facts["migration_note"]
+    versions[-1]["changeNote"] = re.sub(
+        r"\b(parent\.subscription_details\.subscription|parent\.type|parent|subscription_details)\b",
+        r"“\1”", facts["migration_note"],
+    )
     return dict(id="stripe", name="Faturas · Stripe", operation="Consulta de fatura", contractOrigin="Público",
-                impact=dict(status="Desconhecido", detail="Falta verificar quais integrações usam o campo e se preservam a associação ao atualizar a versão."),
+                impact=dict(status="Sem execução registrada", detail="As fontes deste caso cobrem contratos públicos e execuções com faturas fictícias. Para verificar uma integração em produção, identifique quem usa o campo e confira a associação em uma execução autorizada."),
                 versions=versions)
 
 
@@ -65,7 +106,7 @@ def orders_bundle():
     facts = dict(scope, title="Associação do pedido ao cliente", captured_at=None, sources=sources,
                  replacement_field=["buyer_id"], consumer_coverage="UNKNOWN", consumer_runtime_result="NOT_VERIFIED",
                  documentation_url=SOURCE_PATH + "after.json",
-                 migration_note="A versão 2.0 remove customer_id e declara buyer_id. A associação ao cliente foi conferida no importador sintético.")
+                 migration_note="A versão 2.0 remove “customer_id” e declara “buyer_id”. A associação ao cliente foi conferida no importador sintético.")
     facts.update(previous=field_at(specs[0], scope, scope["field"]), current=field_at(specs[1], scope, scope["field"]),
                  replacement=field_at(specs[1], scope, facts["replacement_field"]))
     assert facts["previous"]["present"] and not facts["current"]["present"] and facts["replacement"]["present"]
@@ -73,17 +114,22 @@ def orders_bundle():
     for source, field, name in zip(sources, [scope["field"], facts["replacement_field"]],
                                    ["Identificador do cliente", "Identificador do comprador"], strict=True):
         runs = []
+        effects = []
         for record in records:
             matches = record[source["id"]]["outcome"] == "passed"
-            runs.append(dict(name="Revisão " + record["revision"], matches=matches,
+            name = f'Revisão “{record["revision"]}”'
+            effect = "preservou" if matches else "perdeu"
+            effects.append(f'A revisão “{record["revision"]}” {effect} a associação com o cliente.')
+            runs.append(dict(name=name, matches=matches,
                              actual="Conforme o esperado" if matches else "Diverge da expectativa"))
-        execution = dict(origin="Simulação", scenario=records[0]["integration"],
-                         expectation=records[0]["expectation"], runs=runs)
+        example = dict(id=records[0]["id"], scenario=records[0]["integration"], finding=" ".join(effects),
+                       expectation=records[0]["expectation"], runs=runs)
+        execution = execution_summary([example], example["id"])
         versions.append(release(source, source["version"], field, name, execution))
     versions[-1]["changeNote"] = facts["migration_note"]
     review = dict(id="orders", name="Pedidos · Exemplo sintético", operation="Consulta de pedido",
-                  contractOrigin="Sintético", versions=versions, impact=dict(status="Desconhecido",
-                  detail="Os contratos e o importador são sintéticos. Falta verificar como uma integração em produção se comporta."))
+                  contractOrigin="Sintético", versions=versions, impact=dict(status="Sem execução registrada",
+                  detail="Os registros são do importador sintético. Para verificar uma integração em produção, confira a associação ao cliente em uma execução autorizada."))
     bundle = make_bundle(facts)
     bundle["synthetic"] = True
     bundle["results"][0]["change"]["id"] = "ORD-001"

@@ -43,54 +43,44 @@
   overflow-wrap: anywhere;
 }
 
-.case-explained .case-review-facts {
+.case-outcome {
+  margin: 4px 0;
+  color: var(--eg-text, var(--ink));
+}
+.case-outcome-line {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 3px 19px;
-  margin: 0;
-}
-
-.case-explained .case-review-facts > div {
-  display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 1px 6px;
-  min-width: 0;
-  max-width: 100%;
+  gap: 4px 8px;
+  font-size: 13px;
 }
-
-.case-explained .case-review-facts dt {
-  color: #55546b;
-  font-size: 12px;
+.case-outcome-line > span, .case-outcome p {
+  color: var(--eg-muted, #525970);
 }
-
-.case-explained .case-review-facts dd {
-  margin: 0;
-  color: #252641;
-  font-size: 12px;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-.case-explained .case-review-facts .case-review-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 7px;
+.case-outcome-line strong {
+  padding: 3px 8px;
   border-radius: 5px;
-  background: #fff0cc;
-  color: #654400;
+  color: #215d41;
+  background: #e4f3e9;
 }
-
-.case-review-state::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: #9b6b13;
+.case-outcome[data-outcome="diverged"] strong {
+  color: #75430b;
+  background: #fff0ce;
 }
+[data-theme="dark"] .case-outcome-line strong {
+  color: #a8e2bd;
+  background: #1e372c;
+}
+[data-theme="dark"] .case-outcome[data-outcome="diverged"] strong {
+  color: #f3c67d;
+  background: #3b3022;
+}
+.case-outcome p {
+  margin: 3px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.case-record h3 { margin: 5px 0; font-size: 14px; }
 
 .case-explained .case-review-actions {
   display: flex;
@@ -418,8 +408,21 @@
   padding: 8px;
   font: inherit;
 }
-.case-compare-toggle { cursor: pointer; }
-.case-compare-toggle input { accent-color: var(--eg-accent, var(--blue)); }
+.case-explained .graph-context-bar > .case-compare-toggle {
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.case-compare-toggle input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--eg-accent, var(--blue));
+}
 .case-compare-toggle:has(input:disabled) { color: var(--eg-muted, #666); cursor: default; }
 .case-explained .case-review-actions { margin-inline-start: auto; }
 .case-explained .graph-viewport[data-stripe-simulation="false"] { height: clamp(205px,27vh,285px); }

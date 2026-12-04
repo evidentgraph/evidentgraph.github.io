@@ -98,7 +98,7 @@
       context.querySelector('span').textContent = selected?.title || '';
       const latestVersion = scope === 'stripe' && data.provenance.review?.versions.at(-1)?.tag;
       question.value = selected && version && latestVersion && version !== latestVersion
-        ? `Na versão ${version}, quais resultados estão registrados para o cenário “${selected.title}”?`
+        ? `Quais resultados foram registrados com a versão “${version}” para este cenário?`
         : selected?.question || '';
     }
     const unavailable = availability === false;

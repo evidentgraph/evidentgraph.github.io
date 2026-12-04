@@ -54,8 +54,8 @@ def fact(id_, label, detail, href, attribute, subjects, sources, coverage="recor
 def stripe_outcome(outcome):
     status = outcome["status"]
     if status == "LINKED":
-        return f'assinatura associada ({outcome["subscription_id"]})'
-    return {"NO_SUBSCRIPTION": "sem assinatura", "REVIEW": "revisão necessária"}[status]
+        return f'“Assinatura associada” (ID “{outcome["subscription_id"]}”)'
+    return {"NO_SUBSCRIPTION": "“Sem assinatura”", "REVIEW": "“Pedir revisão”"}[status]
 
 
 def stripe_scenarios(bundle, simulation):
@@ -82,21 +82,20 @@ def stripe_scenarios(bundle, simulation):
         runs_href = route("/stripe/", "consumerDemo", **stripe_view)
         facts = [
             fact("contract-before", "Contrato anterior", (
-                f'O contrato público de {api} na versão {versions["before"]} declarava {field} como campo '
+                f'A versão “{versions["before"]}” do contrato de “{api}” declarava “{field}” como campo '
                 f'{"obrigatório" if contract["previous"]["required"] else "opcional"} da resposta JSON '
                 f'{contract["response_status"]}.'
             ), before_href, "Presença e obrigatoriedade do campo no contrato anterior", [api, field], ["contract"]),
             fact("contract-after", "Contrato posterior", (
-                f'O contrato público de {api} na versão {versions["after"]} deixou de declarar {field} no mesmo '
-                f'objeto da resposta JSON {contract["response_status"]}. A referência aparece em {replacement}.'
+                f'A versão “{versions["after"]}” do contrato de “{api}” deixou de declarar “{field}” no mesmo '
+                f'objeto da resposta JSON {contract["response_status"]}. A referência aparece em “{replacement}”.'
             ), contract_href, "Caminho do campo no contrato posterior", [api, field, replacement], ["contract"]),
             fact("migration-documentation", "Orientação do changelog da Stripe", (
                 contract["migration_note"]
             ), contract_href, "Condição para acessar a referência no caminho documentado", [api, replacement], ["documentation"]),
             fact("real-impact-unknown", "Cobertura de integrações reais", (
-                f'A cobertura de consumidores reais está marcada como {simulation["real_consumer_coverage"]} e '
-                f'o funcionamento em integrações reais como {simulation["real_consumer_runtime"]}. '
-                'As execuções usam leitores locais e recortes sintéticos das respostas.'
+                'O caso contém execuções de leitores locais com faturas fictícias. Não inclui registros '
+                'de uma integração em produção que mostrem o efeito dessa mudança.'
             ), runs_href, "Cobertura e teste de consumidores reais", [api, "integrações reais"], [], "unknown"),
         ]
         for run in runs:
@@ -108,12 +107,12 @@ def stripe_scenarios(bundle, simulation):
                 if run["exception"] else
                 f'obteve {stripe_outcome(run["actual"])} e terminou sem exceção'
             )
-            comparison = "conferiu" if run["matches_expectation"] else "divergiu"
+            comparison = "O resultado correspondeu ao esperado" if run["matches_expectation"] else "Houve divergência"
             facts.append(fact(
                 f"{stage}-{implementation}", f"{reader} com o {stage_name}",
-                f'No exemplo sintético “{run["label"]}”, o {reader.lower()} com a versão {run["api_version"]} '
-                f'{observed}. O resultado {comparison} com a expectativa '
-                f'de {stripe_outcome(run["expected"])}.',
+                f'No exemplo sintético “{run["label"]}”, o código “{reader}” com a versão “{run["api_version"]}” '
+                f'{observed}. O resultado esperado era {stripe_outcome(run["expected"])}. '
+                f'{comparison}.',
                 runs_href, "Resultado do leitor e comparação com a expectativa do exemplo",
                 [run["label"], reader, run["api_version"]], ["test"],
             ))
@@ -123,7 +122,7 @@ def stripe_scenarios(bundle, simulation):
             "id": f"stripe-{example}",
             "scope": "stripe",
             "title": f"Caso Stripe · {label}",
-            "question": f"Qual foi o resultado do leitor antigo com o contrato Basil no exemplo {label}?",
+            "question": f'Qual resultado o “Leitor antigo” registrou no cenário “{label}” com a versão “{versions["after"]}”?',
             "summary": "Contratos públicos preservados e execuções locais do leitor sobre o exemplo selecionado.",
             "facts": facts,
         }
@@ -213,16 +212,16 @@ def orders_scenarios(bundle):
         tag = version["tag"]
         href = route("/stripe/", "contractComparison", eg_api="orders", eg_view="analysis", eg_version=tag)
         record = version["execution"]
-        facts = [fact("field", "Campo documentado", f'O contrato sintético {tag} declara {version["field"]} na resposta de {api}.',
+        facts = [fact("field", "Campo documentado", f'A versão “{tag}” do contrato sintético de “{api}” declara o campo “{version["field"]}” na resposta.',
                       href, "Campo da resposta nesta versão", [api, version["field"], tag], ["contract"])]
         for index, run in enumerate(record["runs"]):
             facts.append(fact(f"run-{index}", run["name"],
-                              f'Na simulação de {record["scenario"]} com {tag}, {run["name"]} teve o resultado “{run["actual"]}”. A expectativa era “{record["expectation"]}”.',
+                              f'Na simulação de “{record["scenario"]}” com a versão “{tag}”, “{run["name"]}” teve o resultado “{run["actual"]}”. A expectativa era “{record["expectation"]}”.',
                               href, "Resultado registrado da execução sintética", [record["scenario"], run["name"], tag], ["test"]))
         facts.append(fact("real-impact", "Impacto em produção", case["review"]["impact"]["detail"], href,
                           "Cobertura da execução em produção", [api, "integrações reais"], [], "unknown"))
         yield {"id": "orders-" + tag, "scope": "orders", "title": f"Pedidos · versão {tag}",
-               "question": f"Qual foi o resultado de cada revisão do importador na versão {tag}?",
+               "question": f"Qual foi o resultado de cada revisão do importador na versão “{tag}”?",
                "summary": "Contratos e execuções sintéticos de um importador de pedidos.", "facts": facts}
 
 

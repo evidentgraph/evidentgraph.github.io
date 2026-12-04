@@ -18,7 +18,8 @@
     const verbs={CALLS:'chama',READS:'lê',WRITES:'grava em',DERIVES_TO:'origina',ROUTES_TO:'encaminha para',CONTAINS:'contém',USES_TOOL:'usa a ferramenta',HOSTS:'hospeda',HAS_IDENTITY:'tem identidade',USES_MODEL:'usa o modelo',TRAINED_ON:'é treinado com'};
     const edge=s.edgeIds.map(key=>relations[key]).find(r=>r&&((r.source===s.root&&r.target===id)||(r.target===s.root&&r.source===id)));
     if(edge){
-      const verb=example?EGGraph.relationLabel(edge).toLowerCase():verbs[edge.kind]||edge.kind;
+      if(example)return EGGraph.describeRelation(edge);
+      const verb=verbs[edge.kind]||edge.kind;
       return `${EGGraph.label(assets[edge.source])} ${verb} ${EGGraph.label(assets[edge.target])}`;
     }
     if($('graphScope').value==='impact'&&s.root===result.change.target){
@@ -46,7 +47,7 @@
     const s=EGGraph.snapshot(),q=s.custom,a=assets[s.root];
     $('investigationTitle').textContent=q?`${captions[q.mode]} ${EGGraph.label(a)}`:`Explorando: ${$('graphFocusName').textContent}`;
     const hidden=q?q.ids.length-s.ids.length:0;
-    $('investigationNote').textContent=q?(q.mode==='process'?'Ativos associados aos processos do foco. Associação não comprova dependência.':`Vínculos do catálogo, não uma previsão de falha. ${q.maxDepth===1?'Somente relações diretas.':`Até ${q.maxDepth} níveis.`}${q.hasMore?' Há conexões além deste alcance.':''}`)+(hidden>0?` ${hidden} ativos ocultos pelos filtros.`:''):'Selecione um ativo para destacar suas conexões. A lista de conexões mostra o mesmo recorte; Lista da análise retorna aos consumidores da mudança.';
+    $('investigationNote').textContent=q?(q.mode==='process'?'Ativos associados aos processos do foco. Associação não comprova dependência.':`Vínculos do catálogo, não uma previsão de falha. ${q.maxDepth===1?'Somente relações diretas.':`Até ${q.maxDepth} níveis.`}${q.hasMore?' Há conexões além deste alcance.':''}`)+(hidden>0?` ${hidden} ativos ocultos pelos filtros.`:''):data.provenance?.review?'Abra “Lista de conexões” para ver os mesmos itens em tabela.':'Selecione um ativo para destacar suas conexões. “Lista de conexões” exibe os mesmos itens. Use “Lista da análise” para ver os consumidores da mudança.';
     $('depthControl').hidden=!q||q.mode==='process';
     const origins={public_contract_case:'Contratos públicos',synthetic_contract_case:'Contratos sintéticos'};
     $('workspaceEnvironment').textContent=origins[data.provenance?.kind]||(data.provenance?'Fonte em revisão':'Demonstração · dados fictícios');

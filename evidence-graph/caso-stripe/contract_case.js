@@ -16,9 +16,9 @@
 
   const contextualHelp={
     status:{
-      title:'Status da validação',
-      text:'A mudança está documentada nos contratos. Ainda falta verificar o comportamento de uma integração real.',
-      check:'Abra Preparar validação para usar o checklist de comparação.'
+      title:'Resultado da simulação',
+      text:'Uma execução diverge quando a saída obtida é diferente da esperada. A contagem inclui todos os cenários registrados para esta versão.',
+      check:'Abra “Execuções registradas” para conferir os totais de cada implementação e a saída do cenário selecionado.'
     },
     contract:{
       title:'Mudança no contrato',
@@ -27,13 +27,13 @@
     },
     impact:{
       title:'Impacto nas integrações',
-      text:'As fontes deste caso ainda não identificam quais integrações usam o campo. A mudança no contrato é conhecida e o impacto nessas integrações está em aberto.',
+      text:'A verificação em produção depende de uma execução de uma integração real que utilize o campo.',
       check:'Identifique uma integração que consulte o campo e confira o resultado esperado nas duas versões.'
     },
     versions:{
       title:'Versão do contrato',
       text:'O mapa mostra os campos documentados na versão selecionada. Uma integração pode usar outra versão.',
-      check:'Marque Comparar com a anterior para destacar a alteração no mesmo mapa.'
+      check:'Marque “Comparar com a anterior” para destacar a alteração no mesmo mapa.'
     },
     map:{
       title:'Como ler o mapa',
@@ -43,7 +43,7 @@
     evidence:{
       title:'O que sustenta a revisão',
       text:'Os contratos registram a mudança de estrutura. A verificação com uma integração real continua pendente.',
-      check:'Compare as versões e use Preparar validação para conferir o mesmo comportamento nas duas.'
+      check:'Compare as versões e use “Preparar validação” para conferir o mesmo comportamento nas duas.'
     },
     inventory:{
       title:'Itens do caso',
@@ -54,11 +54,6 @@
       title:'O que o assistente consulta',
       text:'O assistente responde sobre as evidências do caso selecionado. A pergunta e os fatos desse recorte são enviados ao provedor configurado.',
       check:'Abra as fontes citadas na resposta e confira se sustentam a conclusão.'
-    },
-    failure:{
-      title:'O que aconteceu no teste',
-      text:'O código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura. A execução terminou sem exceção.',
-      check:'Abra o resultado e compare a saída obtida com a esperada.'
     },
     test:{
       title:'Como interpretar o teste',
@@ -72,6 +67,13 @@
   }
 
   function helpContent(topic,reference){
+    if(topic==='failure'){
+      const {label,example}=runSelection(caseRelease());
+      const mismatches=example?.runs.filter(run=>!run.matches)||[];
+      return {title:'Divergência no cenário “'+label+'”',
+        text:mismatches.map(run=>run.name+' devolveu “'+run.actual+'”.').join(' '),
+        check:'Abra “Ver execução” para conferir a entrada e o resultado esperado.'};
+    }
     if(topic==='asset'){
       const asset=assets[reference];
       if(!asset)return null;
@@ -84,7 +86,7 @@
     }
     if(topic==='comparison')return {
       title:'Como comparar os contratos',
-      text:facts().migration_note,
+      text:(review()&&caseRelease().changeNote)||facts().migration_note,
       check:'Abra a fonte de cada versão para conferir o caminho e o escopo da resposta.'
     };
     if(topic==='relationship'){
@@ -102,7 +104,7 @@
       if(!row)return contextualHelp.test;
       return {
         title:row.label,
-        text:row.category==='robustness'?'A entrada está incompleta ou fora do formato esperado. O resultado esperado neste teste é pedir revisão.':'Este cenário compara o comportamento dos códigos usando um recorte de fatura fictícia.',
+        text:row.category==='robustness'?'A entrada está incompleta ou fora do formato esperado. A saída esperada é “Pedir revisão”.':'Este cenário compara o comportamento dos códigos usando um recorte de fatura fictícia.',
         check:'Abra a entrada nos cartões e compare o que era esperado com o resultado registrado.'
       };
     }
@@ -264,12 +266,19 @@
       `Obrigatório no contrato anterior: ${f.previous.required?'sim':'não'}.`,
       'Consumidores e responsáveis por integrações: UNKNOWN. Execução: NOT_VERIFIED.',
       'A ausência de consumidores no material não significa ausência de uso.','',
-      '## Orientação documental',f.migration_note,
+      '## Orientação documental',model?.versions.at(-1)?.changeNote||f.migration_note,
       `Caminho indicado: ${f.replacement_field.join('.')||'não informado'}. Sua presença foi conferida; equivalência não foi inferida.`,
       `Documentação: ${f.documentation_url}`,'','## Fontes'];
     for(const source of f.sources)lines.push(`- ${source.id}: ${source.url}`,`  Versão ${source.version}; SHA-256 ${source.sha256}; cópia local ${source.file}.`);
     lines.push('','## Recorte visível');
     if(snapshot.caseVersion)lines.push('Versão exibida no mapa: '+snapshot.caseVersion+'.');
+    if(model){
+      const release=caseRelease(),selection=runSelection(release);
+      lines.push('','## Resultado da simulação',selection.verdict+'.');
+      for(const row of release.execution?.byImplementation||[])lines.push(`- ${row.name}: ${row.diverged} de ${row.total} com divergência.`);
+      if(selection.label)lines.push('Cenário “'+selection.label+'”. '+(selection.example?.finding||'Sem execução registrada para este cenário nesta versão.'));
+      lines.push('','Produção: '+model.impact.status+'.','');
+    }
     lines.push(`Ativos: ${snapshot.ids.length}. Relações: ${snapshot.edgeIds.length}.`);
     for(const id of snapshot.edgeIds){const r=relations[id];lines.push(`- ${r.source} — ${r.kind} → ${r.target}; fontes: ${r.evidence_ids.join(', ')}.`);}
     lines.push('','## O que falta para avaliar impacto','Identificar sistemas reais que usam a resposta, a versão de API adotada e o uso do campo; obter um teste pertinente e o responsável.','As relações CONTAINS descrevem a estrutura de cada contrato, sem chamadas ou conexões operacionais entre versões.','Conferência documental limitada à presença do campo selecionado em JSON OpenAPI autocontido. Não executa oasdiff ou chamadas HTTP à API.');
@@ -359,6 +368,34 @@
     const versions=review().versions;
     return versions.find(version=>version.tag===EGGraph.snapshot().caseVersion)||versions.at(-1);
   }
+  function outcomeHeader(){
+    return `<section class="case-outcome" aria-label="Resultado da simulação">
+      <div class="case-outcome-line"><span>Simulação</span><strong data-execution-verdict></strong>
+        ${helpButton('status','Sobre o resultado da simulação')}</div>
+      <p><span data-scenario-label></span> <span data-execution-finding></span></p>
+    </section>`;
+  }
+  function runSelection(version){
+    const execution=version.execution;
+    if(!execution)return {label:'',verdict:'Sem execuções registradas',diverged:0};
+    const selected=window.EGConsumerDemo?.selection()||execution.id;
+    const example=execution.id===selected?execution:execution.otherExamples.find(item=>item.id===selected);
+    const label=example?.scenario||data.provenance.consumer_demo?.runs.find(row=>row.case_id===selected)?.label||selected;
+    const total=execution.byImplementation.reduce((n,row)=>n+row.total,0);
+    const diverged=execution.byImplementation.reduce((n,row)=>n+row.diverged,0);
+    const verdict=diverged===0
+      ? (total===1?'A execução conferiu com a expectativa':`As ${total} execuções conferiram com a expectativa`)
+      : `${diverged} de ${total} execuções ${diverged===1?'divergiu':'divergiram'} da expectativa`;
+    return {example,selected,label,total,diverged,verdict};
+  }
+  function syncOutcome(block,selection){
+    if(!block)return;
+    block.querySelector('[data-execution-verdict]').textContent=selection.verdict;
+    block.dataset.outcome=selection.diverged?'diverged':'matched';
+    block.querySelector('[data-scenario-label]').textContent=selection.label?'Cenário “'+selection.label+'”.':'';
+    block.querySelector('[data-execution-finding]').textContent=selection.example?.finding||
+      (selection.label?'Sem execução registrada para este cenário nesta versão.':'');
+  }
   function makeEvidencePanel(id,headingId,title){
     const section=document.createElement('section');
     section.id=id;
@@ -372,17 +409,20 @@
       <details data-evidence-type="contract">
         <summary><span>Contrato da API</span><small data-contract-origin></small></summary>
         <div class="case-record">
-          <dl><div><dt>Versão</dt><dd data-contract-version></dd></div><div><dt>Campo documentado</dt><dd><code data-contract-field></code></dd></div></dl>
+          <div class="case-help-anchor"><h3>Registro do contrato</h3>${helpButton('contract','Sobre o contrato')}</div><dl><div><dt>Versão</dt><dd data-contract-version></dd></div><div><dt>Campo documentado</dt><dd><code data-contract-field></code></dd></div></dl>
           <div class="case-evidence-links"><a data-contract-source target="_blank" rel="noopener noreferrer">Abrir fonte do contrato ↗</a><button type="button" class="text-btn" data-contract-detail>Examinar registro</button></div>
         </div>
       </details>
       <details data-evidence-type="execution">
         <summary><span>Execuções registradas</span><small data-execution-summary></small></summary>
-        <div class="case-record"><dl data-runs></dl></div>
+        <div class="case-record">
+          <h3>Resultados por implementação</h3><dl data-run-counts></dl>
+          <h3 data-run-scenario></h3><dl data-runs></dl>
+        </div>
       </details>
       <details data-evidence-type="impact">
-        <summary><span>Impacto em produção</span><small data-impact-status></small></summary>
-        <div class="case-record"><p data-impact-detail></p><button type="button" class="text-btn" data-case-validation>Preparar validação</button></div>
+        <summary><span>Verificação em produção</span><small data-impact-status></small></summary>
+        <div class="case-record"><p data-impact-detail></p><div class="case-help-anchor"><button type="button" class="text-btn" data-case-validation>Preparar validação</button>${helpButton('impact','Sobre a verificação em produção')}</div></div>
       </details>`;
     section.querySelector('[data-contract-detail]').addEventListener('click',()=>{
       const asset=data.assets.find(item=>item.kind==='api'&&item.version===caseRelease().tag);
@@ -392,8 +432,9 @@
     if(select)select.addEventListener('change',()=>{EGGraph.setCaseVersion(select.value);syncVersionControls();});
     return section;
   }
-  function syncEvidencePanel(section,version){
-    if(!section||section.dataset.release===version.tag)return;
+  function syncEvidencePanel(section,version,selection){
+    if(!section||(section.dataset.release===version.tag&&section.dataset.scenario===selection.selected))return;
+    section.dataset.scenario=selection.selected||'';
     section.dataset.release=version.tag;
     const model=review(),set=(selector,value)=>{section.querySelector(selector).textContent=value;};
     set('[data-contract-origin]',model.contractOrigin);
@@ -406,18 +447,20 @@
     set('[data-impact-detail]',model.impact.detail);
     const execution=version.execution;
     const records=section.querySelector('[data-evidence-type="execution"]');
-    records.hidden=!execution?.runs?.length;
-    if(!records.hidden){
-      const divergences=execution.runs.filter(run=>run.matches===false).length;
-      const total=execution.runs.length;
-      const summary=divergences?`${divergences} divergência${divergences===1?'':'s'}`:`${total} registro${total===1?'':'s'}`;
-      const badge=section.querySelector('[data-execution-summary]');
-      badge.textContent=execution.origin+' · '+summary;
-      badge.classList.toggle('case-divergence',divergences>0);
-      const pairs=[['Origem',execution.origin],['Cenário',execution.scenario],['Esperado',execution.expectation]];
-      section.querySelector('[data-runs]').innerHTML=pairs.map(([term,value])=>`<div><dt>${esc(term)}</dt><dd>${esc(value)}</dd></div>`).join('')+
-        execution.runs.map(run=>`<div><dt>${esc(run.name)}</dt><dd>${esc(run.actual)} <small class="case-run-status">${run.matches?'✓ Conforme':'× Diverge'}</small></dd></div>`).join('');
+    records.hidden=!selection.total;
+    if(records.hidden)return;
+    set('[data-execution-summary]',`${selection.total} ${selection.total===1?'execução':'execuções'}`);
+    const counts=execution.byImplementation.map(row=>`<div><dt>${esc(row.name)}</dt><dd>${row.diverged} de ${row.total} com divergência</dd></div>`);
+    section.querySelector('[data-run-counts]').innerHTML=counts.join('');
+    set('[data-run-scenario]','Cenário “'+selection.label+'”');
+    const example=selection.example;
+    if(!example){
+      section.querySelector('[data-runs]').innerHTML='<div><dt>Execução</dt><dd>Sem registro nesta versão</dd></div>';
+      return;
     }
+    const pairs=[['Origem',execution.origin],['Esperado','“'+example.expectation+'”']];
+    section.querySelector('[data-runs]').innerHTML=pairs.map(([term,value])=>`<div><dt>${esc(term)}</dt><dd>${esc(value)}</dd></div>`).join('')+
+      example.runs.map(run=>`<div><dt>${esc(run.name)}</dt><dd>“${esc(run.actual)}” <small class="case-run-status">${run.matches?'✓ Conforme':'× Diverge'}</small></dd></div>`).join('');
   }
   function syncVersionControls(){
     if(!review()||!$('caseVersion'))return;
@@ -442,9 +485,11 @@
     $('graphReset').textContent='Focar contrato desta versão';
     $('caseSimulationMode').hidden=!snapshot.simulation;
     const runFailure=$('caseMapFailure');
-    if(runFailure)runFailure.hidden=!snapshot.simulation||!version.execution?.runs.some(run=>run.matches===false);
-    syncEvidencePanel($('caseEvidence'),version);
-    syncEvidencePanel($('contractComparison'),version);
+    const selection=runSelection(version);
+    if(runFailure)runFailure.hidden=!snapshot.simulation||!selection.example?.runs.some(run=>!run.matches);
+    for(const block of document.querySelectorAll('.case-outcome'))syncOutcome(block,selection);
+    syncEvidencePanel($('caseEvidence'),version,selection);
+    syncEvidencePanel($('contractComparison'),version,selection);
   }
   function renderVersionComparison(controls,workspace){
     const title=document.querySelector('#stripeReviewHeader .case-review-title');
@@ -462,20 +507,19 @@
         <details><summary>Orientação do caso</summary><p data-change-note></p></details>
       </section>`);
     if(hasInvoiceGuide()){
-      const failure=data.provenance.consumer_demo.runs.find(run=>run.case_id==='subscription-id'&&run.stage==='after'&&run.implementation==='legacy'&&!run.matches_expectation);
-      if(failure){
-        canvas.querySelector('.graph-canvas-head').insertAdjacentHTML('afterend',`
+      canvas.querySelector('.graph-canvas-head').insertAdjacentHTML('afterend',`
           <div id="caseMapFailure" class="case-map-failure" hidden>
             <span class="case-failure-icon" aria-hidden="true">×</span>
             <div class="case-help-anchor"><strong>Divergência na simulação</strong>${helpButton('failure','Sobre a divergência registrada')}</div>
             <button type="button" id="caseMapFailureLink" class="text-btn">Ver execução</button>
           </div>`);
-        $('caseMapFailureLink').addEventListener('click',()=>openSimulationResult(failure.case_id));
-      }
+      $('caseMapFailureLink').addEventListener('click',()=>openSimulationResult());
     }
     workspace.after(makeEvidencePanel('caseEvidence','caseEvidenceTitle','Evidências'));
     document.addEventListener('eg:graphpaint',syncVersionControls);
     document.addEventListener('eg:view',syncVersionControls);
+    document.addEventListener('eg:example',syncVersionControls);
+    document.addEventListener('eg:example-restored',syncVersionControls);
     syncVersionControls();
   }
   function openSimulationResult(example=window.EGConsumerDemo.selection()){
@@ -484,22 +528,15 @@
     emit('example');
     openReview('consumerDemoTitle');
   }
-  function reviewStatus(f){
-    const needsValidation=f.consumer_coverage==='UNKNOWN'||f.consumer_runtime_result==='NOT_VERIFIED';
-    return {
-      impact:needsValidation?'Impacto a verificar':'Consultar evidências',
-      label:needsValidation?'Validação pendente':'Validação a revisar'
-    };
-  }
   function caseOperation(f){
     return `<code>${esc(f.method)} ${esc(f.endpoint)}</code> <span>HTTP ${esc(f.response_status)}</span>`;
   }
   function renderCaseActions(f){
     const dates=f.sources.map(source=>versionLabel(source.version));
     const checklist=[
-      `Identifique quais integrações usam o campo ${f.field.join('.')} nessa operação.`,
+      `Identifique quais integrações usam o campo “${f.field.join('.')}” nessa operação.`,
       'Registre qual comportamento de negócio precisa ser preservado e selecione uma entrada representativa.',
-      `Execute a mesma verificação em uma integração autorizada com as versões ${dates[0]} e ${dates[1]}.`,
+      `Execute a mesma verificação em uma integração autorizada com as versões “${dates[0]}” e “${dates[1]}”.`,
       'Anexe os resultados à revisão e registre a decisão com a equipe responsável.'
     ];
     const checklistText=[f.title,`${f.method} ${f.endpoint} · HTTP ${f.response_status}`,'',
@@ -579,7 +616,6 @@
     document.body.classList.add('case-explained');
     const map=$('lineageView');
     const heading=map.querySelector('.page-head');
-    const status=reviewStatus(f);
     const title=document.createElement('h2');
     title.id='caseMapTitle';
     title.textContent=heading.querySelector('h1').textContent;
@@ -600,11 +636,7 @@
             <button type="button" id="reviewPublicCase" class="secondary">Ver evidências</button>
           </div>
         </div>
-        <dl class="case-review-facts">
-          <div><dt class="case-help-anchor">Contrato ${helpButton('contract','Sobre o contrato')}</dt><dd>${esc(review().contractOrigin)}</dd></div>
-          <div><dt class="case-help-anchor">Integrações ${helpButton('impact','Sobre o impacto nas integrações')}</dt><dd>${esc(status.impact)}</dd></div>
-          <div><dt class="case-help-anchor">Validação ${helpButton('status','Sobre o status da validação')}</dt><dd class="case-review-state">${esc(status.label)}</dd></div>
-        </dl>
+        ${outcomeHeader()}
       </section>`);
     const controls=map.querySelector('.graph-context-bar');
     controls.querySelector('label').hidden=true;
@@ -669,12 +701,13 @@
       row.className='case-help-anchor';
       label.before(row);
       row.append(label);
+      overview.insertAdjacentHTML('beforeend',outcomeHeader());
       row.insertAdjacentHTML('beforeend',helpButton('evidence','Sobre as evidências da mudança'));
     }
     $('scopeNote').insertAdjacentHTML('afterend',`
       ${review()?'':`<dl class="case-findings">
         <div><dt>Contrato público</dt><dd>O contrato de <code>${esc(f.method)} ${esc(f.endpoint)}</code> deixou de declarar <code>${esc(f.field.join('.'))}</code> no objeto da resposta JSON ${esc(f.response_status)}.</dd></div>
-        <div><dt>Impacto real</dt><dd>Desconhecido. Falta verificar quais integrações usam o campo.</dd></div>
+        <div><dt>Verificação em produção</dt><dd>Sem execução registrada.</dd></div>
         <div><dt>Próxima verificação</dt><dd>Teste a mesma expectativa nas duas versões da API com uma integração autorizada que use o campo.</dd></div>
       </dl>`}
       <div class="case-evidence-links">
@@ -714,7 +747,9 @@
       if(review()){
         const section=makeEvidencePanel('contractComparison','contractComparisonTitle','Evidências');
         document.querySelector('.analysis-view-tabs').after(section);
-        syncEvidencePanel(section,caseRelease());
+        const version=caseRelease(),selection=runSelection(version);
+        syncOutcome($('analysisView').querySelector('.case-outcome'),selection);
+        syncEvidencePanel(section,version,selection);
         return;
       }
       const section=document.createElement('section');section.id='contractComparison';section.className='contract-comparison';section.setAttribute('aria-label','Antes e depois do contrato');
@@ -801,7 +836,7 @@
       }
     });
     $('analysisToGraph').addEventListener('click',()=>{$('graphScope').value='all';$('graphTechnical').checked=true;EGGraph.repaint();});
-    document.querySelector('#aboutDialog .dialog-body').innerHTML=review()?`<p>${esc(review().name)} · ${esc(review().contractOrigin)}</p><p>${esc(review().impact.detail)}</p>`:'<p>Este espaço apresenta contratos preservados e a conferência local dos campos declarados. O impacto em integrações reais continua desconhecido.</p>';
+    document.querySelector('#aboutDialog .dialog-body').innerHTML=review()?`<p>${esc(review().name)} · ${esc(review().contractOrigin)}</p><p>${esc(review().impact.detail)}</p>`:'<p>Este espaço apresenta contratos preservados e a conferência local dos campos declarados. As fontes deste caso não incluem execuções de integrações em produção.</p>';
     renderCase();renderCaseInspector();updateCaseNotice();
   });
   document.addEventListener('eg:analysis',renderCase);

@@ -69,6 +69,11 @@
     if(['service','pipeline','api'].includes(a.kind))return `${{service:'Serviço',pipeline:'Pipeline',api:'API'}[a.kind]} · ${topic}`;
     return ({agent:'Agente',model:'Modelo',dashboard:'Painel',application:'Portal',mcp_tool:'Ferramenta',mcp_server:'Servidor MCP',identity:'Identidade'}[a.kind]||'Ativo')+' · '+(domainNames[a.domain]||a.domain)+(bits[2]?` ${names[bits[2]]||bits[2]}`:'');
   };
+  function describeRelation(r){
+    const source=label(assets[r.source]),target=label(assets[r.target]);
+    const verb=relationLabel(r).toLowerCase();
+    return review()?`“${source}” ${verb} “${target}”`:`${source} ${verb} ${target}`;
+  }
   function svgEl(tag,attrs={},text){const e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text!==undefined)e.textContent=text;return e;}
   function addText(g,x,y,text,cls){const t=svgEl('text',{x,y,class:cls},text);g.appendChild(t);return t;}
   function short(text,n=24){return text.length>n?text.slice(0,n-1)+'…':text;}
@@ -191,7 +196,7 @@
     activeColumns.forEach((column,i)=>{scene.appendChild(svgEl('rect',{x:12+i*DX,y:14,width:DX-10,height:graphHeight-14,rx:10,class:'graph-lane'}));addText(scene,24+i*DX,35,column===4&&shown.some(a=>a.kind==='column')?'CAMPOS, MODELOS & PAINÉIS':headings[column],'lane-title');});
     for(const r of links){
       const type=edgeType(r),path=route(r),source=positions[r.source],target=positions[r.target];
-      const g=svgEl('g',{'data-edge':r.id,class:'graph-edge-group',role:'button',tabindex:-1,'aria-label':`${label(assets[r.source])} ${relationLabel(r)} ${label(assets[r.target])}`});
+      const g=svgEl('g',{'data-edge':r.id,class:'graph-edge-group',role:'button',tabindex:-1,'aria-label':describeRelation(r)});
       g.appendChild(svgEl('path',{d:path,class:`graph-edge ${type}`,'marker-end':`url(#arr-${type})`}));
       g.appendChild(svgEl('path',{d:path,class:'edge-hit'}));
       g.appendChild(svgEl('title',{},`${label(assets[r.source])} → ${label(assets[r.target])} · ${relationLabel(r)}`));
@@ -241,7 +246,7 @@
       left:boxes.some(b=>b.x<0),right:boxes.some(b=>b.right>v.clientWidth),up:boxes.some(b=>b.y<0),down:boxes.some(b=>b.bottom>v.clientHeight)};
   }
   function transform(){const g=$('graphScene');if(g)g.setAttribute('transform',`translate(${tx},${ty}) scale(${zoom})`);$('graphZoomLabel').textContent=Math.round(zoom*100)+'%';
-    const s=viewportState();$('graphViewportStatus').textContent=s.whole===shown.length?`${shown.length} ativos inteiros na área visível.`:`${s.whole} de ${shown.length} ativos inteiros na área visível. Use as setas, Ajustar tudo ou Lista de conexões para ver o restante.`;
+    const s=viewportState();$('graphViewportStatus').textContent=s.whole===shown.length?`${shown.length} ativos inteiros na área visível.`:`${s.whole} de ${shown.length} ativos inteiros na área visível. Use as setas, “Ajustar tudo” ou “Lista de conexões” para ver o restante.`;
     $('graphPanControls').querySelectorAll('[data-pan]').forEach(b=>b.disabled=!s[b.dataset.pan]);
   }
   function moveMap(direction){const s=viewportState();if(!s[direction])return;if(direction==='left')tx+=s.width*.65;if(direction==='right')tx-=s.width*.65;if(direction==='up')ty+=s.height*.65;if(direction==='down')ty-=s.height*.65;transform();}
@@ -275,7 +280,7 @@
     if(a.id===result.change.target)html+='<div class="inspector-consumers"><h3>Consumidores em análise</h3>'+visibleRows().map(r=>`<button data-select-node="${esc(r.consumer)}"><i class="state-dot ${IMPACT[r.impact][1]}"></i><span>${esc(r.name)}<small>${esc(IMPACT[r.impact][0])}</small></span><b>↗</b></button>`).join('')+'</div>';
     if(!positions[selected])html+='<p class="local-note">O ativo selecionado está fora deste recorte. Use “Focar este ativo” para localizá-lo.</p>';
     const adjacent=links.filter(r=>r.source===a.id||r.target===a.id);
-    if(adjacent.length)html+='<details class="inspector-connections"><summary>Conexões com evidências ('+adjacent.length+')</summary>'+adjacent.map(r=>`<button class="text-btn" data-relation="${esc(r.id)}">${esc(label(assets[r.source]))} ${esc(relationLabel(r).toLowerCase())} ${esc(label(assets[r.target]))}</button>`).join('')+'</details>';
+    if(adjacent.length)html+='<details class="inspector-connections"><summary>Conexões com evidências ('+adjacent.length+')</summary>'+adjacent.map(r=>`<button class="text-btn" data-relation="${esc(r.id)}">${esc(describeRelation(r))}</button>`).join('')+'</details>';
     html+='<p class="inspector-hint">Clique em um nó para destacar suas conexões. Duplo clique para abrir sua vizinhança.</p>';
     $('graphInspector').innerHTML=html;emit('graphinspect');
   }
@@ -347,7 +352,7 @@
   function currentAnalysis(id){$('changeSelect').value=id;meta();openAnalysis();$('graphChange').value=id;}
   // Explicit bridge: selection and filtered IDs are shared by the two representations.
   window.EGGraph={
-    label,kindLabel,relationLabel,technicalName,sizeLabel,caseStatus,caseAssetVersion,setCaseVersion,setComparison,setSimulation,select,focus,openEdge,
+    label,kindLabel,relationLabel,describeRelation,technicalName,sizeLabel,caseStatus,caseAssetVersion,setCaseVersion,setComparison,setSimulation,select,focus,openEdge,
     snapshot:()=>({root,selected,custom,caseVersion,comparison,simulation,expanded:[...expanded],ids:shown.map(a=>a.id),edgeIds:links.map(r=>r.id)}),
     restore:state=>{
       const version=versionByValue(state.caseVersion)||latest();
