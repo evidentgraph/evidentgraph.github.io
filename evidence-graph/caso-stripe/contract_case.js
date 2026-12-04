@@ -138,7 +138,7 @@
     const workspace=map.querySelector('.graph-workspace');
     const guide=document.createElement('p');
     guide.className='case-map-guide';
-    guide.innerHTML='<strong>Como ler as setas</strong> Do contrato para o campo, a seta mostra onde a informação está descrita. Do código para o campo, mostra onde o exemplo procura a assinatura. Selecione um bloco para ver o que ele representa.';
+    guide.innerHTML='<strong>Como ler as setas</strong> Do contrato para o campo, a seta tracejada mostra onde a informação está descrita. Do código para o campo, a seta contínua mostra onde o exemplo procura a assinatura. Selecione um bloco para ver o que ele representa.';
     controls.before(guide);
     const tools=document.createElement('details');
     tools.className='case-map-tools';

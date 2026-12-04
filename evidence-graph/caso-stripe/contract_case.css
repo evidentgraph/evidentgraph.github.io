@@ -20,6 +20,8 @@
 .case-explained #graphInspector .inspector-main-action,
 .case-explained #graphInspector .inspector-hint{display:none}
 .case-explained .graph-orientation:not(:has([data-pan]:enabled)){display:none}
+.case-explained #lineageSvg .graph-edge-group:not(.edge-selected):not(:hover) .graph-edge{stroke:#637b95;stroke-width:1.55;opacity:.82}
+.case-explained #lineageSvg :is(#arr-dependency,#arr-structure) path{fill:#637b95}
 .case-explained #lineageView > [data-assistant-mount]{margin-top:16px}
 .conclusion.case-overview{display:block;border-color:#b8cbe1;border-left-color:#4677ab;background:#f0f5fb;color:#294264}
 .case-findings{display:grid;gap:10px;margin:12px 0 16px;font-size:14px;line-height:1.45}
