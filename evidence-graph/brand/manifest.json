@@ -14,7 +14,7 @@
   ],
   "scope": "Visual identity, theme controls and shared workspace assets for the public website.",
   "files_sha256": {
-    "brand.css": "2681b9d4ddca7877544ecedf92539f62efaac68b594a32044140b0276116f9f7",
+    "brand.css": "9a248d8292477841f632ac04bb2653045a3ea6611006018eb0475b3de18f96de",
     "favicon.svg": "e4fd1542565591fd2f4e8b2065bdb1fbc23b97853e28af447a392ae7feb88954",
     "fenda-white.svg": "b343b52e2c855e95c48fbfaafb41b979954d0a85c2d7f8b8e0d943d1622bae54",
     "fenda.svg": "781c6950129b5f8e1e0cc596f46b5cd67b0a1e178e7d153b7cab43382b00f04d",
@@ -27,7 +27,7 @@
     "assistant.css": "150488b5fa7af242ad39fef7b4fe37f72ec8a8aac86df7630997a12af0d3ebc1",
     "theme.css": "83ddbac11dd234515caf86fad862424d1b7435dcb12d69cf33225883ff0b2eb4",
     "theme.js": "ae253b22efec64fded4c0046032f59831867083cc3d4b0c3dd5639ba4550c43b",
-    "entry-navigation.js": "e88426636aeb0b3a4d31d91acda8372818a7c4374b108a4aac9454db09218990",
+    "entry-navigation.js": "baf795475d528aba3be8c5a70ef8cff8d3531fb015af6c85cb9939f8bd0f0cce",
     "assistant.js": "34ccfb432320a649b672f73c04e28fb695a3a38d4c2a7110a33d953a683b3275"
   }
 }

@@ -137,10 +137,96 @@
     for(const [key,value] of Object.entries(values))if(value!=='')url.searchParams.set('eg_'+key,value);
     return url;
   }
+  // Keep the public entry URL short while comparing the full, normalized view state.
+  let lastRoute='', lastPanel='', traversing=false;
+  const webHistory=location.protocol==='http:'||location.protocol==='https:';
+  function panelState(){
+    return [window.EGContractCase?.navigationState?.(),$('aboutDialog').open?'about':''].filter(Boolean).join(',');
+  }
+  function restorePanels(state){
+    const panels=state.split(',');
+    window.EGContractCase?.restoreNavigation?.(panels.filter(name=>name!=='about').join(','));
+    const about=$('aboutDialog');
+    if(about.open&&!panels.includes('about'))about.close();
+    if(!about.open&&panels.includes('about'))about.showModal();
+  }
+  function previousAppPage(){
+    const nav=window.navigation;
+    const previous=nav?.entries?.()[nav.currentEntry?.index-1];
+    if(nav?.currentEntry)return Boolean(previous?.url&&new URL(previous.url).origin===location.origin);
+    return history.length>1&&Boolean(document.referrer)&&new URL(document.referrer).origin===location.origin;
+  }
+  function updateParentLink(){
+    const link=$('workspaceHome');
+    if(!link)return;
+    if(view==='governance'){
+      const aurora=document.querySelector('[data-case-link="aurora"]');
+      if(aurora)link.href=aurora.href;
+      return;
+    }
+    const target=routeURL();
+    target.hash='';
+    for(const key of ['detail','detailKind','evidence','example'])target.searchParams.delete('eg_'+key);
+    target.searchParams.set('eg_view','lineage');
+    link.href=target.href;
+  }
   function recordRoute(replace=false){
-    if(!navigationReady||restoring||!['http:','https:'].includes(location.protocol))return;
-    const url=routeURL();if(url.href===location.href)return;
-    history[replace?'replaceState':'pushState'](null,'',url.href);
+    if(!navigationReady||restoring||traversing||!webHistory)return;
+    const url=routeURL(), panel=panelState();
+    if(url.href===lastRoute&&panel===lastPanel)return;
+    const previous=history.state?.egWorkspace||{};
+    const nextDetail=url.searchParams.get('eg_detail');
+    const hadDetail=lastRoute&&new URL(lastRoute).searchParams.has('eg_detail');
+    // An externally shared record has no workspace underneath it in this tab.
+    // Keep edits to that record in its own entry so closing it can cleanly reveal the view.
+    if(entryView&&nextDetail&&hadDetail&&!previous.detailSteps)replace=true;
+    const state=replace?{...previous}:{
+      canReturn:true, parentRoute:lastRoute, parentPanel:lastPanel,
+      detailSteps:0
+    };
+    if(!replace&&nextDetail)state.detailSteps=hadDetail?(previous.detailSteps||0)+1:1;
+    state.panel=panel;
+    // Local-only panels can change without expanding a clean URL or altering a shared link.
+    const address=url.href===lastRoute?location.href:url.href;
+    history[replace?'replaceState':'pushState']({...history.state,egWorkspace:state},'',address);
+    lastRoute=url.href;lastPanel=panel;
+    updateParentLink();
+  }
+  function returnSteps(steps){
+    if(traversing)return;
+    clearTimeout(navigationTimer);
+    traversing=true;
+    history.go(-steps);
+  }
+  function followParent(replace=false){
+    const link=$('workspaceHome'),target=new URL(link.href);
+    if(!webHistory||target.pathname!==location.pathname){
+      location[replace?'replace':'assign'](target.href);
+      return;
+    }
+    // Use the live map (including filters and version) and keep the crumb a real link.
+    if($('detailDialog').open)$('detailDialog').close();
+    window.EGConsumerDemo?.restore('');
+    setView('lineage');
+    clearTimeout(navigationTimer);recordRoute(replace);
+    const main=$('main');main.focus({preventScroll:true});main.scrollIntoView({block:'start'});
+  }
+  function workspaceBack(){
+    if(traversing)return;
+    clearTimeout(navigationTimer);
+    recordRoute();
+    if(webHistory&&history.state?.egWorkspace?.canReturn){returnSteps(1);return;}
+    if($('detailDialog').open){
+      $('detailDialog').close();detailContext=null;recordRoute(true);return;
+    }
+    if(view==='analysis'&&window.EGConsumerDemo?.sharedSelection?.()){
+      window.EGConsumerDemo.restore('');recordRoute(true);
+      const title=$('analysisView').querySelector('h1');
+      title.tabIndex=-1;title.focus();return;
+    }
+    if(view==='analysis'||view==='inventory'){followParent(true);return;}
+    const home=document.querySelector('.brand-home');
+    if(home)location.assign(home.href);
   }
   function scheduleRoute(replace=false){
     if(!navigationReady||restoring)return;
@@ -195,12 +281,20 @@
         const ev=Array.from($('detailBody').querySelectorAll('[data-evidence-id]')).find(el=>el.dataset.evidenceId===s.detail.evidence);
         if(ev){detailContext.evidence=s.detail.evidence;ev.open=true;ev.querySelector('summary').focus();ev.scrollIntoView?.({block:'nearest'});}
       }
-    }finally{restoring=false;}
+      restorePanels(history.state?.egWorkspace?.panel||'');
+    }finally{
+      restoring=false;traversing=false;
+      lastRoute=routeURL().href;lastPanel=panelState();
+      updateParentLink();
+    }
   }
   function initializeNavigation(){
     if(navigationReady)return;
     navigationReady=true;restoreRoute();
-    if(!entryView)recordRoute(true);
+    if(webHistory){
+      const state=history.state?.egWorkspace||{canReturn:previousAppPage(),panel:lastPanel};
+      history.replaceState({...history.state,egWorkspace:state},'',entryView?location.href:lastRoute);
+    }
     if(entryView){
       for(const link of document.querySelectorAll('[data-demo-entry]'))link.href=link.dataset.demoEntry;
       document.querySelector('.skip').addEventListener('click',event=>{
@@ -216,10 +310,45 @@
     document.addEventListener('input',e=>{if(['search','inventorySearch'].includes(e.target.id))scheduleRoute(true);});
     document.addEventListener('click',e=>{if(e.target.closest('#prevPage,#nextPage'))scheduleRoute();});
     window.addEventListener('popstate',restoreRoute);
+    window.addEventListener('pageshow',()=>{traversing=false;});
+    const backButton=$('workspaceBack');
+    if(backButton){
+      backButton.addEventListener('click',workspaceBack);
+      backButton.disabled=false;
+    }
+    $('workspaceHome')?.addEventListener('click',event=>{
+      if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();followParent();
+    });
+    const recordPanel=()=>{clearTimeout(navigationTimer);recordRoute();};
+    const dismissPanel=()=>{
+      if(restoring||traversing||!webHistory)return;
+      const recorded=history.state?.egWorkspace;
+      if(recorded?.parentRoute===routeURL().href&&recorded.parentPanel===panelState())returnSteps(1);
+      else recordPanel();
+    };
+    document.addEventListener('eg:casepanel',recordPanel);
+    document.addEventListener('eg:casepanelreplace',()=>{
+      clearTimeout(navigationTimer);
+      // A disclosure belongs to its current view. A pending transition to a new view needs its own entry.
+      recordRoute(routeURL().href===lastRoute);
+    });
+    document.addEventListener('eg:paneldismissed',dismissPanel);
+    $('aboutBtn').addEventListener('click',recordPanel);
+    $('closeAbout').addEventListener('click',dismissPanel);
+    $('aboutDialog').addEventListener('cancel',event=>{
+      event.preventDefault();$('aboutDialog').close();dismissPanel();
+    });
     // Commit dismissal before an immediate reload can restore the previous dialog URL.
-    const dismissDetailRoute=()=>{detailContext=null;recordRoute();};
-    $('closeDetail').addEventListener('click',dismissDetailRoute);
-    $('detailDialog').addEventListener('cancel',dismissDetailRoute);
+    const dismissDetailRoute=()=>{if(restoring||traversing)return;detailContext=null;recordRoute();};
+    const explicitDismiss=()=>{
+      const steps=history.state?.egWorkspace?.detailSteps;
+      if(webHistory&&steps>0){returnSteps(steps);return;}
+      if(entryView){detailContext=null;recordRoute(true);return;}
+      dismissDetailRoute();
+    };
+    $('closeDetail').addEventListener('click',explicitDismiss);
+    $('detailDialog').addEventListener('cancel',explicitDismiss);
     $('detailDialog').addEventListener('close',()=>{if(!$('detailDialog').open)dismissDetailRoute();});
     $('detailBody').addEventListener('toggle',e=>{
       if(!detailContext||!e.target.matches('[data-evidence-id]'))return;
@@ -231,7 +360,11 @@
     const copyLink=async()=>{
       let message;
       try{await navigator.clipboard.writeText(routeURL().href);message=$('detailDialog').open?'Link copiado. Reabre este detalhe e a evidência selecionada. Notas continuam locais.':'Link copiado. Ele reabre esta vista, a seleção e os filtros. Notas continuam locais.';}
-      catch{clearTimeout(navigationTimer);recordRoute(true);message='Copie o endereço na barra do navegador. Notas continuam locais.';}
+      catch{
+        clearTimeout(navigationTimer);recordRoute(true);
+        if(webHistory)history.replaceState(history.state,'',routeURL().href);
+        message='Copie o endereço na barra do navegador. Notas continuam locais.';
+      }
       if($('detailDialog').open)$('detailShareStatus').textContent=message;else notify(message);
     };
     $('copyContextLink').addEventListener('click',copyLink);$('copyDetailLink').addEventListener('click',copyLink);

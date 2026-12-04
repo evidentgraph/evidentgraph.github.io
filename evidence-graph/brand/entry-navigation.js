@@ -35,6 +35,13 @@
     else button.removeAttribute('aria-current');
   }
   document.getElementById('breadcrumb').textContent = titles[view];
+  const workspaceHome = new URL(stripe ? '/stripe/' : '/aurora/', location.origin);
+  if (stripe) {
+    for (const key of ['eg_api', 'eg_version', 'eg_compare']) {
+      if (params.has(key)) workspaceHome.searchParams.set(key, params.get(key));
+    }
+  }
+  document.getElementById('workspaceHome').href = workspaceHome.href;
   if (stripe) {
     const orders = params.get('eg_api') === 'orders';
     document.getElementById('contextName').textContent = orders ? 'Pedidos · Exemplo sintético' : 'Faturas · Stripe';

@@ -339,13 +339,17 @@
     const explanation=document.querySelector('.inspector-impact p');
     if(explanation)explanation.textContent='Consumidores desconhecidos. Consulte o contrato e a orientação documental antes de investigar uma integração.';
   }
-  function openReview(headingId){
+  function openReview(headingId,recordType='contract'){
     if($('detailDialog').open)$('detailDialog').close();
     if($('analysisView').hidden)setView('analysis');
+    if(headingId==='contractComparisonTitle'&&review()){
+      $('contractComparison').querySelector(`[data-evidence-type="${recordType}"]`).open=true;
+    }
     const heading=$(headingId);
     heading.tabIndex=-1;
     heading.focus({preventScroll:true});
     heading.scrollIntoView({block:'start',behavior:'auto'});
+    emit('casepanel');
   }
   function updateCaseNotice(){
     if(isCase()&&!review())$('contractCaseNotice').hidden=!$('analysisView').hidden;
@@ -396,6 +400,39 @@
     block.querySelector('[data-execution-finding]').textContent=selection.example?.finding||
       (selection.label?'Sem execução registrada para este cenário nesta versão.':'');
   }
+  // Only UI identifiers belong in a history entry. Questions and checklist text stay out.
+  const caseDialogs={guide:'caseDemoDialog',validation:'caseValidationDialog'};
+  const restoredDisclosures=new WeakMap();
+  let initialPanelState='';
+  function activeDisclosures(){
+    const panel=view==='analysis'?$('contractComparison'):view==='lineage'?$('caseEvidence'):null;
+    return panel?.querySelectorAll('details[data-evidence-type]')||[];
+  }
+  function navigationState(){
+    if(!$('caseDemoDialog'))return initialPanelState;
+    const items=Array.from(activeDisclosures()).filter(item=>item.open).map(item=>item.dataset.evidenceType);
+    for(const [name,id] of Object.entries(caseDialogs)){
+      if($(id)?.open)items.push(name);
+    }
+    return items.join(',');
+  }
+  function restoreNavigation(value=''){
+    if(!$('caseDemoDialog')){initialPanelState=value;return;}
+    const items=new Set(value.split(','));
+    for(const item of activeDisclosures()){
+      const open=items.has(item.dataset.evidenceType);
+      if(item.open!==open){restoredDisclosures.set(item,open);item.open=open;}
+    }
+    for(const [name,id] of Object.entries(caseDialogs)){
+      const dialog=$(id);
+      if(dialog.open&&!items.has(name))dialog.close();
+      if(!dialog.open&&items.has(name))dialog.showModal();
+    }
+  }
+  function openCaseDialog(id){
+    $(id).showModal();
+    emit('casepanel');
+  }
   function makeEvidencePanel(id,headingId,title){
     const section=document.createElement('section');
     section.id=id;
@@ -424,6 +461,13 @@
         <summary><span>Verificação em produção</span><small data-impact-status></small></summary>
         <div class="case-record"><p data-impact-detail></p><div class="case-help-anchor"><button type="button" class="text-btn" data-case-validation>Preparar validação</button>${helpButton('impact','Sobre a verificação em produção')}</div></div>
       </details>`;
+    section.addEventListener('toggle',event=>{
+      const item=event.target;
+      if(!item.matches('details[data-evidence-type]'))return;
+      const restored=restoredDisclosures.get(item);
+      restoredDisclosures.delete(item);
+      if(restored!==item.open && !section.closest('[hidden]'))emit('casepanelreplace');
+    },true);
     section.querySelector('[data-contract-detail]').addEventListener('click',()=>{
       const asset=data.assets.find(item=>item.kind==='api'&&item.version===caseRelease().tag);
       if(asset)openDetails(asset.id,true);
@@ -572,11 +616,16 @@
       </dialog>`));
     for(const id of ['caseValidationDialog','caseDemoDialog']){
       const dialog=$(id);
-      dialog.querySelector('[data-case-close]').addEventListener('click',()=>dialog.close());
+      function dismiss(){
+        dialog.close();
+        emit('paneldismissed');
+      }
+      dialog.querySelector('[data-case-close]').addEventListener('click',dismiss);
+      dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
     }
-    $('openCaseGuide').addEventListener('click',()=>$('caseDemoDialog').showModal());
+    $('openCaseGuide').addEventListener('click',()=>openCaseDialog('caseDemoDialog'));
     $('main').addEventListener('click',event=>{
-      if(event.target.closest('[data-case-validation]'))$('caseValidationDialog').showModal();
+      if(event.target.closest('[data-case-validation]'))openCaseDialog('caseValidationDialog');
     });
     $('copyCaseChecklist').addEventListener('click',async()=>{
       try{
@@ -606,9 +655,9 @@
       $('caseDemoDialog').close();
       if(hasInvoiceGuide())openSimulationResult();
       else{
-        openReview('contractComparisonTitle');
+        openReview('contractComparisonTitle','execution');
         const disclosure=$('contractComparison').querySelector('[data-evidence-type="execution"]');
-        disclosure.open=true;disclosure.querySelector('summary').focus();
+        disclosure.querySelector('summary').focus();
       }
     });
   }
@@ -719,10 +768,7 @@
       const button=e.target.closest('[data-case-section]');
       if(!button)return;
       if(button.id==='caseSimulationLink')openSimulationResult();
-      else {
-        if(review())$('contractComparison').querySelector('[data-evidence-type="contract"]').open=true;
-        openReview(button.dataset.caseSection);
-      }
+      else openReview(button.dataset.caseSection);
     });
     const views=analysis.querySelector('.analysis-view-tabs');
     views.querySelector('.selected').hidden=true;
@@ -830,7 +876,6 @@
         if(review()){
           const reference=assets[detailContext?.id];
           if(reference?.version)EGGraph.setCaseVersion(reference.version);
-          $('contractComparison').querySelector('[data-evidence-type="contract"]').open=true;
         }
         openReview(button.dataset.caseReturn);
       }
@@ -838,9 +883,10 @@
     $('analysisToGraph').addEventListener('click',()=>{$('graphScope').value='all';$('graphTechnical').checked=true;EGGraph.repaint();});
     document.querySelector('#aboutDialog .dialog-body').innerHTML=review()?`<p>${esc(review().name)} · ${esc(review().contractOrigin)}</p><p>${esc(review().impact.detail)}</p>`:'<p>Este espaço apresenta contratos preservados e a conferência local dos campos declarados. As fontes deste caso não incluem execuções de integrações em produção.</p>';
     renderCase();renderCaseInspector();updateCaseNotice();
+    if(initialPanelState){restoreNavigation(initialPanelState);initialPanelState='';}
   });
   document.addEventListener('eg:analysis',renderCase);
   document.addEventListener('eg:view',updateCaseNotice);
   document.addEventListener('eg:graphinspect',renderCaseInspector);
-  window.EGContractCase={report:caseReport,helpButton};
+  window.EGContractCase={report:caseReport,helpButton,navigationState,restoreNavigation};
 })();

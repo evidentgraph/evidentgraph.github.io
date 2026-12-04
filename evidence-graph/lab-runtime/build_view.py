@@ -44,7 +44,6 @@ def build(run_path: Path, out: Path, preview: Path = PREVIEW) -> dict:
     texts['app.js'] = replace_once(texts['app.js'], "const SCENARIOS = {", "const SCENARIOS = {'LAB-001':'Remover cliente_id · coleta v1/v2',")
     texts['app.js'] = replace_once(texts['app.js'], "data.synthetic!==true||", "(data.synthetic!==true&&data.provenance?.kind!=='l1_capture')||")
     html = texts['index.html']
-    html = replace_once(html, '<div>Grupo Aurora <span class="slash">', '<div><span id="contextName">Grupo Aurora</span> <span class="slash">')
     html = replace_once(html, '<nav aria-label="Navegação principal">', '<label class="workspace-picker" for="workspaceSource">Fonte de evidências<select id="workspaceSource"><option value="lab">Aurora Lab</option><option value="aurora">Grupo Aurora</option></select></label><nav aria-label="Navegação principal">')
     html = replace_once(html, '<div id="loadStatus"', '<div id="captureNotice" class="capture-notice" hidden></div><div id="loadStatus"')
     html = replace_once(html, '</head>', '<script src="lab_view.js" defer></script><link rel="stylesheet" href="lab_view.css"></head>')

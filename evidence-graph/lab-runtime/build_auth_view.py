@@ -27,7 +27,6 @@ def build(run_path: Path, out: Path) -> dict:
     texts['app.js']=replace_once(texts['app.js'],'const SCENARIOS = {',"const SCENARIOS = {'AUTH-001':'Permissão e mudança de contrato · v1/v2',")
     texts['app.js']=replace_once(texts['app.js'],'data.synthetic!==true||',"(data.synthetic!==true&&data.provenance?.kind!=='l5_capture')||")
     html=texts['index.html']
-    html=replace_once(html,'<div>Grupo Aurora <span class="slash">','<div><span id="contextName">Grupo Aurora</span> <span class="slash">')
     html=replace_once(html,'<nav aria-label="Navegação principal">','<label class="workspace-picker" for="workspaceSource">Fonte de evidências<select id="workspaceSource"><option value="access">Aurora Acesso</option><option value="aurora">Grupo Aurora</option></select></label><nav aria-label="Navegação principal">')
     html=replace_once(html,'<div id="loadStatus"','<div id="captureNotice" class="capture-notice" hidden></div><div id="loadStatus"')
     html=replace_once(html,'</head>','<link rel="stylesheet" href="auth_view.css"><script src="auth_view.js" defer></script></head>')

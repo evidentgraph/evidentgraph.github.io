@@ -192,7 +192,7 @@ def build(reference: Path, out: Path) -> dict:
         'window.EG_SOURCE=Object.hasOwn(bundles,requested)?requested:"review";window.EG_PACKED=bundles[window.EG_SOURCE];\n')
     texts['app.js'] = replace_once(texts['app.js'],'data.synthetic!==true||',"(data.synthetic!==true&&data.provenance?.kind!=='l7_review')||")
     texts['app.js'] = replace_once(texts['app.js'],'const SCENARIOS = {',"const SCENARIOS = {'REV-001':'Remover cliente_id · consumidores','VAL-001':'Remover cliente_id · resultados de negócio',")
-    html = replace_once(texts['index.html'],'<div>Grupo Aurora <span class="slash">','<div><span id="contextName">Grupo Aurora</span> <span class="slash">')
+    html = texts['index.html']
     html = replace_once(html,'<nav aria-label="Navegação principal">','<label class="workspace-picker" for="workspaceSource">Fonte de evidências<select id="workspaceSource"><option value="review">Aurora Revisão</option><option value="validation">Aurora Validação</option><option value="aurora">Grupo Aurora</option></select></label><nav aria-label="Navegação principal">')
     html = replace_once(html,'<div id="loadStatus"','<div id="captureNotice" class="capture-notice" hidden></div><div id="loadStatus"')
     html = replace_once(html,'</head>','<link rel="stylesheet" href="review.css"><script src="review.js" defer></script></head>')

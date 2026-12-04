@@ -8,6 +8,8 @@ O Caso Stripe usa documentos públicos de uma API. O Grupo Aurora é uma empresa
 | Quem precisa revisar uma mudança e que evidência justifica o contato? | [Grupo Aurora](#grupo-aurora) |
 | Um agente conseguiu ler um campo? Podemos concluir que o modelo o recebeu? | [Governança de IA](#governança-de-ia) |
 
+No topo de cada caso, **Voltar** retorna ao passo anterior. Por exemplo, depois de abrir uma análise a partir do mapa, use a seta para rever o mapa com a versão que estava selecionada. Na análise de faturas, o link **Faturas · Stripe** também leva diretamente ao mapa dessa API. Quem chegou à análise por um link compartilhado pode usar **Voltar** para chegar ao mapa.
+
 ## Caso Stripe
 
 Uma equipe de faturamento precisa continuar associando cada fatura à assinatura que a gerou. A versão “Acacia”, de fevereiro de 2025, declara essa referência no campo `subscription`. Na versão “Basil”, de março de 2025, a documentação indica o caminho `parent.subscription_details.subscription` quando a origem da fatura é uma assinatura. [Contratos e fontes preservadas](../evidence-graph/caso-stripe/README.md)

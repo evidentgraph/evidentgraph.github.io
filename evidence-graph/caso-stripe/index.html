@@ -7,11 +7,11 @@
 <title>EvidentGraph · Revisão de mudanças</title>
 <script src="review-data.js?v=be4ed15f32cabbcb" defer></script>
 <link rel="stylesheet" href="styles.css?v=816976e282be9827"><link rel="stylesheet" href="lineage.css?v=ab8f37216dc863ca"><link rel="stylesheet" href="investigation.css?v=4782831f34d3c460">
-<script src="data.js?v=31d44fd5d43d5af1" defer></script><script src="app.js?v=d11689256df968ea" defer></script><script src="lineage.js?v=fc4af795bc339dc7" defer></script><script src="exploration.js?v=8c428651296725df" defer></script><script src="investigation.js?v=30cd75082cfcbbf7" defer></script>
-<script src="contract_case.js?v=ab438d14c275b354" defer></script><link rel="stylesheet" href="contract_case.css?v=5c28c7cafbef5b62"><script src="consumer_demo.js?v=52f885b8ba04750b" defer></script><link rel="stylesheet" href="consumer_demo.css?v=317f1e8b6a5d3e2e">
+<script src="data.js?v=31d44fd5d43d5af1" defer></script><script src="app.js?v=d11689256df968ea" defer></script><script src="lineage.js?v=fc4af795bc339dc7" defer></script><script src="exploration.js?v=8c428651296725df" defer></script><script src="investigation.js?v=067f03ed32921ace" defer></script>
+<script src="contract_case.js?v=98ba4a1437480523" defer></script><link rel="stylesheet" href="contract_case.css?v=b0d6904dd138e40a"><script src="consumer_demo.js?v=52f885b8ba04750b" defer></script><link rel="stylesheet" href="consumer_demo.css?v=317f1e8b6a5d3e2e">
 <link rel="stylesheet" href="../brand/assistant.css?v=150488b5fa7af242">
 <script src="../brand/assistant.js?v=34ccfb432320a649" defer></script>
-<script src="view_bootstrap.js?v=e10487de5b5e0b73" defer></script><link rel="stylesheet" href="../brand/brand.css?v=2681b9d4ddca7877"><link rel="icon" type="image/svg+xml" href="../brand/favicon.svg?v=e4fd1542565591fd"><link rel="stylesheet" href="../brand/theme.css?v=83ddbac11dd23451">
+<script src="view_bootstrap.js?v=e10487de5b5e0b73" defer></script><link rel="stylesheet" href="../brand/brand.css?v=9a248d8292477841"><link rel="icon" type="image/svg+xml" href="../brand/favicon.svg?v=e4fd1542565591fd"><link rel="stylesheet" href="../brand/theme.css?v=83ddbac11dd23451">
 </head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
@@ -37,7 +37,18 @@
   <div class="side-foot"><span class="workspace-label">COMÉRCIO E DISTRIBUIÇÃO</span><button id="aboutBtn" class="side-link">Sobre o ambiente ↗</button></div>
 </aside>
 <div class="shell">
-  <header class="topbar"><div><span id="contextName">Grupo Aurora</span> <span class="slash">/</span> <span id="breadcrumb">Análises de mudança</span></div><div class="workspace-tools"><span class="env" id="workspaceEnvironment">Demonstração · dados fictícios</span><button id="copyContextLink" class="text-btn">Copiar link desta vista</button><eg-theme-picker></eg-theme-picker></div></header>
+  <header class="topbar">
+    <div class="workspace-navigation">
+      <button type="button" class="workspace-back" id="workspaceBack" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 5-7 7 7 7M5 12h15"/></svg>Voltar
+      </button>
+      <nav class="workspace-trail" aria-label="Navegação estrutural">
+        <a id="workspaceHome" href="?eg_view=lineage"><span id="contextName">Faturas · Stripe</span></a>
+        <span class="trail-divider" aria-hidden="true">/</span>
+        <span id="breadcrumb" aria-current="page">Análises de mudança</span>
+      </nav>
+    </div>
+    <div class="workspace-tools"><span class="env" id="workspaceEnvironment">Demonstração · dados fictícios</span><button id="copyContextLink" class="text-btn">Copiar link desta vista</button><eg-theme-picker></eg-theme-picker></div></header>
   <main id="main" tabindex="-1">
     <section id="contractCaseNotice" class="case-notice" hidden></section><div id="loadStatus" role="status" class="notice">Preparando os dados e os controles…</div>
     <section id="lineageView" hidden>

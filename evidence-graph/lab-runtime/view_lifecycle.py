@@ -31,6 +31,10 @@ def prepare(texts: dict[str, str]) -> None:
         raise ValueError('Unexpected core bootstrap; review lifecycle patch')
     if texts['index.html'].count('id="workspaceSource"') != 1:
         raise ValueError('Expected a single source selector')
+    # Earlier preview templates supplied the workspace name as plain text.
+    texts['index.html'] = texts['index.html'].replace(
+        '<div>Grupo Aurora <span class="slash">',
+        '<div><span id="contextName">Grupo Aurora</span> <span class="slash">')
     texts['app.js'] = texts['app.js'].replace('\nboot();', '\nwindow.EGStart = boot;')
     texts['index.html'] = re.sub(
         r'<!-- public-preview:start -->.*?<!-- public-preview:end -->\n?',
