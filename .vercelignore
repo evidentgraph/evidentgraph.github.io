@@ -18,11 +18,11 @@ EvidentGraph_Migracao_*.zip
 __pycache__/
 node_modules/
 evidence-graph/core/
-evidence-graph/contract-case/**
-!evidence-graph/contract-case/examples/
-!evidence-graph/contract-case/examples/orders/
-!evidence-graph/contract-case/examples/orders/before.json
-!evidence-graph/contract-case/examples/orders/after.json
+evidence-graph/contract-case/*.py
+evidence-graph/contract-case/*.css
+evidence-graph/contract-case/*.js
+evidence-graph/contract-case/*.json
+evidence-graph/contract-case/examples/orders/*.py
 evidence-graph/demo-data/
 evidence-graph/demo-ui/
 evidence-graph/evaluation/
