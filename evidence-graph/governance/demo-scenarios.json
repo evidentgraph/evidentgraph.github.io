@@ -12,6 +12,10 @@
     {
       "file": "evidence-graph/preview-m2/data.js",
       "sha256": "e4a6f53682fa8bcc3785310f0863cf22215e12fc81c8e24f819d125b780553bc"
+    },
+    {
+      "file": "evidence-graph/caso-stripe/review-data.js",
+      "sha256": "40d869a0f617eac978accee152fc30e23021040397217fcf38f37ecbac0a1d0d"
     }
   ],
   "cases": [
@@ -26,7 +30,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -43,7 +47,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -61,7 +65,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=subscription-id&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -156,7 +160,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -173,7 +177,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -191,7 +195,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=expanded-subscription&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -286,7 +290,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -303,7 +307,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -321,7 +325,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=explicit-null&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -416,7 +420,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -433,7 +437,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -451,7 +455,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=optional-omitted&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -546,7 +550,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -563,7 +567,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -581,7 +585,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=quote-origin&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -676,7 +680,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -693,7 +697,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -711,7 +715,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=null-details&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -788,7 +792,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -805,7 +809,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -823,7 +827,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=missing-required-reference&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -900,7 +904,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -917,7 +921,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -935,7 +939,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=unknown-parent-type&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -1012,7 +1016,7 @@
           "id": "contract-before",
           "label": "Contrato anterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-02-24.acacia declarava subscription como campo opcional da resposta JSON 200.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference&eg_version=2025-02-24.acacia#contractComparison",
           "context": {
             "attribute": "Presença e obrigatoriedade do campo no contrato anterior",
             "subjects": [
@@ -1029,7 +1033,7 @@
           "id": "contract-after",
           "label": "Contrato posterior",
           "detail": "O contrato público de GET /v1/invoices/{invoice} na versão 2025-03-31.basil deixou de declarar subscription no mesmo objeto da resposta JSON 200. A referência aparece em parent.subscription_details.subscription.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Caminho do campo no contrato posterior",
             "subjects": [
@@ -1047,7 +1051,7 @@
           "id": "migration-documentation",
           "label": "Orientação do changelog da Stripe",
           "detail": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente.",
-          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference#contractComparison",
+          "href": "/stripe/?eg_view=analysis&eg_change=CASE-001&eg_example=malformed-reference&eg_version=2025-03-31.basil#contractComparison",
           "context": {
             "attribute": "Condição para acessar a referência no caminho documentado",
             "subjects": [
@@ -1379,6 +1383,162 @@
               "configuration"
             ],
             "coverage": "partial"
+          }
+        }
+      ]
+    },
+    {
+      "id": "orders-1.0",
+      "scope": "orders",
+      "title": "Pedidos · versão 1.0",
+      "question": "Qual foi o resultado de cada revisão do importador na versão 1.0?",
+      "summary": "Contratos e execuções sintéticos de um importador de pedidos.",
+      "facts": [
+        {
+          "id": "field",
+          "label": "Campo documentado",
+          "detail": "O contrato sintético 1.0 declara customer_id na resposta de GET /orders/{id}.",
+          "href": "/stripe/?eg_api=orders&eg_view=analysis&eg_version=1.0#contractComparison",
+          "context": {
+            "attribute": "Campo da resposta nesta versão",
+            "subjects": [
+              "GET /orders/{id}",
+              "customer_id",
+              "1.0"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "run-0",
+          "label": "Revisão legacy",
+          "detail": "Na simulação de synthetic-order-importer com 1.0, Revisão legacy teve o resultado “Conforme o esperado”. A expectativa era “O pedido continua associado a customer-01”.",
+          "href": "/stripe/?eg_api=orders&eg_view=analysis&eg_version=1.0#contractComparison",
+          "context": {
+            "attribute": "Resultado registrado da execução sintética",
+            "subjects": [
+              "synthetic-order-importer",
+              "Revisão legacy",
+              "1.0"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "run-1",
+          "label": "Revisão adapted",
+          "detail": "Na simulação de synthetic-order-importer com 1.0, Revisão adapted teve o resultado “Conforme o esperado”. A expectativa era “O pedido continua associado a customer-01”.",
+          "href": "/stripe/?eg_api=orders&eg_view=analysis&eg_version=1.0#contractComparison",
+          "context": {
+            "attribute": "Resultado registrado da execução sintética",
+            "subjects": [
+              "synthetic-order-importer",
+              "Revisão adapted",
+              "1.0"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact",
+          "label": "Impacto em produção",
+          "detail": "Os contratos e o importador são sintéticos. Falta verificar como uma integração em produção se comporta.",
+          "href": "/stripe/?eg_api=orders&eg_view=analysis&eg_version=1.0#contractComparison",
+          "context": {
+            "attribute": "Cobertura da execução em produção",
+            "subjects": [
+              "GET /orders/{id}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "id": "orders-2.0",
+      "scope": "orders",
+      "title": "Pedidos · versão 2.0",
+      "question": "Qual foi o resultado de cada revisão do importador na versão 2.0?",
+      "summary": "Contratos e execuções sintéticos de um importador de pedidos.",
+      "facts": [
+        {
+          "id": "field",
+          "label": "Campo documentado",
+          "detail": "O contrato sintético 2.0 declara buyer_id na resposta de GET /orders/{id}.",
+          "href": "/stripe/?eg_api=orders&eg_view=analysis&eg_version=2.0#contractComparison",
+          "context": {
+            "attribute": "Campo da resposta nesta versão",
+            "subjects": [
+              "GET /orders/{id}",
+              "buyer_id",
+              "2.0"
+            ],
+            "source": [
+              "contract"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "run-0",
+          "label": "Revisão legacy",
+          "detail": "Na simulação de synthetic-order-importer com 2.0, Revisão legacy teve o resultado “Diverge da expectativa”. A expectativa era “O pedido continua associado a customer-01”.",
+          "href": "/stripe/?eg_api=orders&eg_view=analysis&eg_version=2.0#contractComparison",
+          "context": {
+            "attribute": "Resultado registrado da execução sintética",
+            "subjects": [
+              "synthetic-order-importer",
+              "Revisão legacy",
+              "2.0"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "run-1",
+          "label": "Revisão adapted",
+          "detail": "Na simulação de synthetic-order-importer com 2.0, Revisão adapted teve o resultado “Conforme o esperado”. A expectativa era “O pedido continua associado a customer-01”.",
+          "href": "/stripe/?eg_api=orders&eg_view=analysis&eg_version=2.0#contractComparison",
+          "context": {
+            "attribute": "Resultado registrado da execução sintética",
+            "subjects": [
+              "synthetic-order-importer",
+              "Revisão adapted",
+              "2.0"
+            ],
+            "source": [
+              "test"
+            ],
+            "coverage": "recorded"
+          }
+        },
+        {
+          "id": "real-impact",
+          "label": "Impacto em produção",
+          "detail": "Os contratos e o importador são sintéticos. Falta verificar como uma integração em produção se comporta.",
+          "href": "/stripe/?eg_api=orders&eg_view=analysis&eg_version=2.0#contractComparison",
+          "context": {
+            "attribute": "Cobertura da execução em produção",
+            "subjects": [
+              "GET /orders/{id}",
+              "integrações reais"
+            ],
+            "source": [],
+            "coverage": "unknown"
           }
         }
       ]

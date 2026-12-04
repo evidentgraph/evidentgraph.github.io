@@ -5,6 +5,7 @@
 /evidence-graph/demo-data/model.py text eol=lf
 /evidence-graph/contract-case/consumer_demo.py text eol=lf
 /evidence-graph/contract-case/consumer_demo_cases.json text eol=lf
+/evidence-graph/contract-case/examples/orders/*.json text eol=lf
 
 /evidence-graph/governance/scenario_inputs.json text eol=lf
 /evidence-graph/governance/scenarios.json text eol=lf

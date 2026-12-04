@@ -36,8 +36,9 @@
   }
   document.getElementById('breadcrumb').textContent = titles[view];
   if (stripe) {
-    document.getElementById('contextName').textContent = 'Stripe';
-    document.getElementById('workspaceEnvironment').textContent = 'Contratos públicos';
+    const orders = params.get('eg_api') === 'orders';
+    document.getElementById('contextName').textContent = orders ? 'Pedidos · Exemplo sintético' : 'Faturas · Stripe';
+    document.getElementById('workspaceEnvironment').textContent = orders ? 'Contratos sintéticos' : 'Contratos públicos';
     sidebar.querySelector('.side-foot .workspace-label').textContent = 'REVISÃO DOCUMENTAL';
   }
 

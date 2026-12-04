@@ -82,8 +82,11 @@ PUBLISHED_ASSETS = {
         "consumer_demo.css", "view_bootstrap.js", "case-bundle.json", "demo/result.json",
         "demo/consumer_demo.py", "demo/consumer_demo_cases.json", "demo/replay_consumer.py", "sources/before.json",
         "sources/after.json", "sources/CONTRACTS_LICENSE.txt",
+        "review-data.js",
     )),
+    *(f"/evidence-graph/contract-case/examples/orders/{name}.json" for name in ("before", "after")),
     *(f"/evidence-graph/brand/{name}" for name in (
+        "theme.js", "theme.css",
         "brand.css", "home.css", "navigation.css", "assistant.css", "assistant.js",
         "favicon.svg", "fenda.svg", "fenda-white.svg", "manifest.json",
         "fonts/inter-latin.woff2", "fonts/inter-latin-ext.woff2",
@@ -160,7 +163,7 @@ def load_demo_scenarios(path=HERE / "demo-scenarios.json"):
     cases = {}
     for case in catalog["cases"]:
         case_id, scope = case["id"], case["scope"]
-        if scope not in ("stripe", "aurora") or not case_id.startswith(scope + "-") or case_id in cases:
+        if scope not in ("stripe", "aurora", "orders") or not case_id.startswith(scope + "-") or case_id in cases:
             raise ValueError("Identificador de caso inválido ou duplicado no catálogo.")
         facts = case["facts"]
         if not facts or len({fact["id"] for fact in facts}) != len(facts):

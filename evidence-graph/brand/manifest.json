@@ -12,7 +12,7 @@
     "Inter",
     "Roboto Mono"
   ],
-  "scope": "Shared visual identity for the current Aurora preview and public Stripe case. Scenario data and application behavior are unchanged.",
+  "scope": "Visual identity, theme controls and shared workspace assets for the public website.",
   "files_sha256": {
     "brand.css": "2681b9d4ddca7877544ecedf92539f62efaac68b594a32044140b0276116f9f7",
     "favicon.svg": "e4fd1542565591fd2f4e8b2065bdb1fbc23b97853e28af447a392ae7feb88954",
@@ -24,6 +24,10 @@
     "fonts/inter-latin.woff2": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
     "fonts/roboto-mono-latin-ext.woff2": "4cc0d52e0fa37c28084e0cbce3589a8ab32dd21e6ea619489c5f7c6e8c43b922",
     "fonts/roboto-mono-latin.woff2": "b81cd55177300649be8f95b3b747d721ce607e8ed2856e25bd0c630cfd631faf",
-    "assistant.css": "150488b5fa7af242ad39fef7b4fe37f72ec8a8aac86df7630997a12af0d3ebc1"
+    "assistant.css": "150488b5fa7af242ad39fef7b4fe37f72ec8a8aac86df7630997a12af0d3ebc1",
+    "theme.css": "784090e45b79077c07da58151594eeee9f3e074f7ab1f3d9e400832d995ad7b5",
+    "theme.js": "0a63a6af05fb855917feb74b8fa62f46e00f12b3f4f5e53a92c6492b0005e9de",
+    "entry-navigation.js": "e88426636aeb0b3a4d31d91acda8372818a7c4374b108a4aac9454db09218990",
+    "assistant.js": "5989f37644d37b47aff8d5b2d2f389fb988ec5832c11c6aa31dbc0d342586504"
   }
 }

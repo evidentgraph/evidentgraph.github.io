@@ -1,8 +1,9 @@
 'use strict';
 // Presentation and review for the published contract case.
 (() => {
-  const isCase=()=>data?.provenance?.kind==='public_contract_case';
+  const isCase=()=>['public_contract_case','synthetic_contract_case'].includes(data?.provenance?.kind);
   const facts=()=>data.provenance.facts;
+  const review=()=>data?.provenance?.review;
   const hasInvoiceGuide=()=>isCase()&&Boolean(data.provenance.consumer_demo);
   const assetExplanations={
     'response-before':'A Stripe descrevia a referência da assinatura diretamente nos dados da fatura.',
@@ -21,22 +22,22 @@
     },
     contract:{
       title:'Mudança no contrato',
-      text:'O contrato anterior descrevia o campo na resposta. A versão nova passou a indicar a assinatura nos detalhes de origem.',
+      text:'O contrato registra a estrutura da resposta para uma operação e versão da API.',
       check:'Compare os caminhos nos dois contratos e consulte a fonte da versão nova.'
     },
     impact:{
       title:'Impacto nas integrações',
       text:'As fontes deste caso ainda não identificam quais integrações usam o campo. A mudança no contrato é conhecida e o impacto nessas integrações está em aberto.',
-      check:'Identifique uma integração que consulte a assinatura e confira o resultado esperado nas duas versões.'
+      check:'Identifique uma integração que consulte o campo e confira o resultado esperado nas duas versões.'
     },
     versions:{
-      title:'Versões no mapa',
-      text:'As datas identificam os contratos preservados da Stripe. Você pode comparar os dois ou abrir uma versão isolada.',
-      check:'Use a comparação para localizar o campo antigo e o caminho indicado na versão nova.'
+      title:'Versão do contrato',
+      text:'O mapa mostra os campos documentados na versão selecionada. Uma integração pode usar outra versão.',
+      check:'Marque Comparar com a anterior para destacar a alteração no mesmo mapa.'
     },
     map:{
       title:'Como ler o mapa',
-      text:'Cada quadro corresponde a uma versão. A seta tracejada liga o contrato ao campo que ele descreve. Na simulação, a seta contínua liga o código ao campo que ele procura.',
+      text:'A seta tracejada liga o contrato ao campo que ele declara. Ao exibir código de exemplo, a seta contínua indica o campo que esse código procura.',
       check:'Selecione um item para abrir a fonte. Use a lista para ler as mesmas conexões em tabela.'
     },
     evidence:{
@@ -46,7 +47,7 @@
     },
     inventory:{
       title:'Itens do caso',
-      text:'O inventário reúne os contratos preservados, os campos e os códigos de demonstração.',
+      text:'O inventário reúne os ativos registrados para a API escolhida.',
       check:'Busque pelo nome ou pelo caminho do campo e abra o item para conferir a versão e a fonte.'
     },
     assistant:{
@@ -73,11 +74,12 @@
   function helpContent(topic,reference){
     if(topic==='asset'){
       const asset=assets[reference];
-      if(!asset||!Object.hasOwn(assetExplanations,reference))return null;
+      if(!asset)return null;
+      const explanation=hasInvoiceGuide()?assetExplanations[reference]:null;
       return {
         title:EGGraph.label(asset),
-        text:assetExplanations[reference],
-        check:asset.material_kind==='simulated_consumer'?'Consulte o resultado do teste com faturas fictícias.':'Confira a versão e o campo na fonte original.'
+        text:explanation||(asset.kind==='column'?'O contrato desta versão declara o campo no caminho indicado.':'Este registro identifica a operação e a versão da API.'),
+        check:asset.material_kind==='simulated_consumer'?'Confira a entrada e o resultado registrado para esta versão.':'Confira a versão e o campo na fonte original.'
       };
     }
     if(topic==='comparison')return {
@@ -90,7 +92,7 @@
       if(!relation)return null;
       return {
         title:EGGraph.relationLabel(relation),
-        text:relation.kind==='CONTAINS'?'A seta liga uma versão do contrato ao campo que ela descreve.':'A seta liga o código de exemplo ao campo que ele procura no teste com faturas fictícias.',
+        text:relation.kind==='CONTAINS'?'A seta liga uma versão do contrato ao campo que ela descreve.':'A seta liga o código de exemplo ao campo que ele procura na simulação.',
         check:'Abra a evidência de origem para conferir como a relação foi registrada.'
       };
     }
@@ -225,15 +227,16 @@
 
   function assetProperties(asset){
     const path=asset.kind==='column'?'<p class="case-field-name"><strong>Caminho no contrato</strong> <code>'+esc(asset.name)+'</code></p>':'';
-    const version=asset.material_kind==='simulated_consumer'?'Faturas fictícias':asset.version;
+    const version=asset.material_kind==='simulated_consumer'?'Simulação':asset.version;
     return '<p class="case-asset-version"><strong>Fonte</strong> '+esc(version)+'</p>'+path;
   }
-  function showInvoiceEvidence(asset,refs){
+  function showAssetEvidence(asset,refs){
     const simulated=asset.material_kind==='simulated_consumer';
     $('detailKind').textContent=EGGraph.kindLabel(asset);
     const destination=simulated?'consumerDemoTitle':'contractComparisonTitle';
-    const compare=simulated?'Ver resultados do exemplo':'Ver comparação dos contratos';
-    const source=simulated?'Teste com faturas fictícias':'Documentação pública';
+    const compare=simulated?'Ver resultados do exemplo':'Ver evidências do contrato';
+    const source=simulated?'Execução registrada':'Contrato da API';
+    const origin=simulated?'Simulação':review().contractOrigin;
     $('detailBody').innerHTML=`
       <section class="case-asset-properties" aria-labelledby="caseAssetPropertiesTitle">
         <div class="case-help-anchor"><h3 id="caseAssetPropertiesTitle">Identificação</h3>${helpButton('asset','Sobre este item',asset.id)}</div>
@@ -243,16 +246,18 @@
         <button class="secondary" data-case-return="${destination}">${compare}</button>
         <button class="text-btn" data-map="${esc(asset.id)}">Localizar no grafo</button>
       </div>
-      <h3>${source}</h3>
+      <h3>${source}</h3><p>${esc(origin)}</p>
       ${refs.map(ref=>`<details class="ev" data-evidence-id="${esc(ref.id)}">
         <summary>${simulated?'Ver registro técnico do teste':'Ver registro técnico do contrato'}</summary>
         <pre>${esc(JSON.stringify(ref,null,2))}</pre>
       </details>`).join('')}
-      ${simulated||!refs[0]?.reference?'':`<p><a href="${esc(refs[0].reference)}" target="_blank" rel="noopener noreferrer">Abrir contrato publicado pela Stripe ↗</a></p>`}`;
+      ${simulated||!refs[0]?.reference?'':`<p><a href="${esc(refs[0].reference)}" target="_blank" rel="noopener noreferrer">Abrir fonte do contrato ↗</a></p>`}`;
   }
   function caseReport(){
     const f=facts(),snapshot=EGGraph.snapshot();
-    const lines=['# EvidentGraph — '+f.title,'','Caso público documental. Não é execução de clientes nem aprovação de publicação.','',
+    const model=review();
+    const material=model?'Origem dos contratos: '+model.contractOrigin+'.':'Caso público documental.';
+    const lines=['# EvidentGraph — '+f.title,'',material,'',
       `Operação: ${f.method} ${f.endpoint}; resposta ${f.response_status}.`,
       `Versões: ${f.sources[0].version} → ${f.sources[1].version}.`,
       `Campo: ${f.field.join('.')}. Declarado antes; não declarado depois neste objeto.`,
@@ -269,7 +274,14 @@
     for(const id of snapshot.edgeIds){const r=relations[id];lines.push(`- ${r.source} — ${r.kind} → ${r.target}; fontes: ${r.evidence_ids.join(', ')}.`);}
     lines.push('','## O que falta para avaliar impacto','Identificar sistemas reais que usam a resposta, a versão de API adotada e o uso do campo; obter um teste pertinente e o responsável.','As relações CONTAINS descrevem a estrutura de cada contrato, sem chamadas ou conexões operacionais entre versões.','Conferência documental limitada à presença do campo selecionado em JSON OpenAPI autocontido. Não executa oasdiff ou chamadas HTTP à API.');
     if(data.provenance.consumer_demo&&window.EGConsumerDemo)lines.push('',EGConsumerDemo.report());
-    else lines.push('Nenhum código de consumidor foi executado neste espaço documental.');
+    else if(model){
+      for(const version of model.versions){
+        const execution=version.execution;
+        if(!execution?.runs.length)continue;
+        lines.push('','## Execuções registradas · '+version.tag,execution.origin+' · '+execution.scenario,'Esperado: '+execution.expectation);
+        for(const run of execution.runs)lines.push('- '+run.name+': '+run.actual);
+      }
+    }else lines.push('Nenhum código de consumidor foi executado neste espaço documental.');
     return lines.join('\n')+'\n';
   }
   const originalDetails=openDetails;
@@ -278,8 +290,8 @@
     if(!isCase()||!assets[id]||!$('detailDialog').open)return;
     const asset=assets[id];
     const refs=(asset.evidence_ids||[]).map(key=>evidences[key]).filter(Boolean);
-    if(hasInvoiceGuide()&&Object.hasOwn(assetExplanations,id)){
-      showInvoiceEvidence(asset,refs);
+    if(review()){
+      showAssetEvidence(asset,refs);
       return;
     }
     const simulated=asset.material_kind==='simulated_consumer';
@@ -297,7 +309,7 @@
   function renderCaseInspector(){
     if(!isCase())return;
     const asset=assets[EGGraph.snapshot().selected];
-    if(hasInvoiceGuide()&&asset&&Object.hasOwn(assetExplanations,asset.id)){
+    if(review()&&asset){
       const panel=$('graphInspector');
       if(panel.querySelector('.case-asset-properties'))return;
       panel.querySelector('.inspector-overline').textContent='ITEM SELECIONADO';
@@ -327,7 +339,7 @@
     heading.scrollIntoView({block:'start',behavior:'auto'});
   }
   function updateCaseNotice(){
-    if(isCase()&&!hasInvoiceGuide())$('contractCaseNotice').hidden=!$('analysisView').hidden;
+    if(isCase()&&!review())$('contractCaseNotice').hidden=!$('analysisView').hidden;
   }
   function versionLabel(version){
     const match=/^(\d{4})-(\d{2})-(\d{2})\.(.+)$/.exec(version);
@@ -335,41 +347,136 @@
     const [,year,month,day,name]=match;
     return day+'/'+month+'/'+year+' · '+name[0].toUpperCase()+name.slice(1);
   }
-  function renderVersionComparison(controls,workspace){
-    const versions=facts().sources.map(source=>source.version);
-    controls.insertAdjacentHTML('beforeend',`
-      <div class="case-version-picker">
-        <div class="case-help-anchor"><label for="caseVersion">Versões no mapa</label>${helpButton('versions','Sobre as versões')}</div>
-        <select id="caseVersion">
-          <option value="">Comparar as duas versões</option>
-          ${versions.map(version=>`<option value="${esc(version)}">${esc(versionLabel(version))}</option>`).join('')}
-        </select>
-      </div>`);
-    const select=$('caseVersion');
-    select.addEventListener('change',()=>EGGraph.setCaseVersion(select.value));
-
-    const failure=data.provenance.consumer_demo.runs.find(run=>
-      run.case_id==='subscription-id'&&run.stage==='after'&&run.implementation==='legacy'&&
-      run.expected?.status==='LINKED'&&run.actual?.status==='NO_SUBSCRIPTION'&&!run.matches_expectation&&!run.exception);
-    const canvas=workspace.querySelector('.graph-canvas-head');
-    if(failure){
-      canvas.insertAdjacentHTML('afterend',`
-        <div id="caseMapFailure" class="case-map-failure" hidden>
-          <span class="case-failure-icon" aria-hidden="true">×</span>
-          <div class="case-help-anchor"><strong>Quebra no teste com ${esc(versionLabel(versions[1]))}</strong>${helpButton('failure','Sobre a quebra no teste')}</div>
-          <button type="button" id="caseMapFailureLink" class="text-btn">Ver teste da quebra</button>
-        </div>`);
-      $('caseMapFailureLink').addEventListener('click',()=>openSimulationResult(failure.case_id));
+  function releasePicker(id){
+    const options=review().versions.slice().reverse().map(version=>
+      `<option value="${esc(version.tag)}">${esc(version.label)}</option>`).join('');
+    return `<div class="case-version-picker">
+      <div class="case-help-anchor"><label for="${id}">Versão do contrato</label>${helpButton('versions','Sobre as versões')}</div>
+      <select id="${id}">${options}</select>
+    </div>`;
+  }
+  function caseRelease(){
+    const versions=review().versions;
+    return versions.find(version=>version.tag===EGGraph.snapshot().caseVersion)||versions.at(-1);
+  }
+  function makeEvidencePanel(id,headingId,title){
+    const section=document.createElement('section');
+    section.id=id;
+    section.className='case-evidence-panel';
+    section.setAttribute('aria-labelledby',headingId);
+    section.innerHTML=`
+      <div class="case-evidence-head">
+        <div class="case-help-anchor"><h2 id="${headingId}">${title}</h2>${helpButton('evidence','Sobre as fontes desta revisão')}</div>
+        ${id==='contractComparison'?releasePicker('analysisVersion'):''}
+      </div>
+      <details data-evidence-type="contract">
+        <summary><span>Contrato da API</span><small data-contract-origin></small></summary>
+        <div class="case-record">
+          <dl><div><dt>Versão</dt><dd data-contract-version></dd></div><div><dt>Campo documentado</dt><dd><code data-contract-field></code></dd></div></dl>
+          <div class="case-evidence-links"><a data-contract-source target="_blank" rel="noopener noreferrer">Abrir fonte do contrato ↗</a><button type="button" class="text-btn" data-contract-detail>Examinar registro</button></div>
+        </div>
+      </details>
+      <details data-evidence-type="execution">
+        <summary><span>Execuções registradas</span><small data-execution-summary></small></summary>
+        <div class="case-record"><dl data-runs></dl></div>
+      </details>
+      <details data-evidence-type="impact">
+        <summary><span>Impacto em produção</span><small data-impact-status></small></summary>
+        <div class="case-record"><p data-impact-detail></p><button type="button" class="text-btn" data-case-validation>Preparar validação</button></div>
+      </details>`;
+    section.querySelector('[data-contract-detail]').addEventListener('click',()=>{
+      const asset=data.assets.find(item=>item.kind==='api'&&item.version===caseRelease().tag);
+      if(asset)openDetails(asset.id,true);
+    });
+    const select=section.querySelector('select');
+    if(select)select.addEventListener('change',()=>{EGGraph.setCaseVersion(select.value);syncVersionControls();});
+    return section;
+  }
+  function syncEvidencePanel(section,version){
+    if(!section||section.dataset.release===version.tag)return;
+    section.dataset.release=version.tag;
+    const model=review(),set=(selector,value)=>{section.querySelector(selector).textContent=value;};
+    set('[data-contract-origin]',model.contractOrigin);
+    set('[data-contract-version]',version.tag);
+    set('[data-contract-field]',version.field);
+    const source=section.querySelector('[data-contract-source]');
+    source.hidden=!version.source;
+    if(version.source)source.href=version.source;
+    set('[data-impact-status]',model.impact.status);
+    set('[data-impact-detail]',model.impact.detail);
+    const execution=version.execution;
+    const records=section.querySelector('[data-evidence-type="execution"]');
+    records.hidden=!execution?.runs?.length;
+    if(!records.hidden){
+      const divergences=execution.runs.filter(run=>run.matches===false).length;
+      const total=execution.runs.length;
+      const summary=divergences?`${divergences} divergência${divergences===1?'':'s'}`:`${total} registro${total===1?'':'s'}`;
+      const badge=section.querySelector('[data-execution-summary]');
+      badge.textContent=execution.origin+' · '+summary;
+      badge.classList.toggle('case-divergence',divergences>0);
+      const pairs=[['Origem',execution.origin],['Cenário',execution.scenario],['Esperado',execution.expectation]];
+      section.querySelector('[data-runs]').innerHTML=pairs.map(([term,value])=>`<div><dt>${esc(term)}</dt><dd>${esc(value)}</dd></div>`).join('')+
+        execution.runs.map(run=>`<div><dt>${esc(run.name)}</dt><dd>${esc(run.actual)} <small class="case-run-status">${run.matches?'✓ Conforme':'× Diverge'}</small></dd></div>`).join('');
     }
-    const update=()=>{
-      const snapshot=EGGraph.snapshot();
-      select.value=snapshot.caseVersion||'';
-      $('graphReset').textContent=snapshot.caseVersion?'Focar contrato desta versão':'Focar contrato anterior';
-      $('caseSimulationMode').hidden=!snapshot.simulation;
-      if(failure)$('caseMapFailure').hidden=!snapshot.simulation||!snapshot.ids.includes('response-after');
-    };
-    document.addEventListener('eg:graphpaint',update);
-    update();
+  }
+  function syncVersionControls(){
+    if(!review()||!$('caseVersion'))return;
+    const snapshot=EGGraph.snapshot(),versions=review().versions,version=caseRelease();
+    const previous=versions[versions.indexOf(version)-1];
+    $('caseVersion').value=version.tag;
+    if($('analysisVersion'))$('analysisVersion').value=version.tag;
+    const compare=$('caseCompare');
+    compare.disabled=!previous;
+    compare.checked=Boolean(previous&&snapshot.comparison);
+    $('caseCompareLabel').textContent=previous?'Comparar com a anterior':'Primeira versão disponível';
+    const delta=$('caseVersionDelta');
+    delta.hidden=!compare.checked;
+    if(compare.checked){
+      delta.querySelector('h3').textContent='Mudança desde '+previous.label;
+      delta.querySelector('[data-previous]').textContent=previous.field;
+      delta.querySelector('[data-current]').textContent=version.field;
+      const note=delta.querySelector('[data-change-note]');
+      note.textContent=version.changeNote||'';
+      note.hidden=!version.changeNote;
+    }
+    $('graphReset').textContent='Focar contrato desta versão';
+    $('caseSimulationMode').hidden=!snapshot.simulation;
+    const runFailure=$('caseMapFailure');
+    if(runFailure)runFailure.hidden=!snapshot.simulation||!version.execution?.runs.some(run=>run.matches===false);
+    syncEvidencePanel($('caseEvidence'),version);
+    syncEvidencePanel($('contractComparison'),version);
+  }
+  function renderVersionComparison(controls,workspace){
+    const title=document.querySelector('#stripeReviewHeader .case-review-title');
+    title.insertAdjacentHTML('beforeend',releasePicker('caseVersion'));
+    $('caseVersion').addEventListener('change',event=>{EGGraph.setCaseVersion(event.target.value);syncVersionControls();});
+    controls.insertAdjacentHTML('beforeend',`
+      <label class="case-compare-toggle"><input type="checkbox" id="caseCompare"><span id="caseCompareLabel">Comparar com a anterior</span></label>`);
+    $('caseCompare').addEventListener('change',event=>{EGGraph.setComparison(event.target.checked);syncVersionControls();});
+    const canvas=workspace.querySelector('.graph-canvas-card');
+    canvas.insertAdjacentHTML('beforeend',`
+      <section id="caseVersionDelta" class="case-delta" hidden>
+        <div class="case-help-anchor"><h3></h3>${helpButton('comparison','Sobre a alteração documentada')}</div>
+        <dl><div><dt>Caminho anterior</dt><dd><code data-previous></code></dd></div>
+        <div><dt>Caminho documentado</dt><dd><code data-current></code></dd></div></dl>
+        <details><summary>Orientação do caso</summary><p data-change-note></p></details>
+      </section>`);
+    if(hasInvoiceGuide()){
+      const failure=data.provenance.consumer_demo.runs.find(run=>run.case_id==='subscription-id'&&run.stage==='after'&&run.implementation==='legacy'&&!run.matches_expectation);
+      if(failure){
+        canvas.querySelector('.graph-canvas-head').insertAdjacentHTML('afterend',`
+          <div id="caseMapFailure" class="case-map-failure" hidden>
+            <span class="case-failure-icon" aria-hidden="true">×</span>
+            <div class="case-help-anchor"><strong>Divergência na simulação</strong>${helpButton('failure','Sobre a divergência registrada')}</div>
+            <button type="button" id="caseMapFailureLink" class="text-btn">Ver execução</button>
+          </div>`);
+        $('caseMapFailureLink').addEventListener('click',()=>openSimulationResult(failure.case_id));
+      }
+    }
+    workspace.after(makeEvidencePanel('caseEvidence','caseEvidenceTitle','Evidências'));
+    document.addEventListener('eg:graphpaint',syncVersionControls);
+    document.addEventListener('eg:view',syncVersionControls);
+    syncVersionControls();
   }
   function openSimulationResult(example=window.EGConsumerDemo.selection()){
     if($('analysisView').hidden)setView('analysis');
@@ -380,7 +487,6 @@
   function reviewStatus(f){
     const needsValidation=f.consumer_coverage==='UNKNOWN'||f.consumer_runtime_result==='NOT_VERIFIED';
     return {
-      change:f.previous.present&&!f.current.present?'Campo removido da resposta':'Alteração no contrato',
       impact:needsValidation?'Impacto a verificar':'Consultar evidências',
       label:needsValidation?'Validação pendente':'Validação a revisar'
     };
@@ -417,12 +523,13 @@
       <dialog id="caseDemoDialog" class="case-action-dialog" aria-labelledby="caseDemoTitle">
         <div class="dialog-head"><h2 id="caseDemoTitle">Guia da demonstração</h2><button type="button" data-case-close class="close-btn" aria-label="Fechar" autofocus>×</button></div>
         <div class="dialog-body">
-          <h3>Por que a fatura apareceu sem assinatura?</h3>
-          <p>A Stripe mudou o lugar onde informa qual assinatura (plano recorrente) gerou a fatura. No teste com fatura fictícia, o código antigo buscou no lugar anterior e devolveu “Sem assinatura”.</p>
-          <p>O mapa começa pelos contratos públicos. Na simulação, ele reúne também os dois códigos de exemplo. As setas tracejadas ligam o contrato ao campo descrito. As contínuas ligam o código ao campo que ele procura.</p>
+          ${hasInvoiceGuide()?`<h3>Por que a fatura apareceu sem assinatura?</h3>
+          <p>A Stripe mudou o lugar onde informa qual assinatura gerou a fatura. No teste com fatura fictícia, o código antigo buscou no lugar anterior e devolveu “Sem assinatura”.</p>
+          <p>O mapa abre na versão mais recente do recorte. As setas tracejadas ligam o contrato ao campo descrito. Com a simulação visível, as setas contínuas ligam o código ao campo que ele procura.</p>`:
+          `<h3>${esc(review().operation)}</h3><p>${esc(review().versions.at(-1).changeNote||'Selecione uma versão e confira o caminho documentado.')}</p>`}
           <div class="case-evidence-links">
-            <button type="button" id="showCaseSimulation" class="primary">Ver simulação no mapa</button>
-            <button type="button" id="openCaseDemoRuns" class="secondary">Ver resultados simulados</button>
+            ${hasInvoiceGuide()?'<button type="button" id="showCaseSimulation" class="primary">Ver simulação no mapa</button>':''}
+            <button type="button" id="openCaseDemoRuns" class="secondary">${hasInvoiceGuide()?'Ver resultados simulados':'Ver execuções registradas'}</button>
           </div>
         </div>
       </dialog>`));
@@ -450,7 +557,7 @@
       $('caseValidationDialog').close();
       openReview('contractComparisonTitle');
     });
-    $('showCaseSimulation').addEventListener('click',()=>{
+    $('showCaseSimulation')?.addEventListener('click',()=>{
       $('caseDemoDialog').close();
       setView('lineage');
       EGGraph.setSimulation(true);
@@ -460,7 +567,12 @@
     });
     $('openCaseDemoRuns').addEventListener('click',()=>{
       $('caseDemoDialog').close();
-      openSimulationResult();
+      if(hasInvoiceGuide())openSimulationResult();
+      else{
+        openReview('contractComparisonTitle');
+        const disclosure=$('contractComparison').querySelector('[data-evidence-type="execution"]');
+        disclosure.open=true;disclosure.querySelector('summary').focus();
+      }
     });
   }
   function renderMapWorkspace(f){
@@ -482,14 +594,14 @@
     heading.insertAdjacentHTML('beforebegin',`
       <section id="stripeReviewHeader" class="case-review-header" aria-label="Revisão da mudança">
         <div class="case-review-title">
-          <div><p class="case-operation">${caseOperation(f)}</p><h1>${esc(f.title)}</h1></div>
+          <div><h1>${esc(review().operation)}</h1><p class="case-operation">${caseOperation(f)}</p></div>
           <div class="case-review-actions">
             <button type="button" class="primary" data-case-validation aria-haspopup="dialog">Preparar validação</button>
             <button type="button" id="reviewPublicCase" class="secondary">Ver evidências</button>
           </div>
         </div>
         <dl class="case-review-facts">
-          <div><dt class="case-help-anchor">Contrato ${helpButton('contract','Sobre a alteração no contrato')}</dt><dd>${esc(status.change)} <code>${esc(f.field.join('.'))}</code></dd></div>
+          <div><dt class="case-help-anchor">Contrato ${helpButton('contract','Sobre o contrato')}</dt><dd>${esc(review().contractOrigin)}</dd></div>
           <div><dt class="case-help-anchor">Integrações ${helpButton('impact','Sobre o impacto nas integrações')}</dt><dd>${esc(status.impact)}</dd></div>
           <div><dt class="case-help-anchor">Validação ${helpButton('status','Sobre o status da validação')}</dt><dd class="case-review-state">${esc(status.label)}</dd></div>
         </dl>
@@ -501,7 +613,7 @@
     const workspace=map.querySelector('.graph-workspace');
     workspace.querySelector('.graph-canvas-head').insertAdjacentHTML('afterend',`
       <div id="caseSimulationMode" class="case-simulation-bar" hidden>
-        <strong>Simulação · Faturas fictícias</strong>
+        <strong>Simulação · Código de exemplo</strong>
         <button type="button" id="hideCaseSimulation" class="text-btn">Ocultar simulação</button>
       </div>`);
     $('hideCaseSimulation').addEventListener('click',()=>{
@@ -532,7 +644,7 @@
     tools.className='case-map-tools';
     tools.innerHTML='<summary>Filtros e exportação do mapa</summary>';
     tools.append(map.querySelector('.graph-toolbar'), map.querySelector('.investigation-context'));
-    workspace.after(tools);
+    $('caseEvidence').after(tools);
     const assistant=map.querySelector('[data-assistant-mount="stripe"]');
     if(assistant)tools.after(assistant);
     const listHeaders=$('graphListPanel').querySelectorAll('th');
@@ -542,7 +654,7 @@
   function renderOverview(f){
     const analysis=$('analysisView');
     const heading=analysis.querySelector('.page-head');
-    heading.querySelector('h1').textContent=f.title;
+    heading.querySelector('h1').textContent=review()?.operation||f.title;
     heading.querySelector('p').hidden=true;
     heading.querySelector('.eyebrow').hidden=true;
     analysis.querySelector('.change-card').hidden=true;
@@ -551,7 +663,7 @@
     $('conclusionText').hidden=true;
     $('scopeNote').hidden=true;
     overview.querySelector('.conclusion-mark').hidden=true;
-    if(hasInvoiceGuide()){
+    if(review()){
       const label=$('conclusionTitle');
       const row=document.createElement('div');
       row.className='case-help-anchor';
@@ -560,21 +672,24 @@
       row.insertAdjacentHTML('beforeend',helpButton('evidence','Sobre as evidências da mudança'));
     }
     $('scopeNote').insertAdjacentHTML('afterend',`
-      ${hasInvoiceGuide()?'':`<dl class="case-findings">
+      ${review()?'':`<dl class="case-findings">
         <div><dt>Contrato público</dt><dd>O contrato de <code>${esc(f.method)} ${esc(f.endpoint)}</code> deixou de declarar <code>${esc(f.field.join('.'))}</code> no objeto da resposta JSON ${esc(f.response_status)}.</dd></div>
         <div><dt>Impacto real</dt><dd>Desconhecido. Falta verificar quais integrações usam o campo.</dd></div>
         <div><dt>Próxima verificação</dt><dd>Teste a mesma expectativa nas duas versões da API com uma integração autorizada que use o campo.</dd></div>
       </dl>`}
       <div class="case-evidence-links">
-        <button class="secondary" data-case-section="contractComparisonTitle">Comparar contratos</button>
+        <button class="secondary" data-case-section="contractComparisonTitle">${review()?'Ver contrato':'Comparar contratos'}</button>
         <button id="caseSimulationLink" class="secondary" data-case-section="consumerDemoTitle" hidden>Ver resultados simulados</button>
-        ${hasInvoiceGuide()?'<button type="button" class="secondary" data-case-validation aria-haspopup="dialog">Preparar validação</button>':''}
+        ${review()?'<button type="button" class="secondary" data-case-validation aria-haspopup="dialog">Preparar validação</button>':''}
       </div>`);
     overview.querySelector('.case-evidence-links').addEventListener('click',e=>{
       const button=e.target.closest('[data-case-section]');
       if(!button)return;
       if(button.id==='caseSimulationLink')openSimulationResult();
-      else openReview(button.dataset.caseSection);
+      else {
+        if(review())$('contractComparison').querySelector('[data-evidence-type="contract"]').open=true;
+        openReview(button.dataset.caseSection);
+      }
     });
     const views=analysis.querySelector('.analysis-view-tabs');
     views.querySelector('.selected').hidden=true;
@@ -591,11 +706,17 @@
     if(!isCase())return;
     const f=facts();
     document.body.classList.add('contract-case');
-    $('conclusionTitle').textContent=hasInvoiceGuide()?'Evidências da mudança':'Resumo da revisão';
+    $('conclusionTitle').textContent=review()?'Revisão da mudança':'Resumo da revisão';
     $('metrics').hidden=true;document.querySelector('#analysisResult .table-card').hidden=true;
     $('exportBtn').disabled=false;
     if(!$('contractComparison')){
       renderOverview(f);
+      if(review()){
+        const section=makeEvidencePanel('contractComparison','contractComparisonTitle','Evidências');
+        document.querySelector('.analysis-view-tabs').after(section);
+        syncEvidencePanel(section,caseRelease());
+        return;
+      }
       const section=document.createElement('section');section.id='contractComparison';section.className='contract-comparison';section.setAttribute('aria-label','Antes e depois do contrato');
       section.innerHTML=`<div class="case-comparison-heading case-help-anchor"><h2 id="contractComparisonTitle">Comparação dos contratos</h2>${hasInvoiceGuide()?helpButton('comparison','Sobre a comparação dos contratos'):''}</div><div class="contract-versions"><article><h3>Antes</h3><p>${esc(f.sources[0].version)}</p><code>${esc(f.field.join('.'))}</code><p>Campo declarado · ${f.previous.required?'obrigatório':'opcional'}</p><button class="secondary" data-contract-detail="response-before">Examinar contrato anterior</button></article><article><h3>Depois</h3><p>${esc(f.sources[1].version)}</p><code>${esc(f.replacement_field.join('.')||'Sem caminho alternativo informado')}</code><p>${hasInvoiceGuide()?'Campo original ausente':'O campo original não está declarado no mesmo objeto.'}</p><button class="secondary" data-contract-detail="response-after">Examinar contrato posterior</button></article></div>${hasInvoiceGuide()?'':`<p class="case-migration">${esc(f.migration_note)}</p>`}<details><summary>Fontes e verificação dos arquivos</summary><p><a href="${esc(f.documentation_url)}" target="_blank" rel="noopener noreferrer">Orientação publicada pelo fornecedor ↗</a></p>${f.sources.map(s=>`<p><strong>${esc(s.version)}</strong> · <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Fonte original ↗</a> · <a href="${esc(s.file)}" download>Cópia preservada</a><br><small>SHA-256: <code>${esc(s.sha256)}</code></small></p>`).join('')}<p>A conferência verifica o campo selecionado nos contratos. Não executa a API nem determina automaticamente os consumidores.</p></details>`;
       document.querySelector('.analysis-view-tabs').after(section);
@@ -629,17 +750,38 @@
     }
     if(!isCase())return;
     const f=facts();
-    $('contextName').textContent=hasInvoiceGuide()?'Stripe':'Caso público';
+    $('contextName').textContent=review()?.name||(hasInvoiceGuide()?'Stripe':'Caso público');
     document.querySelector('.company').innerHTML='Contratos de API<small>Caso público documentado</small>';
     document.querySelector('.side-foot .workspace-label').textContent='REVISÃO DOCUMENTAL';
     document.querySelector('.catalog-totals small').textContent='na estrutura deste caso';
-    document.querySelector('.footer>span').textContent='EvidentGraph · caso público';
-    $('datasetLabel').textContent='Fontes preservadas em '+date(f.captured_at);
+    document.querySelector('.footer>span').textContent='EvidentGraph · '+(review()?.name||'caso público');
+    $('datasetLabel').textContent=f.captured_at?'Fontes preservadas em '+date(f.captured_at):'';
     $('graphScope').querySelector('[value="all"]').textContent='Caso completo';
     $('graphTechnical').closest('label').lastChild.textContent=hasInvoiceGuide()?' Mostrar campos da resposta':' Campos e identidades';
     $('graphReset').textContent='Focar contrato anterior';
     $('graphReview').textContent='← Revisar esta mudança';
-    if(hasInvoiceGuide())renderMapWorkspace(f);
+    if(review()){
+      if(data.provenance.kind==='synthetic_contract_case'){
+        document.querySelector('.company').innerHTML='Contratos de API<small>Exemplo sintético</small>';
+        $('workspaceEnvironment').textContent='Contratos sintéticos';
+      }
+      const header=document.querySelector('.workspace-tools');
+      const options=Object.values(window.EGReviewData).map(entry=>entry.provenance?.review||entry).map(model=>
+        `<option value="${esc(model.id)}">${esc(model.name)}</option>`).join('');
+      header.insertAdjacentHTML('afterbegin',`<label class="case-api-picker" for="caseApi">API
+        <select id="caseApi">${options}</select>
+      </label>`);
+      const api=$('caseApi');
+      api.value=review().id;
+      api.addEventListener('change',()=>{
+        const url=new URL(location.href);
+        for(const key of [...url.searchParams.keys()])if(key.startsWith('eg_'))url.searchParams.delete(key);
+        if(api.value!=='stripe')url.searchParams.set('eg_api',api.value);
+        url.hash='';
+        location.assign(url.href);
+      });
+      renderMapWorkspace(f);
+    }
     else $('contractCaseNotice').innerHTML=`<strong>${esc(f.title)}</strong><button id="reviewPublicCase" class="primary">Ver resumo da revisão</button>`;
     $('reviewPublicCase').addEventListener('click',()=>openReview('conclusionTitle'));
     $('detailBody').addEventListener('click',e=>{
@@ -649,10 +791,17 @@
         $('detailDialog').close();
         detailContext=null;
         openSimulationResult();
-      }else openReview(button.dataset.caseReturn);
+      }else{
+        if(review()){
+          const reference=assets[detailContext?.id];
+          if(reference?.version)EGGraph.setCaseVersion(reference.version);
+          $('contractComparison').querySelector('[data-evidence-type="contract"]').open=true;
+        }
+        openReview(button.dataset.caseReturn);
+      }
     });
     $('analysisToGraph').addEventListener('click',()=>{$('graphScope').value='all';$('graphTechnical').checked=true;EGGraph.repaint();});
-    document.querySelector('#aboutDialog .dialog-body').innerHTML='<p>Este espaço apresenta contratos públicos preservados e uma conferência local do campo selecionado. As relações do mapa representam campos documentados em cada versão, sem conectar as versões como fluxo operacional.</p><p>Nenhum consumidor foi identificado, nenhuma chamada à API foi executada e nenhum responsável de integração foi confirmado. UNKNOWN não significa ausência de risco.</p><p>O caminho alternativo foi indicado na descrição do caso e conferido no contrato posterior. Isso não comprova equivalência semântica ou sucesso de migração. Grupo Aurora permanece disponível como conjunto fictício separado.</p>';
+    document.querySelector('#aboutDialog .dialog-body').innerHTML=review()?`<p>${esc(review().name)} · ${esc(review().contractOrigin)}</p><p>${esc(review().impact.detail)}</p>`:'<p>Este espaço apresenta contratos preservados e a conferência local dos campos declarados. O impacto em integrações reais continua desconhecido.</p>';
     renderCase();renderCaseInspector();updateCaseNotice();
   });
   document.addEventListener('eg:analysis',renderCase);

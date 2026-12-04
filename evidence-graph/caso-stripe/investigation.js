@@ -13,7 +13,7 @@
     const n=s.custom.distance[id];return n===1?'Direto':n?`Indireto · ${n} níveis`:'No contexto';
   }
   function relationshipLabel(id,s){
-    const example=data.provenance?.consumer_demo;
+    const example=data.provenance?.review;
     if(id===s.root)return example?'Item em foco':'Ativo em foco';
     const verbs={CALLS:'chama',READS:'lê',WRITES:'grava em',DERIVES_TO:'origina',ROUTES_TO:'encaminha para',CONTAINS:'contém',USES_TOOL:'usa a ferramenta',HOSTS:'hospeda',HAS_IDENTITY:'tem identidade',USES_MODEL:'usa o modelo',TRAINED_ON:'é treinado com'};
     const edge=s.edgeIds.map(key=>relations[key]).find(r=>r&&((r.source===s.root&&r.target===id)||(r.target===s.root&&r.source===id)));
@@ -48,7 +48,8 @@
     const hidden=q?q.ids.length-s.ids.length:0;
     $('investigationNote').textContent=q?(q.mode==='process'?'Ativos associados aos processos do foco. Associação não comprova dependência.':`Vínculos do catálogo, não uma previsão de falha. ${q.maxDepth===1?'Somente relações diretas.':`Até ${q.maxDepth} níveis.`}${q.hasMore?' Há conexões além deste alcance.':''}`)+(hidden>0?` ${hidden} ativos ocultos pelos filtros.`:''):'Selecione um ativo para destacar suas conexões. A lista de conexões mostra o mesmo recorte; Lista da análise retorna aos consumidores da mudança.';
     $('depthControl').hidden=!q||q.mode==='process';
-    $('workspaceEnvironment').textContent=data.provenance?.consumer_demo?'Contratos públicos':data.provenance?.kind==='public_contract_case'?'Caso público · contratos documentados':data.provenance?'Fonte em revisão':'Demonstração · dados fictícios';
+    const origins={public_contract_case:'Contratos públicos',synthetic_contract_case:'Contratos sintéticos'};
+    $('workspaceEnvironment').textContent=origins[data.provenance?.kind]||(data.provenance?'Fonte em revisão':'Demonstração · dados fictícios');
     $('graphAsGraph').classList.toggle('selected',!list);$('graphAsGraph').setAttribute('aria-pressed',String(!list));
     $('graphToList').classList.toggle('selected',list);$('graphToList').setAttribute('aria-pressed',String(list));
     $('graphViewport').hidden=list;$('graphListPanel').hidden=!list;$('graphNavigation').hidden=list;
@@ -56,7 +57,7 @@
     renderList(s);
   }
   function renderList(s){
-    const example=data.provenance?.consumer_demo;
+    const example=data.provenance?.review;
     const caseOrder={api:0,column:1,service:2};
     const ids=example?[...s.ids].sort((a,b)=>
       EGGraph.caseAssetVersion(assets[a]).localeCompare(EGGraph.caseAssetVersion(assets[b]))||
@@ -66,7 +67,7 @@
       const a=assets[id];
       const caseVersion=EGGraph.caseAssetVersion(a);
       const context=example
-        ? `<td data-label="Fonte">${esc(caseVersion)}${a.material_kind==='simulated_consumer'?'<small>Teste com faturas fictícias</small>':''}</td>`
+        ? `<td data-label="Fonte">${esc(caseVersion)}${a.material_kind==='simulated_consumer'?'<small>Simulação</small>':''}</td>`
         : `<td data-label="Responsável / operação">${esc(team(a.owner))}<small>${esc(processNames(a).join(' · ')||'Processo não mapeado')}</small></td>`;
       const path=EGGraph.technicalName(a);
       const status=EGGraph.caseStatus(a);
@@ -74,7 +75,7 @@
       const flag=status?`<small class="case-list-flag case-list-flag--${esc(status.kind)}"><span aria-hidden="true">${esc(status.symbol)}</span> ${esc(status.label)}${status.context?' · '+esc(status.context):''}</small>`:'';
       return `<tr data-explore-row="${esc(id)}" class="${id===s.selected?'active-row':''}"><td data-label="${example?'Item':'Ativo'}"><button class="text-btn asset-select" data-select-asset="${esc(id)}">${esc(EGGraph.label(a))}</button>${details}<small>${esc(EGGraph.kindLabel(a))}${example?'':' · '+esc(envLabel(a.environment))}</small>${flag}</td><td data-label="Relação com o foco">${esc(relationshipLabel(id,s))}</td>${context}<td data-label="Ações"><button class="row-open" data-explore-detail="${esc(id)}">Detalhes</button></td></tr>`;
     }).join('')||'<tr><td colspan="4" class="empty">Nenhum ativo corresponde aos filtros.</td></tr>';
-    $('exploreCount').textContent=`${ids.length} ativos · ${s.edgeIds.length} relações — mesmo recorte do grafo`;
+    $('exploreCount').textContent=EGGraph.sizeLabel(ids.length,s.edgeIds.length)+' — mesmo recorte do grafo';
     $('exportContext').disabled=!ids.length;
   }
   function showRepresentation(value){list=value;refresh();if(!value)EGGraph.repaint();emit('representation');}
@@ -82,7 +83,7 @@
     const row=result.consumers.find(r=>r.consumer===id);if(!row)return;
     clear();$('search').value=row.name;renderConsumers();setView('analysis');$('search').focus();
   }
-  function contextReport(){if(data.provenance?.kind==='public_contract_case')return window.EGContractCase.report();
+  function contextReport(){if(data.provenance?.review||data.provenance?.kind==='public_contract_case')return window.EGContractCase.report();
     const s=EGGraph.snapshot();const lines=['# EvidentGraph — investigação de dependências','', '**Grupo Aurora: organização e dados fictícios.**', '',$('investigationTitle').textContent,$('investigationNote').textContent,`Dataset: ${data.dataset_version}. Relógio: ${data.clock}.`,`Área: ${$('graphDomain').value||'todas'}. Colunas/identidades: ${$('graphTechnical').checked?'incluídas':'ocultas'}.`,`Ativos: ${s.ids.length}. Relações: ${s.edgeIds.length}.`,'','| Ativo | Tipo | Relação com o foco | Responsável | Operação |','|---|---|---|---|---|'];
     for(const id of s.ids){const a=assets[id];lines.push(`| ${md(EGGraph.label(a))} | ${KINDS[a.kind]} | ${distanceLabel(id,s)} | ${md(team(a.owner))} | ${md(processNames(a).join('; '))} |`);}
     lines.push('','## Relações do recorte');
@@ -116,7 +117,7 @@
   // Share view state and evidence identifiers; local notes and checks never do.
   let navigationReady=false,restoring=false,navigationTimer=null;
   const entryView=document.querySelector('base[data-entry-view]')?.dataset.entryView;
-  const routeKeys=['view','change','open','focus','asset','scope','area','technical','mode','depth','expanded','rep','impact','owner','activity','search','sort','inventory','kind','inventoryArea','page','detail','detailKind','evidence','example','version','sim'];
+  const routeKeys=['view','change','open','focus','asset','scope','area','technical','mode','depth','expanded','rep','impact','owner','activity','search','sort','inventory','kind','inventoryArea','page','detail','detailKind','evidence','example','version','compare','sim'];
   function routeURL(){
     const url=new URL(location.href),s=EGGraph.snapshot();
     for(const key of routeKeys)url.searchParams.delete('eg_'+key);
@@ -124,13 +125,13 @@
       open:result.change.id!==$('changeSelect').value?result.change.id:'',
       focus:s.root!==result.change.target?s.root:'',asset:s.selected!==s.root?s.selected:'',
       scope:$('graphScope').value!=='context'?$('graphScope').value:'',area:$('graphDomain').value,
-      technical:$('graphTechnical').checked?'1':'',mode:s.custom?.mode||'',
+      technical:$('graphTechnical').checked?'1':data.provenance?.review?'0':'',mode:s.custom?.mode||'',
       depth:[2,4].includes(s.custom?.maxDepth)?String(s.custom.maxDepth):'',expanded:s.expanded.join(','),rep:list?'list':'graph',
       impact:impactFilter,owner:$('ownerFilter').value,activity:$('activityFilter').value,
       search:$('search').value,sort:ascending===null?'':ascending?'asc':'desc',
       inventory:$('inventorySearch').value,kind:$('kindFilter').value,inventoryArea:$('domainFilter').value,
       page:inventoryPage?String(inventoryPage):'',
-      example:window.EGConsumerDemo?.sharedSelection()||'',version:s.caseVersion||'',sim:s.simulation?'1':'',
+      example:window.EGConsumerDemo?.sharedSelection()||'',version:s.caseVersion||'',compare:s.comparison?'1':'',sim:s.simulation?'1':'',
       detail:$('detailDialog').open?detailContext?.id||'':'',detailKind:$('detailDialog').open?detailContext?.kind||'':'',evidence:$('detailDialog').open?detailContext?.evidence||'':''};
     for(const [key,value] of Object.entries(values))if(value!=='')url.searchParams.set('eg_'+key,value);
     return url;
@@ -157,14 +158,19 @@
     const row=detailKind==='consumer'&&change===open?opened.consumers.find(r=>r.consumer===detailId):null;
     const detail=detailKind==='asset'&&exists(detailId)||row||detailKind==='relation'&&Object.hasOwn(relations,detailId)?{kind:detailKind,id:detailId,evidence:''}:null;
     if(detail){const allowed=detail.kind==='relation'?relations[detail.id].evidence_ids:row?.evidence_ids||assets[detail.id]?.evidence_ids||[];if(allowed.includes(get('evidence')))detail.evidence=get('evidence');}
+    const review=data.provenance?.review;
+    // Older links identify a field or evidence record without specifying its version.
+    const detailAsset=detail?.kind==='relation'?relations[detail.id].target:detail?.id;
+    const contextualVersion=EGGraph.caseAssetVersion(assets[get('asset')])||EGGraph.caseAssetVersion(assets[get('focus')])||EGGraph.caseAssetVersion(assets[detailAsset]);
+    const version=choice('version',review?.versions.map(item=>item.tag)||[],contextualVersion||review?.versions.at(-1)?.tag||'');
     return {view:choice('view',['lineage','analysis','inventory'],'lineage'),change,open,
       root,selected:exists(get('asset'))?get('asset'):root,
-      caseVersion:choice('version',data.provenance?.consumer_demo?data.provenance.facts.sources.map(source=>source.version):[],''),
+      caseVersion:version,comparison:get('compare')==='1',
       simulation:get('sim')==='1'&&Boolean(data.provenance?.consumer_demo),
       mode,depth:Number(choice('depth',['1','2','4'],'1')),
-      scope:mode?'investigation':choice('scope',['context','impact','all'],!p.has('eg_view')&&data.provenance?.kind==='public_contract_case'?'all':p.has('eg_view')?'context':'impact'),domain:domain('area'),
-      technical:get('technical')==='1'||(!p.has('eg_view')&&data.provenance?.kind==='public_contract_case'),expanded:[...new Set(get('expanded').split(',').filter(exists))],example:get('example'),
-      list:choice('rep',['list','graph'],window.matchMedia?.('(max-width: 780px)').matches?'list':'graph')==='list',detail,impact:choice('impact',Object.keys(IMPACT),''),
+      scope:mode?'investigation':choice('scope',['context','impact','all'],review||(!p.has('eg_view')&&data.provenance?.kind==='public_contract_case')?'all':p.has('eg_view')?'context':'impact'),domain:domain('area'),
+      technical:get('technical')==='1'||(!p.has('eg_technical')&&(Boolean(review)||(!p.has('eg_view')&&data.provenance?.kind==='public_contract_case'))),expanded:[...new Set(get('expanded').split(',').filter(exists))],example:get('example'),
+      list:choice('rep',['list','graph'],!review&&window.matchMedia?.('(max-width: 780px)').matches?'list':'graph')==='list',detail,impact:choice('impact',Object.keys(IMPACT),''),
       owner:choice('owner',[...new Set(opened.consumers.map(r=>r.owner))],''),
       activity:choice('activity',Object.keys(ACTIVITY),''),search:get('search').slice(0,160),
       ascending:get('sort')==='asc'?true:get('sort')==='desc'?false:null,
@@ -202,7 +208,7 @@
         $('main').scrollIntoView();
       });
     }
-    for(const event of ['view','analysis','graphpaint','graphselect','filtered','representation','detail'])document.addEventListener('eg:'+event,()=>scheduleRoute());
+    for(const event of ['view','analysis','graphpaint','graphselect','filtered','representation','detail','caseversion'])document.addEventListener('eg:'+event,()=>scheduleRoute());
     // Record a selected example before an immediate copy or reload can lose it.
     document.addEventListener('eg:example',()=>{clearTimeout(navigationTimer);recordRoute();});
     document.addEventListener('change',e=>{if(['changeSelect','inventorySearch','kindFilter','domainFilter'].includes(e.target.id))scheduleRoute();});

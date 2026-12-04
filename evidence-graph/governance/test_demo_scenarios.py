@@ -21,12 +21,16 @@ class PublishedDemoScenariosTest(unittest.TestCase):
             with self.subTest(case=case_id):
                 for fact in case["facts"]:
                     href = urlsplit(fact["href"])
-                    self.assertEqual((href.scheme, href.netloc, href.path), ("", "", "/" + scope + "/"))
+                    destination = "stripe" if scope == "orders" else scope
+                    self.assertEqual((href.scheme, href.netloc, href.path), ("", "", "/" + destination + "/"))
                     params = parse_qs(href.query)
                     self.assertEqual(params["eg_view"], ["analysis"])
                     if scope == "stripe":
                         self.assertEqual(params["eg_example"], [case_id.removeprefix("stripe-")])
                         self.assertIn(href.fragment, {"contractComparison", "consumerDemo"})
+                    elif scope == "orders":
+                        self.assertEqual(params["eg_api"], ["orders"])
+                        self.assertEqual(params["eg_version"], [case_id.removeprefix("orders-")])
                     else:
                         self.assertEqual(params["eg_change"], [case_id.removeprefix("aurora-")])
                         if fact["id"].startswith("consumer-"):
