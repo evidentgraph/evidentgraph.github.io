@@ -196,14 +196,17 @@ async function main(){
      await open(p,caseURL);
      const map=p.locator('#lineageView');
      await map.getByRole('heading',{name:'Por que a fatura apareceu sem assinatura?',exact:true}).waitFor();
-     assert(await map.getByText('Como ler as setas',{exact:true}).isVisible());
-     const guide=await map.locator('.case-map-guide').innerText();
-     assert.match(guide,/Do contrato para o campo.*Do código para o campo/s);
+     const guide=map.getByRole('list',{name:'Como ler as setas',exact:true});
 
      if(width===390){
       await map.getByRole('button',{name:/Lista de conexões/}).click();
+      assert(await guide.isHidden());
       await map.locator('[data-explore-row="field-before"]').getByRole('button',{name:'Assinatura na fatura',exact:true}).click();
      }else{
+      assert(await guide.isVisible());
+      assert.deepEqual(await guide.getByRole('listitem').allTextContents(),[
+       'Campo descrito no contrato','Campo que o código procura',
+      ]);
       const field=map.locator('[data-node="field-before"]');
       assert.match(await field.getAttribute('aria-label'),/^Assinatura na fatura, Campo da resposta/);
       await field.click();
@@ -229,6 +232,78 @@ async function main(){
      assert(await evidence.locator('pre').isVisible());
     }finally{await ctx.close();}
    }
+  },caseURL);
+  await check('Stripe compares both contracts by default and restores the selected version from its URL',async p=>{
+   const stripeEntry=process.env.EG_TEST_SHORT_DEMOS?new URL('/stripe/',caseURL).href:caseURL;
+   const acacia='2025-02-24.acacia',basil='2025-03-31.basil';
+   const fields=[
+    ['field-before','subscription'],
+    ['field-after','parent.subscription_details.subscription'],
+   ];
+   await open(p,stripeEntry);
+   const map=p.locator('#lineageView');
+   const version=map.getByRole('combobox',{name:'Versões no mapa',exact:true});
+   assert.equal(await version.getAttribute('id'),'caseVersion');
+   assert.equal(await version.evaluate(select=>select.tagName),'SELECT');
+   assert.deepEqual(await version.locator('option').evaluateAll(options=>options.map(option=>option.value)),['',acacia,basil]);
+   assert.equal(await version.inputValue(),'');
+   const node=id=>map.locator(`[data-node="${id}"]`);
+   for(const [id,rawPath] of fields){
+    const pathLabel=node(id).locator('.stripe-field-path');
+    await pathLabel.waitFor({state:'visible'});
+    assert.equal(await pathLabel.textContent(),rawPath);
+   }
+   assert.equal(await map.locator('.stripe-field-path:visible').count(),2);
+
+   const marker=map.locator('.stripe-node-flag--failure');
+   const failure=map.locator('#caseMapFailure');
+   const openTest=failure.getByRole('button',{name:'Ver teste da quebra',exact:true});
+   assert(await marker.isVisible());
+   await version.selectOption(acacia);
+   assert(await node('field-before').isVisible());
+   assert(await node('field-after').isHidden());
+   assert(await node('response-after').isHidden());
+   assert(await marker.isHidden());
+   assert(await failure.isHidden());
+
+   await version.selectOption(basil);
+   await p.waitForURL(url=>url.searchParams.get('eg_version')===basil);
+   assert(await node('field-before').isHidden());
+   assert(await node('response-before').isHidden());
+   assert(await node('demo-legacy').isHidden());
+   assert(await node('field-after').isVisible());
+   assert(await marker.isHidden());
+   assert(await failure.isVisible());
+   assert.match(await failure.innerText(),/código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura/);
+   const link=p.url();
+   await node('field-after').click();
+   await map.getByRole('button',{name:'Focar contrato desta versão',exact:true}).click();
+   assert.equal(await version.inputValue(),basil);
+   assert(await node('field-after').isVisible());
+   assert(await node('field-before').isHidden());
+   assert.equal(await p.evaluate(()=>EGGraph.snapshot().selected),'response-after');
+   await openTest.click();
+   const divergence=p.locator('#consumerDemo .demo-run.differs');
+   await divergence.waitFor({state:'visible'});
+   assert.match(await divergence.innerText(),/Sem assinatura.*terminou sem exceção/s);
+
+   const mobile=await context({width:390,height:900});
+   try{
+    const page=await mobile.newPage();
+    const mobileMap=page.locator('#lineageView');
+    const showList=()=>mobileMap.getByRole('button',{name:/Lista de conexões/}).click();
+    const row=id=>mobileMap.locator(`[data-explore-row="${id}"]`);
+    await open(page,stripeEntry);
+    await showList();
+    for(const [id,rawPath] of fields)assert(await row(id).getByText(rawPath,{exact:true}).isVisible());
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+
+    await open(page,link);
+    assert.equal(await mobileMap.getByRole('combobox',{name:'Versões no mapa',exact:true}).inputValue(),basil);
+    await showList();
+    assert(await row('field-before').isHidden());
+    assert(await row('field-after').getByText(fields[1][1],{exact:true}).isVisible());
+   }finally{await mobile.close();}
   },caseURL);
   await check('all nine examples keep selection and outcomes in a copied link opened in a fresh context',async(p,ctx)=>{
    const ids=await p.locator('#demoCaseSelect option').evaluateAll(options=>options.map(o=>o.value));assert.equal(ids.length,9);

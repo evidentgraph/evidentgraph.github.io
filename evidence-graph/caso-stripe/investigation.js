@@ -56,14 +56,23 @@
     renderList(s);
   }
   function renderList(s){
-    const ids=[...s.ids].sort((a,b)=>a===s.root?-1:b===s.root?1:(s.custom?.distance[a]??0)-(s.custom?.distance[b]??0)||EGGraph.label(assets[a]).localeCompare(EGGraph.label(assets[b]),'pt-BR'));
     const example=data.provenance?.consumer_demo;
+    const caseOrder={api:0,column:1,service:2};
+    const ids=example?[...s.ids].sort((a,b)=>
+      EGGraph.caseAssetVersion(assets[a]).localeCompare(EGGraph.caseAssetVersion(assets[b]))||
+      caseOrder[assets[a].kind]-caseOrder[assets[b].kind]
+    ):[...s.ids].sort((a,b)=>a===s.root?-1:b===s.root?1:(s.custom?.distance[a]??0)-(s.custom?.distance[b]??0)||EGGraph.label(assets[a]).localeCompare(EGGraph.label(assets[b]),'pt-BR'));
     $('exploreRows').innerHTML=ids.map(id=>{
       const a=assets[id];
+      const caseVersion=EGGraph.caseAssetVersion(a);
       const context=example
-        ? `<td data-label="Fonte">${a.material_kind==='simulated_consumer'?'Teste com faturas fictícias':esc(a.version)}</td>`
+        ? `<td data-label="Fonte">${esc(caseVersion)}${a.material_kind==='simulated_consumer'?'<small>Teste com faturas fictícias</small>':''}</td>`
         : `<td data-label="Responsável / operação">${esc(team(a.owner))}<small>${esc(processNames(a).join(' · ')||'Processo não mapeado')}</small></td>`;
-      return `<tr data-explore-row="${esc(id)}" class="${id===s.selected?'active-row':''}"><td data-label="${example?'Item':'Ativo'}"><button class="text-btn asset-select" data-select-asset="${esc(id)}">${esc(EGGraph.label(a))}</button><small>${esc(EGGraph.kindLabel(a))} · ${esc(envLabel(a.environment))}</small></td><td data-label="Relação com o foco">${esc(relationshipLabel(id,s))}</td>${context}<td data-label="Ações"><button class="row-open" data-explore-detail="${esc(id)}">Detalhes</button></td></tr>`;
+      const path=EGGraph.technicalName(a);
+      const status=EGGraph.caseStatus(a);
+      const details=path?`<code class="case-list-path">${esc(path)}</code>`:'';
+      const flag=status?`<small class="case-list-flag case-list-flag--${esc(status.kind)}"><span aria-hidden="true">${esc(status.symbol)}</span> ${esc(status.label)}${status.context?' · '+esc(status.context):''}</small>`:'';
+      return `<tr data-explore-row="${esc(id)}" class="${id===s.selected?'active-row':''}"><td data-label="${example?'Item':'Ativo'}"><button class="text-btn asset-select" data-select-asset="${esc(id)}">${esc(EGGraph.label(a))}</button>${details}<small>${esc(EGGraph.kindLabel(a))}${example?'':' · '+esc(envLabel(a.environment))}</small>${flag}</td><td data-label="Relação com o foco">${esc(relationshipLabel(id,s))}</td>${context}<td data-label="Ações"><button class="row-open" data-explore-detail="${esc(id)}">Detalhes</button></td></tr>`;
     }).join('')||'<tr><td colspan="4" class="empty">Nenhum ativo corresponde aos filtros.</td></tr>';
     $('exploreCount').textContent=`${ids.length} ativos · ${s.edgeIds.length} relações — mesmo recorte do grafo`;
     $('exportContext').disabled=!ids.length;
@@ -107,7 +116,7 @@
   // Share view state and evidence identifiers; local notes and checks never do.
   let navigationReady=false,restoring=false,navigationTimer=null;
   const entryView=document.querySelector('base[data-entry-view]')?.dataset.entryView;
-  const routeKeys=['view','change','open','focus','asset','scope','area','technical','mode','depth','expanded','rep','impact','owner','activity','search','sort','inventory','kind','inventoryArea','page','detail','detailKind','evidence','example'];
+  const routeKeys=['view','change','open','focus','asset','scope','area','technical','mode','depth','expanded','rep','impact','owner','activity','search','sort','inventory','kind','inventoryArea','page','detail','detailKind','evidence','example','version'];
   function routeURL(){
     const url=new URL(location.href),s=EGGraph.snapshot();
     for(const key of routeKeys)url.searchParams.delete('eg_'+key);
@@ -120,7 +129,7 @@
       impact:impactFilter,owner:$('ownerFilter').value,activity:$('activityFilter').value,
       search:$('search').value,sort:ascending===null?'':ascending?'asc':'desc',
       inventory:$('inventorySearch').value,kind:$('kindFilter').value,inventoryArea:$('domainFilter').value,
-      page:inventoryPage?String(inventoryPage):'',example:window.EGConsumerDemo?.selection()||'',
+      page:inventoryPage?String(inventoryPage):'',example:window.EGConsumerDemo?.selection()||'',version:s.caseVersion||'',
       detail:$('detailDialog').open?detailContext?.id||'':'',detailKind:$('detailDialog').open?detailContext?.kind||'':'',evidence:$('detailDialog').open?detailContext?.evidence||'':''};
     for(const [key,value] of Object.entries(values))if(value!=='')url.searchParams.set('eg_'+key,value);
     return url;
@@ -149,6 +158,7 @@
     if(detail){const allowed=detail.kind==='relation'?relations[detail.id].evidence_ids:row?.evidence_ids||assets[detail.id]?.evidence_ids||[];if(allowed.includes(get('evidence')))detail.evidence=get('evidence');}
     return {view:choice('view',['lineage','analysis','inventory'],'lineage'),change,open,
       root,selected:exists(get('asset'))?get('asset'):root,
+      caseVersion:choice('version',data.provenance?.consumer_demo?data.provenance.facts.sources.map(source=>source.version):[],''),
       mode,depth:Number(choice('depth',['1','2','4'],'1')),
       scope:mode?'investigation':choice('scope',['context','impact','all'],!p.has('eg_view')&&data.provenance?.kind==='public_contract_case'?'all':p.has('eg_view')?'context':'impact'),domain:domain('area'),
       technical:get('technical')==='1'||(!p.has('eg_view')&&data.provenance?.kind==='public_contract_case'),expanded:[...new Set(get('expanded').split(',').filter(exists))],example:get('example'),
