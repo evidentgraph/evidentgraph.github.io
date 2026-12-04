@@ -261,7 +261,7 @@ def build(recipe_path, out, preview=PREVIEW, with_consumer_demo=False):
     texts['investigation.js'] = replace_once(texts['investigation.js'], "data.provenance?'Fonte em revisão'", "data.provenance?.kind==='public_contract_case'?'Caso público · contratos documentados':data.provenance?'Fonte em revisão'")
     texts['investigation.js'] = replace_once(texts['investigation.js'], "p.has('eg_view')?'context':'impact'", "!p.has('eg_view')&&data.provenance?.kind==='public_contract_case'?'all':p.has('eg_view')?'context':'impact'")
     texts['investigation.js'] = replace_once(texts['investigation.js'], "technical:get('technical')==='1'", "technical:get('technical')==='1'||(!p.has('eg_view')&&data.provenance?.kind==='public_contract_case')")
-    html = replace_once(texts['index.html'], '<div>Grupo Aurora <span class="slash">', '<div><span id="contextName">Grupo Aurora</span> <span class="slash">')
+    html = texts['index.html']
     html = replace_once(html, '<nav aria-label="Navegação principal">', '<label class="workspace-picker" for="workspaceSource">Fonte de evidências<select id="workspaceSource"><option value="case">Caso público</option><option value="aurora">Grupo Aurora</option></select></label><nav aria-label="Navegação principal">')
     html = replace_once(html, '<div id="loadStatus"', '<section id="contractCaseNotice" class="case-notice" hidden></section><div id="loadStatus"')
     html = replace_once(html, '</head>', '<script src="contract_case.js" defer></script><link rel="stylesheet" href="contract_case.css"></head>')

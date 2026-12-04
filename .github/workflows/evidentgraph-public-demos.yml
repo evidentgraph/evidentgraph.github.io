@@ -96,6 +96,7 @@ jobs:
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8765/evidence-graph/
           node evidence-graph/demo-ui/test_theme.cjs
           node evidence-graph/demo-ui/test_contract_workspace.cjs
+          node evidence-graph/demo-ui/test_workspace_navigation.cjs
           node evidence-graph/demo-ui/test_review_round4.cjs
       - name: Keep demo test results and screenshots for seven days
         if: always()

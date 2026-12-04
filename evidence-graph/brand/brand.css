@@ -59,6 +59,63 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .side-foot{border-color:#414155;padding:22px 9px 0}.side-foot .workspace-label{color:#c1bfd2;font-size:9px}.side-foot .side-link{font-size:12px;color:#e5e3f4}
 .shell{margin-left:248px}.topbar{height:auto;min-height:80px;padding:14px 36px;gap:14px;flex-wrap:wrap;background:white;font-size:12px}.slash{color:#a5a3bb}
 .workspace-tools{gap:10px}.workspace-tools .env{background:#f2f1f8;color:#55546b;padding:6px 10px;border-radius:6px;font-size:11px}
+.workspace-navigation {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  gap: 12px;
+  color: var(--ink);
+}
+.workspace-back {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.workspace-back:not(:disabled):hover { border-color: currentColor; color: var(--blue); }
+.workspace-back svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.workspace-trail {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.workspace-trail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+.workspace-trail a:hover { text-decoration-color: currentColor; }
+.trail-divider { color: var(--muted); }
+.workspace-trail [aria-current] { color: var(--ink); font-weight: 500; }
+@media (max-width: 480px) {
+  .workspace-navigation { gap: 9px; }
+  .workspace-trail { gap: 6px; }
+}
 main{max-width:1530px;padding:29px 36px 25px;margin:auto}
 .eyebrow{font:500 10px/1.5 'Roboto Mono',monospace;color:#535578;letter-spacing:1.15px;margin-bottom:9px}
 h1{font-size:31px;line-height:1.25;letter-spacing:-1.1px;font-weight:600}h2{font-size:17px;font-weight:600}h3{font-weight:600}
