@@ -54,7 +54,9 @@
       `Caminho indicado: ${f.replacement_field.join('.')||'não informado'}. Sua presença foi conferida; equivalência não foi inferida.`,
       `Documentação: ${f.documentation_url}`,'','## Fontes'];
     for(const source of f.sources)lines.push(`- ${source.id}: ${source.url}`,`  Versão ${source.version}; SHA-256 ${source.sha256}; cópia local ${source.file}.`);
-    lines.push('','## Recorte visível',`Ativos: ${snapshot.ids.length}. Relações: ${snapshot.edgeIds.length}.`);
+    lines.push('','## Recorte visível');
+    if(snapshot.caseVersion)lines.push('Versão exibida no mapa: '+snapshot.caseVersion+'.');
+    lines.push(`Ativos: ${snapshot.ids.length}. Relações: ${snapshot.edgeIds.length}.`);
     for(const id of snapshot.edgeIds){const r=relations[id];lines.push(`- ${r.source} — ${r.kind} → ${r.target}; fontes: ${r.evidence_ids.join(', ')}.`);}
     lines.push('','## O que falta para avaliar impacto','Identificar sistemas reais que usam a resposta, a versão de API adotada e o uso do campo; obter um teste pertinente e o responsável.','As relações CONTAINS descrevem a estrutura de cada contrato, sem chamadas ou conexões operacionais entre versões.','Conferência documental limitada à presença do campo selecionado em JSON OpenAPI autocontido. Não executa oasdiff ou chamadas HTTP à API.');
     if(data.provenance.consumer_demo&&window.EGConsumerDemo)lines.push('',EGConsumerDemo.report());
@@ -116,6 +118,51 @@
   function updateCaseNotice(){
     if(isCase())$('contractCaseNotice').hidden=hasInvoiceGuide()?$('lineageView').hidden:!$('analysisView').hidden;
   }
+  function versionLabel(version){
+    const match=/^(\d{4})-(\d{2})-(\d{2})\.(.+)$/.exec(version);
+    if(!match)return version;
+    const [,year,month,day,name]=match;
+    return day+'/'+month+'/'+year+' · '+name[0].toUpperCase()+name.slice(1);
+  }
+  function renderVersionComparison(controls,workspace){
+    const versions=facts().sources.map(source=>source.version);
+    controls.insertAdjacentHTML('beforeend',`
+      <div class="case-version-picker">
+        <label for="caseVersion">Versões no mapa</label>
+        <select id="caseVersion">
+          <option value="">Comparar as duas versões</option>
+          ${versions.map(version=>`<option value="${esc(version)}">${esc(versionLabel(version))}</option>`).join('')}
+        </select>
+      </div>`);
+    const select=$('caseVersion');
+    select.addEventListener('change',()=>EGGraph.setCaseVersion(select.value));
+
+    const failure=data.provenance.consumer_demo.runs.find(run=>
+      run.case_id==='subscription-id'&&run.stage==='after'&&run.implementation==='legacy'&&
+      run.expected?.status==='LINKED'&&run.actual?.status==='NO_SUBSCRIPTION'&&!run.matches_expectation&&!run.exception);
+    const canvas=workspace.querySelector('.graph-canvas-head');
+    if(failure){
+      canvas.insertAdjacentHTML('afterend',`
+        <div id="caseMapFailure" class="case-map-failure" hidden>
+          <span class="case-failure-icon" aria-hidden="true">×</span>
+          <p><strong>Quebra no teste com ${esc(versionLabel(versions[1]))}</strong>
+          O código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura.</p>
+          <button type="button" id="caseMapFailureLink" class="text-btn">Ver teste da quebra</button>
+        </div>`);
+      $('caseMapFailureLink').addEventListener('click',()=>{
+        window.EGConsumerDemo.restore(failure.case_id);
+        openReview('consumerDemoTitle');
+      });
+    }
+    const update=()=>{
+      const snapshot=EGGraph.snapshot();
+      select.value=snapshot.caseVersion||'';
+      $('graphReset').textContent=snapshot.caseVersion?'Focar contrato desta versão':'Focar contrato anterior';
+      if(failure)$('caseMapFailure').hidden=!snapshot.ids.includes('response-after');
+    };
+    document.addEventListener('eg:graphpaint',update);
+    update();
+  }
   function renderMapIntroduction(){
     document.body.classList.add('case-explained');
     const map=$('lineageView');
@@ -136,10 +183,12 @@
     controls.querySelector('label').hidden=true;
     $('graphReview').hidden=true;
     const workspace=map.querySelector('.graph-workspace');
-    const guide=document.createElement('p');
-    guide.className='case-map-guide';
-    guide.innerHTML='<strong>Como ler as setas</strong> Do contrato para o campo, a seta tracejada mostra onde a informação está descrita. Do código para o campo, a seta contínua mostra onde o exemplo procura a assinatura. Selecione um bloco para ver o que ele representa.';
-    controls.before(guide);
+    renderVersionComparison(controls,workspace);
+    controls.insertAdjacentHTML('afterend',`
+      <ul class="case-map-guide" aria-label="Como ler as setas">
+        <li><span class="case-line-key contract-key" aria-hidden="true"></span>Campo descrito no contrato</li>
+        <li><span class="case-line-key" aria-hidden="true"></span>Campo que o código procura</li>
+      </ul>`);
     const tools=document.createElement('details');
     tools.className='case-map-tools';
     tools.innerHTML='<summary>Filtros e exportação do mapa</summary>';
