@@ -10,6 +10,23 @@ const record={started:new Date().toISOString(),preview,caseURL,documentary:docum
 const save=()=>fs.writeFileSync(path.join(out,'RESULTADO.json'),JSON.stringify(record,null,2)+'\n');
 async function open(p,url){assert.equal((await p.goto(url,{waitUntil:'networkidle'})).status(),200);await p.waitForFunction(()=>window.EG_READY&&window.EGNavigation&&(!document.querySelector('#workspaceSource')||window.EG_WORKSPACE_READY));}
 function caseLink(p,name){return p.getByRole('navigation',{name:'Casos',exact:true}).getByRole('link',{name,exact:true});}
+function caseHelpButton(scope,topic){
+ return scope.locator(`[data-case-help="${topic}"]`).and(scope.getByRole('button',{name:/^Sobre /}));
+}
+async function openCaseHelp(p,button){
+ const url=p.url();
+ await button.click();
+ const help=p.locator('#caseHelp:popover-open').and(p.getByRole('dialog'));
+ await help.waitFor({state:'visible'});
+ assert.notEqual(await help.getAttribute('aria-modal'),'true');
+ assert.equal(p.url(),url);
+ return help;
+}
+async function closeCaseHelp(p,button){
+ await p.keyboard.press('Escape');
+ await p.locator('#caseHelp:popover-open').waitFor({state:'hidden'});
+ assert(await button.evaluate(trigger=>trigger===document.activeElement));
+}
 async function showResults(p){
  await p.getByRole('button',{name:'Ver resultados simulados',exact:true}).click();
  await p.locator('#demoCaseSelect').waitFor({state:'visible'});
@@ -250,6 +267,45 @@ async function main(){
    await showResults(p);
    assert.equal(await p.locator('#demoCaseSelect').inputValue(),'subscription-id');
   },caseURL);
+  await check('Stripe contextual help previews on hover and opens beside its control without navigating',async()=>{
+   for(const width of [1440,390,320]){
+    const viewport={width,height:900};
+    const ctx=await context(viewport);
+    try{
+     const p=await ctx.newPage();
+     await open(p,caseURL);
+     const review=p.getByRole('region',{name:'Revisão da mudança',exact:true});
+     const status=caseHelpButton(review,'status');
+     assert(await status.isVisible());
+     assert(await caseHelpButton(review,'contract').isVisible());
+     assert(await caseHelpButton(review,'impact').isVisible());
+     assert.equal(await p.locator('#caseHelp:popover-open').count(),0);
+     if(width===1440){
+      const prepare=review.getByRole('button',{name:'Preparar validação',exact:true});
+      await prepare.focus();
+      await status.hover();
+      await p.locator('#caseHelp:popover-open').waitFor({state:'visible'});
+      assert(await prepare.evaluate(button=>button===document.activeElement));
+     }
+     const help=await openCaseHelp(p,status);
+     assert.match(await help.innerText(),/validar|validação/i);
+     const panel=await help.boundingBox(),anchor=await status.boundingBox();
+     const horizontalGap=Math.max(0,panel.x-anchor.x-anchor.width,anchor.x-panel.x-panel.width);
+     const verticalGap=Math.max(0,panel.y-anchor.y-anchor.height,anchor.y-panel.y-panel.height);
+     assert(Math.hypot(horizontalGap,verticalGap)<=32,'O popover deve permanecer junto ao controle.');
+     assert(panel.x>=0&&panel.y>=0&&panel.x+panel.width<=viewport.width+1&&panel.y+panel.height<=viewport.height+1);
+     await closeCaseHelp(p,status);
+
+     const map=p.locator('#lineageView');
+     assert(await caseHelpButton(map,'map').isVisible());
+     const versions=caseHelpButton(map,'versions');
+     await versions.focus();
+     await p.keyboard.press('Enter');
+     await p.locator('#caseHelp:popover-open').waitFor({state:'visible'});
+     await closeCaseHelp(p,versions);
+    }finally{await ctx.close();}
+   }
+  },caseURL);
   await check('Stripe explains the graph and opens the contract source on desktop and mobile',async()=>{
    for(const width of [1440,390]){
     const ctx=await context({width,height:900});
@@ -258,9 +314,6 @@ async function main(){
      await open(p,caseURL);
      const map=p.locator('#lineageView');
      await map.getByRole('heading',{name:'Mapa de dependências',exact:true}).waitFor();
-     const guide=map.getByRole('list',{name:'Como ler as setas',exact:true});
-     assert(await guide.isHidden());
-
      if(width===390){
       await map.getByRole('button',{name:/Lista de conexões/}).click();
       await map.locator('[data-explore-row="field-before"]').getByRole('button',{name:'Assinatura na fatura',exact:true}).click();
@@ -272,15 +325,25 @@ async function main(){
      const inspector=map.locator('#graphInspector');
      await inspector.getByRole('heading',{name:'Assinatura na fatura',exact:true}).waitFor();
      assert.equal(await inspector.locator('.inspector-type').innerText(),'Campo da resposta');
-     assert.match(await inspector.locator('.case-asset-description').innerText(),/qual assinatura gerou a fatura/);
+     assert.equal(await inspector.locator('.case-field-name code').innerText(),'subscription');
+     assert.doesNotMatch(await inspector.innerText(),/qual assinatura gerou a fatura/);
+     await p.waitForURL(url=>url.searchParams.get('eg_asset')==='field-before');
+     const assetHelp=caseHelpButton(inspector,'asset');
+     assert.match(await (await openCaseHelp(p,assetHelp)).innerText(),/qual assinatura gerou a fatura/);
+     await closeCaseHelp(p,assetHelp);
      for(const label of ['Responsável','Processo','Ambiente']){
       assert(await inspector.getByText(label,{exact:true}).isHidden());
      }
      await inspector.getByRole('button',{name:'Ver fonte do contrato',exact:true}).click();
      const detail=p.locator('#detailDialog');
-     await detail.getByRole('heading',{name:'O que este item mostra',exact:true}).waitFor();
-     assert.match(await detail.locator('.case-evidence-intro').innerText(),/qual assinatura gerou a fatura/);
-     assert.equal(await detail.locator('.case-evidence-intro code').innerText(),'subscription');
+     await detail.getByRole('heading',{name:'Assinatura na fatura',exact:true}).waitFor();
+     assert.doesNotMatch(await detail.innerText(),/qual assinatura gerou a fatura/);
+     assert.equal(await detail.locator('.case-field-name code').innerText(),'subscription');
+     await p.waitForURL(url=>url.searchParams.get('eg_detail')==='field-before');
+     const evidenceHelp=caseHelpButton(detail,'asset');
+     assert.match(await (await openCaseHelp(p,evidenceHelp)).innerText(),/qual assinatura gerou a fatura/);
+     await closeCaseHelp(p,evidenceHelp);
+     assert(await detail.isVisible());
      const evidence=detail.locator('[data-evidence-id="contract-before"]');
      const disclosure=evidence.getByText('Ver registro técnico do contrato',{exact:true});
      assert(await disclosure.isVisible());
@@ -343,7 +406,10 @@ async function main(){
    assert(await node('field-after').isVisible());
    assert(await marker.isHidden());
    assert(await failure.isVisible());
-   assert.match(await failure.innerText(),/código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura/);
+   assert.doesNotMatch(await failure.innerText(),/código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura/);
+   const failureHelp=caseHelpButton(failure,'failure');
+   assert.match(await (await openCaseHelp(p,failureHelp)).innerText(),/código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura/);
+   await closeCaseHelp(p,failureHelp);
    const link=p.url();
    await node('field-after').click();
    await map.getByRole('button',{name:'Focar contrato desta versão',exact:true}).click();
