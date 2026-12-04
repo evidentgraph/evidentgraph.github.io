@@ -142,7 +142,7 @@ async function main(){
     try{
      const navigate=async()=>{
       if(destination.card){
-       await p.locator('.case-link').filter({hasText:destination.card}).click({noWaitAfter:true});
+       await p.getByRole('region',{name:'Casos para explorar',exact:true}).getByRole('link',{name:destination.card,exact:true}).click({noWaitAfter:true});
        await p.waitForURL(entry(destination.path),{waitUntil:'commit'});
       }else{
        assert.equal((await p.goto(entry(destination.path),{waitUntil:'commit'})).status(),200);

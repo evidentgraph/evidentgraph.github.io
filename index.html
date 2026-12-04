@@ -7,7 +7,7 @@
   <meta name="description" content="Investigue com evidências o impacto de mudanças em APIs, sistemas, dados e agentes de IA.">
   <title>EvidentGraph · Impacto de mudanças</title>
   <link rel="icon" href="/evidence-graph/brand/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/evidence-graph/brand/home.css">
+  <link rel="stylesheet" href="/evidence-graph/brand/home.css?v=480ca2ad88679cfb">
   <link rel="stylesheet" href="/evidence-graph/brand/navigation.css">
 </head>
 <body>
@@ -79,19 +79,20 @@
       <h2 id="cases-title">Casos para explorar</h2>
       <ul class="case-list">
         <li>
-          <a class="case-link" href="/stripe/">
+          <a class="case-link" href="/stripe/" aria-labelledby="stripe-title" aria-describedby="stripe-copy">
             <svg class="case-icon" viewBox="0 0 32 32" aria-hidden="true">
               <path d="m16 4 12 6-12 6-12-6 12-6Zm-12 12 12 6 12-6M4 22l12 6 12-6"/>
             </svg>
-            <span>
-              <strong>Caso Stripe</strong>
-              <span>Mudança em um contrato de API</span>
-            </span>
+            <strong class="case-title" id="stripe-title">Caso Stripe</strong>
             <span class="case-arrow" aria-hidden="true">→</span>
+            <span class="case-copy" id="stripe-copy">
+              <span class="case-question">O que mudou no contrato da API e como uma integração pode reagir?</span>
+              <span class="case-description">Compare contratos públicos da Stripe e veja os resultados de leitores simulados.</span>
+            </span>
           </a>
         </li>
         <li>
-          <a class="case-link" href="/aurora/">
+          <a class="case-link" href="/aurora/" aria-labelledby="aurora-title" aria-describedby="aurora-copy">
             <svg class="case-icon" viewBox="0 0 32 32" aria-hidden="true">
               <rect x="13" y="3" width="6" height="6" rx="1"/>
               <path d="M16 9v13M5 22v-6h22v6"/>
@@ -99,25 +100,27 @@
               <rect x="13" y="22" width="6" height="6" rx="1"/>
               <rect x="24" y="22" width="6" height="6" rx="1"/>
             </svg>
-            <span>
-              <strong>Grupo Aurora</strong>
-              <span>Impacto em sistemas e processos</span>
-            </span>
+            <strong class="case-title" id="aurora-title">Grupo Aurora</strong>
             <span class="case-arrow" aria-hidden="true">→</span>
+            <span class="case-copy" id="aurora-copy">
+              <span class="case-question">Quais sistemas, dados e processos uma mudança pode afetar?</span>
+              <span class="case-description">Explore o mapa de dependências de uma organização fictícia.</span>
+            </span>
           </a>
         </li>
         <li>
-          <a class="case-link" href="/governanca/">
+          <a class="case-link" href="/governanca/" aria-labelledby="governance-title" aria-describedby="governance-copy">
             <svg class="case-icon" viewBox="0 0 32 32" aria-hidden="true">
               <rect x="7" y="7" width="18" height="18" rx="3"/>
               <path d="M12 3v4m8-4v4M12 25v4m8-4v4M3 12h4m-4 8h4m18-8h4m-4 8h4"/>
               <circle cx="16" cy="16" r="3"/>
             </svg>
-            <span>
-              <strong>Governança de IA</strong>
-              <span>Modelos e acesso a dados</span>
-            </span>
+            <strong class="case-title" id="governance-title">Governança de IA</strong>
             <span class="case-arrow" aria-hidden="true">→</span>
+            <span class="case-copy" id="governance-copy">
+              <span class="case-question">Quem pode acessar os dados? O que acontece se um modelo mudar ou ficar indisponível?</span>
+              <span class="case-description">Investigue permissões, acessos e dependências de IA no Grupo Aurora.</span>
+            </span>
           </a>
         </li>
       </ul>
