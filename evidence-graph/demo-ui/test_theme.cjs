@@ -24,6 +24,25 @@ async function checkTheme(page, scheme) {
   assert.ok(fits, 'The theme picker should fit within the viewport.');
 }
 
+async function checkAssistantSurface(page) {
+  const heading = page.locator('.assistant-card > summary');
+  await heading.waitFor();
+  for (const open of [false, true]) {
+    if (open) await heading.press('Enter');
+    const surface = await heading.evaluate(element => ({
+      open: element.parentElement.open,
+      card: getComputedStyle(element.parentElement).backgroundColor,
+      header: getComputedStyle(element).backgroundColor,
+      image: getComputedStyle(element).backgroundImage
+    }));
+    assert.equal(surface.open, open);
+    assert.notEqual(surface.card, 'rgba(0, 0, 0, 0)');
+    assert.equal(surface.header, 'rgba(0, 0, 0, 0)');
+    assert.equal(surface.image, 'none', 'A separate header fill can cover the rounded corners.');
+  }
+  await heading.press('Enter');
+}
+
 async function checkAtWidth(browser, width) {
   const mobile = width === 320;
   const context = await browser.newContext({viewport: {width, height: 900}, hasTouch: mobile});
@@ -34,6 +53,7 @@ async function checkAtWidth(browser, width) {
     await open(workspace, '/aurora/');
     await checkTheme(home, 'dark');
     await checkTheme(workspace, 'dark');
+    await checkAssistantSurface(workspace);
 
     const background = page => page.locator('body').evaluate(element => getComputedStyle(element).backgroundColor);
     const originalHome = await background(home);
@@ -48,6 +68,7 @@ async function checkAtWidth(browser, width) {
     await checkTheme(home, 'light');
     assert.notEqual(await background(home), originalHome);
     await checkTheme(workspace, 'light');
+    await checkAssistantSurface(workspace);
     assert.notEqual(await background(workspace), originalWorkspace);
     await workspace.reload();
     await checkTheme(workspace, 'light');
