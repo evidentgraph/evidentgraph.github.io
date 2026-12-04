@@ -39,12 +39,12 @@ class PublishedDemoScenariosTest(unittest.TestCase):
     def test_contract_and_simulation_claims_stay_distinct(self):
         _, cases = load_demo_scenarios()
         stripe = {fact["id"]: fact for fact in cases["stripe-subscription-id"]["facts"]}
-        self.assertIn("deixou de declarar subscription", stripe["contract-after"]["detail"])
+        self.assertIn("deixou de declarar “subscription”", stripe["contract-after"]["detail"])
         self.assertEqual(stripe["contract-after"]["context"]["source"], ["contract"])
-        self.assertIn("sem assinatura", stripe["after-legacy"]["detail"])
+        self.assertIn("“Sem assinatura”", stripe["after-legacy"]["detail"])
         self.assertEqual(stripe["after-legacy"]["context"]["source"], ["test"])
         self.assertEqual(stripe["real-impact-unknown"]["context"]["coverage"], "unknown")
-        self.assertIn("NOT_VERIFIED", stripe["real-impact-unknown"]["detail"])
+        self.assertIn("Não inclui registros de uma integração em produção", stripe["real-impact-unknown"]["detail"])
         aurora = {fact["id"]: fact for fact in cases["aurora-CHG-001"]["facts"]}
         self.assertIn("(INCOMPATIBILITY)", aurora["consumer-svc-comercial-pedidos"]["detail"])
         self.assertIn("(OBSERVED)", aurora["consumer-svc-comercial-pedidos"]["detail"])

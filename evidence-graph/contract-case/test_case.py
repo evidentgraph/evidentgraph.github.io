@@ -7,12 +7,27 @@ import tempfile
 import unittest
 
 from build_case import build, inspect_case, make_bundle
-from build_workspace import OUTPUT, workspace_bytes
+from build_workspace import OUTPUT, stripe_review, workspace_bytes
 
 
 class PublishedCaseTests(unittest.TestCase):
     def test_workspace_is_reproducible_from_the_two_apis(self):
         self.assertEqual(OUTPUT.read_bytes(), workspace_bytes())
+
+    def test_version_outcomes_count_every_preserved_reader_execution(self):
+        records = json.loads((OUTPUT.parent / "demo" / "result.json").read_bytes())["runs"]
+        reader_names = {"legacy": "Leitor antigo", "migrated": "Leitor adaptado"}
+        for version in stripe_review()["versions"]:
+            runs = [run for run in records if run["api_version"] == version["tag"]]
+            expected = {}
+            for run in runs:
+                name = reader_names[run["implementation"]]
+                total, diverged = expected.get(name, (0, 0))
+                expected[name] = (total + 1, diverged + int(not run["matches_expectation"]))
+            actual = {row["name"]: (row["total"], row["diverged"])
+                      for row in version["execution"]["byImplementation"]}
+            with self.subTest(version=version["tag"]):
+                self.assertEqual(actual, expected)
 
     def test_published_case_and_brand_match_their_manifests(self):
         site = Path(__file__).resolve().parents[1]

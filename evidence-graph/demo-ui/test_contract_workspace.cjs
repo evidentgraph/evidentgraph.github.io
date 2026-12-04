@@ -6,12 +6,12 @@ assert.ok(process.env.EG_CASE_URL, 'Set EG_CASE_URL to the public demo server.')
 const entry = new URL('/stripe/', process.env.EG_CASE_URL);
 
 const invoices = [
-  {version: '2025-02-24.acacia', field: 'subscription', source: '5a411d0d1e527229cdb4d6633197ab8009899ce6', origin: 'Público', summary: '1 registro', run: 'Assinatura associada'},
-  {version: '2025-03-31.basil', field: 'parent.subscription_details.subscription', source: '072fe51d85959b0ca71c1296b32725c14a78f4a8', origin: 'Público', summary: '1 divergência', run: 'Sem assinatura'},
+  {version: '2025-02-24.acacia', field: 'subscription', source: '5a411d0d1e527229cdb4d6633197ab8009899ce6', origin: 'Público', summary: '5 execuções', verdict: '1 de 5 execuções divergiu', counts: ['1 de 5'], finding: 'O leitor antigo preservou a associação', run: 'Assinatura associada'},
+  {version: '2025-03-31.basil', field: 'parent.subscription_details.subscription', source: '072fe51d85959b0ca71c1296b32725c14a78f4a8', origin: 'Público', summary: '18 execuções', verdict: '7 de 18 execuções divergiram', counts: ['7 de 9','0 de 9'], finding: 'O leitor antigo perdeu a associação com a assinatura. O leitor adaptado preservou', run: 'Sem assinatura'},
 ];
 const orders = [
-  {version: '1.0', field: 'customer_id', source: 'before.json', origin: 'Sintético', summary: '2 registros', run: 'Conforme o esperado'},
-  {version: '2.0', field: 'buyer_id', source: 'after.json', origin: 'Sintético', summary: '1 divergência', run: 'Diverge da expectativa'},
+  {version: '1.0', field: 'customer_id', source: 'before.json', origin: 'Sintético', summary: '2 execuções', verdict: 'As 2 execuções conferiram', counts: ['0 de 1','0 de 1'], finding: 'A revisão “legacy” preservou a associação', run: 'Conforme o esperado'},
+  {version: '2.0', field: 'buyer_id', source: 'after.json', origin: 'Sintético', summary: '2 execuções', verdict: '1 de 2 execuções divergiu', counts: ['1 de 1','0 de 1'], finding: 'A revisão “legacy” perdeu a associação', run: 'Diverge da expectativa'},
 ];
 
 async function inspectEvidence(page, record) {
@@ -26,7 +26,12 @@ async function inspectEvidence(page, record) {
   assert.equal(await contract.locator('[data-contract-field]').innerText(), record.field);
   assert.ok((await executions.innerText()).includes(record.summary));
   assert.ok((await executions.locator('[data-runs]').innerText()).includes(record.run));
-  assert.equal(await panel.locator('[data-impact-status]').innerText(), 'Desconhecido');
+  const visible = page.locator('main > section:not([hidden])');
+  assert.ok((await visible.locator('[data-execution-verdict]').innerText()).includes(record.verdict));
+  assert.ok((await visible.locator('[data-execution-finding]').innerText()).includes(record.finding));
+  const counts = await panel.locator('[data-run-counts] dd').allTextContents();
+  assert.deepEqual(counts, record.counts.map(count => count + ' com divergência'));
+  assert.equal(await panel.locator('[data-impact-status]').innerText(), 'Sem execução registrada');
 
   const href = await contract.getByRole('link', {name: /Abrir fonte/}).evaluate(link => link.href);
   const source = new URL(href);
@@ -94,6 +99,20 @@ async function run(browser) {
     const question = page.locator('#governance-question');
     await question.waitFor();
     assert.ok((await question.inputValue()).includes(invoices[0].version));
+
+    const analysis = await context.newPage();
+    const scenarioLink = new URL(entry);
+    scenarioLink.search = '?eg_view=analysis&eg_example=optional-omitted';
+    await analysis.goto(scenarioLink.href);
+    const result = analysis.locator('#analysisView .case-outcome');
+    await result.waitFor();
+    await analysis.waitForFunction(() => document.querySelector('#analysisView [data-execution-finding]').textContent.includes('Pedir revisão'));
+    assert.ok((await result.innerText()).includes('“Sem assinatura”'));
+    await analysis.locator('#demoCaseSelect').selectOption('unknown-parent-type');
+    await analysis.locator('#analysisVersion').selectOption(invoices[0].version);
+    assert.ok((await result.innerText()).includes('Sem execução registrada para este cenário nesta versão.'));
+    assert.ok((await result.innerText()).includes(invoices[0].verdict));
+    await analysis.close();
 
     await page.locator('#caseApi').selectOption('orders');
     await checkMap(page, 'orders', orders[1], orders[0].version);

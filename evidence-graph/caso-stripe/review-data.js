@@ -6,8 +6,8 @@ window.EGReviewData = {
     "operation": "Consulta de fatura",
     "contractOrigin": "Público",
     "impact": {
-      "status": "Desconhecido",
-      "detail": "Falta verificar quais integrações usam o campo e se preservam a associação ao atualizar a versão."
+      "status": "Sem execução registrada",
+      "detail": "As fontes deste caso cobrem contratos públicos e execuções com faturas fictícias. Para verificar uma integração em produção, identifique quem usa o campo e confira a associação em uma execução autorizada."
     },
     "versions": [
       {
@@ -18,14 +18,77 @@ window.EGReviewData = {
         "fieldName": "Assinatura da fatura",
         "source": "https://raw.githubusercontent.com/stripe/openapi/5a411d0d1e527229cdb4d6633197ab8009899ce6/openapi/spec3.json",
         "execution": {
-          "origin": "Simulação",
+          "id": "subscription-id",
           "scenario": "Fatura vinculada a uma assinatura",
+          "finding": "O leitor antigo preservou a associação com a assinatura.",
           "expectation": "Assinatura associada · sub_demo_001",
           "runs": [
             {
               "name": "Leitor antigo",
               "actual": "Assinatura associada · sub_demo_001",
               "matches": true
+            }
+          ],
+          "origin": "Simulação",
+          "byImplementation": [
+            {
+              "name": "Leitor antigo",
+              "total": 5,
+              "diverged": 1
+            }
+          ],
+          "otherExamples": [
+            {
+              "id": "expanded-subscription",
+              "scenario": "Referência da assinatura como objeto expandido",
+              "finding": "O leitor antigo preservou a associação com a assinatura.",
+              "expectation": "Assinatura associada · sub_demo_002",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Assinatura associada · sub_demo_002",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "explicit-null",
+              "scenario": "Ausência explícita de assinatura",
+              "finding": "O leitor antigo devolveu “Sem assinatura”.",
+              "expectation": "Sem assinatura",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "optional-omitted",
+              "scenario": "Campo opcional ausente: pedir revisão",
+              "finding": "O leitor antigo devolveu “Sem assinatura”.",
+              "expectation": "Pedir revisão",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": false
+                }
+              ]
+            },
+            {
+              "id": "quote-origin",
+              "scenario": "Fatura originada de orçamento",
+              "finding": "O leitor antigo devolveu “Sem assinatura”.",
+              "expectation": "Sem assinatura",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": true
+                }
+              ]
             }
           ]
         }
@@ -38,8 +101,9 @@ window.EGReviewData = {
         "fieldName": "Assinatura da fatura",
         "source": "https://raw.githubusercontent.com/stripe/openapi/072fe51d85959b0ca71c1296b32725c14a78f4a8/openapi/spec3.json",
         "execution": {
-          "origin": "Simulação",
+          "id": "subscription-id",
           "scenario": "Fatura vinculada a uma assinatura",
+          "finding": "O leitor antigo perdeu a associação com a assinatura. O leitor adaptado preservou a associação com a assinatura.",
           "expectation": "Assinatura associada · sub_demo_001",
           "runs": [
             {
@@ -52,15 +116,174 @@ window.EGReviewData = {
               "actual": "Assinatura associada · sub_demo_001",
               "matches": true
             }
+          ],
+          "origin": "Simulação",
+          "byImplementation": [
+            {
+              "name": "Leitor antigo",
+              "total": 9,
+              "diverged": 7
+            },
+            {
+              "name": "Leitor adaptado",
+              "total": 9,
+              "diverged": 0
+            }
+          ],
+          "otherExamples": [
+            {
+              "id": "expanded-subscription",
+              "scenario": "Referência da assinatura como objeto expandido",
+              "finding": "O leitor antigo perdeu a associação com a assinatura. O leitor adaptado preservou a associação com a assinatura.",
+              "expectation": "Assinatura associada · sub_demo_002",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": false
+                },
+                {
+                  "name": "Leitor adaptado",
+                  "actual": "Assinatura associada · sub_demo_002",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "explicit-null",
+              "scenario": "Ausência explícita de assinatura",
+              "finding": "O leitor antigo devolveu “Sem assinatura”. O leitor adaptado devolveu “Sem assinatura”.",
+              "expectation": "Sem assinatura",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": true
+                },
+                {
+                  "name": "Leitor adaptado",
+                  "actual": "Sem assinatura",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "optional-omitted",
+              "scenario": "Campo opcional ausente: pedir revisão",
+              "finding": "O leitor antigo devolveu “Sem assinatura”. O leitor adaptado devolveu “Pedir revisão”.",
+              "expectation": "Pedir revisão",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": false
+                },
+                {
+                  "name": "Leitor adaptado",
+                  "actual": "Pedir revisão",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "quote-origin",
+              "scenario": "Fatura originada de orçamento",
+              "finding": "O leitor antigo devolveu “Sem assinatura”. O leitor adaptado devolveu “Sem assinatura”.",
+              "expectation": "Sem assinatura",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": true
+                },
+                {
+                  "name": "Leitor adaptado",
+                  "actual": "Sem assinatura",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "null-details",
+              "scenario": "Tipo de assinatura com detalhes nulos",
+              "finding": "O leitor antigo devolveu “Sem assinatura”. O leitor adaptado devolveu “Pedir revisão”.",
+              "expectation": "Pedir revisão",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": false
+                },
+                {
+                  "name": "Leitor adaptado",
+                  "actual": "Pedir revisão",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "missing-required-reference",
+              "scenario": "Detalhes sem a referência obrigatória",
+              "finding": "O leitor antigo devolveu “Sem assinatura”. O leitor adaptado devolveu “Pedir revisão”.",
+              "expectation": "Pedir revisão",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": false
+                },
+                {
+                  "name": "Leitor adaptado",
+                  "actual": "Pedir revisão",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "unknown-parent-type",
+              "scenario": "Tipo de origem fora do escopo conhecido",
+              "finding": "O leitor antigo devolveu “Sem assinatura”. O leitor adaptado devolveu “Pedir revisão”.",
+              "expectation": "Pedir revisão",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": false
+                },
+                {
+                  "name": "Leitor adaptado",
+                  "actual": "Pedir revisão",
+                  "matches": true
+                }
+              ]
+            },
+            {
+              "id": "malformed-reference",
+              "scenario": "Referência em formato inválido",
+              "finding": "O leitor antigo devolveu “Sem assinatura”. O leitor adaptado devolveu “Pedir revisão”.",
+              "expectation": "Pedir revisão",
+              "runs": [
+                {
+                  "name": "Leitor antigo",
+                  "actual": "Sem assinatura",
+                  "matches": false
+                },
+                {
+                  "name": "Leitor adaptado",
+                  "actual": "Pedir revisão",
+                  "matches": true
+                }
+              ]
+            }
           ]
         },
-        "changeNote": "A documentação orienta verificar se parent existe e se parent.type é subscription_details antes de acessar parent.subscription_details.subscription. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente."
+        "changeNote": "A documentação orienta verificar se “parent” existe e se “parent.type” é “subscription_details” antes de acessar “parent.subscription_details.subscription”. O efeito na integração depende da versão da API adotada. O caminho foi indicado pela documentação, não inferido automaticamente."
       }
     ]
   },
   "orders": {
     "synthetic": true,
-    "dataset_version": "contract-case-v1-3972df309b3eb423",
+    "dataset_version": "contract-case-v1-a0339e9054465a8b",
     "clock": null,
     "provenance": {
       "kind": "synthetic_contract_case",
@@ -96,7 +319,7 @@ window.EGReviewData = {
         "consumer_coverage": "UNKNOWN",
         "consumer_runtime_result": "NOT_VERIFIED",
         "documentation_url": "/evidence-graph/contract-case/examples/orders/after.json",
-        "migration_note": "A versão 2.0 remove customer_id e declara buyer_id. A associação ao cliente foi conferida no importador sintético.",
+        "migration_note": "A versão 2.0 remove “customer_id” e declara “buyer_id”. A associação ao cliente foi conferida no importador sintético.",
         "previous": {
           "present": true,
           "pointer": "#/paths/~1orders~1{id}/get/responses/200/content/application~1json/schema/properties/customer_id",
@@ -131,24 +354,39 @@ window.EGReviewData = {
             "label": "1.0",
             "tag": "1.0",
             "field": "customer_id",
-            "fieldName": "Identificador do cliente",
+            "fieldName": "Revisão “adapted”",
             "source": "/evidence-graph/contract-case/examples/orders/before.json",
             "execution": {
-              "origin": "Simulação",
+              "id": "order-customer-association",
               "scenario": "synthetic-order-importer",
+              "finding": "A revisão “legacy” preservou a associação com o cliente. A revisão “adapted” preservou a associação com o cliente.",
               "expectation": "O pedido continua associado a customer-01",
               "runs": [
                 {
-                  "name": "Revisão legacy",
+                  "name": "Revisão “legacy”",
                   "matches": true,
                   "actual": "Conforme o esperado"
                 },
                 {
-                  "name": "Revisão adapted",
+                  "name": "Revisão “adapted”",
                   "matches": true,
                   "actual": "Conforme o esperado"
                 }
-              ]
+              ],
+              "origin": "Simulação",
+              "byImplementation": [
+                {
+                  "name": "Revisão “legacy”",
+                  "total": 1,
+                  "diverged": 0
+                },
+                {
+                  "name": "Revisão “adapted”",
+                  "total": 1,
+                  "diverged": 0
+                }
+              ],
+              "otherExamples": []
             }
           },
           {
@@ -156,31 +394,46 @@ window.EGReviewData = {
             "label": "2.0",
             "tag": "2.0",
             "field": "buyer_id",
-            "fieldName": "Identificador do comprador",
+            "fieldName": "Revisão “adapted”",
             "source": "/evidence-graph/contract-case/examples/orders/after.json",
             "execution": {
-              "origin": "Simulação",
+              "id": "order-customer-association",
               "scenario": "synthetic-order-importer",
+              "finding": "A revisão “legacy” perdeu a associação com o cliente. A revisão “adapted” preservou a associação com o cliente.",
               "expectation": "O pedido continua associado a customer-01",
               "runs": [
                 {
-                  "name": "Revisão legacy",
+                  "name": "Revisão “legacy”",
                   "matches": false,
                   "actual": "Diverge da expectativa"
                 },
                 {
-                  "name": "Revisão adapted",
+                  "name": "Revisão “adapted”",
                   "matches": true,
                   "actual": "Conforme o esperado"
                 }
-              ]
+              ],
+              "origin": "Simulação",
+              "byImplementation": [
+                {
+                  "name": "Revisão “legacy”",
+                  "total": 1,
+                  "diverged": 1
+                },
+                {
+                  "name": "Revisão “adapted”",
+                  "total": 1,
+                  "diverged": 0
+                }
+              ],
+              "otherExamples": []
             },
-            "changeNote": "A versão 2.0 remove customer_id e declara buyer_id. A associação ao cliente foi conferida no importador sintético."
+            "changeNote": "A versão 2.0 remove “customer_id” e declara “buyer_id”. A associação ao cliente foi conferida no importador sintético."
           }
         ],
         "impact": {
-          "status": "Desconhecido",
-          "detail": "Os contratos e o importador são sintéticos. Falta verificar como uma integração em produção se comporta."
+          "status": "Sem execução registrada",
+          "detail": "Os registros são do importador sintético. Para verificar uma integração em produção, confira a associação ao cliente em uma execução autorizada."
         }
       }
     },
@@ -334,7 +587,7 @@ window.EGReviewData = {
             "type": "string"
           }
         },
-        "replacement_note": "A versão 2.0 remove customer_id e declara buyer_id. A associação ao cliente foi conferida no importador sintético."
+        "replacement_note": "A versão 2.0 remove “customer_id” e declara “buyer_id”. A associação ao cliente foi conferida no importador sintético."
       }
     ],
     "coverage": [],

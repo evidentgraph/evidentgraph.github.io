@@ -223,7 +223,9 @@ async function main(){
    const review=p.getByRole('region',{name:'Revisão da mudança',exact:true});
    assert.equal(await review.getAttribute('id'),'stripeReviewHeader');
    await review.getByRole('heading',{name:'Consulta de fatura'}).waitFor();
-   assert(await review.getByText('Validação pendente',{exact:true}).isVisible());
+   const verdict=review.locator('[data-execution-verdict]');
+   assert(await verdict.isVisible());
+   assert.doesNotMatch(await verdict.innerText(),/desconhecido|pendente/i);
    const order=await review.evaluate(header=>{
     const map=document.querySelector('#lineageView .graph-workspace');
     return Boolean(header.compareDocumentPosition(map)&Node.DOCUMENT_POSITION_FOLLOWING);
@@ -277,8 +279,13 @@ async function main(){
      const review=p.getByRole('region',{name:'Revisão da mudança',exact:true});
      const status=caseHelpButton(review,'status');
      assert(await status.isVisible());
-     assert(await caseHelpButton(review,'contract').isVisible());
-     assert(await caseHelpButton(review,'impact').isVisible());
+     const evidence=p.locator('#caseEvidence');
+     for(const topic of ['contract','impact']){
+      const details=evidence.locator('[data-evidence-type="'+topic+'"]');
+      await details.locator('summary').click();
+      assert(await caseHelpButton(details,topic).isVisible());
+      await details.locator('summary').click();
+     }
      assert.equal(await p.locator('#caseHelp:popover-open').count(),0);
      if(width===1440){
       const prepare=review.getByRole('button',{name:'Preparar validação',exact:true});
@@ -288,7 +295,7 @@ async function main(){
       assert(await prepare.evaluate(button=>button===document.activeElement));
      }
      const help=await openCaseHelp(p,status);
-     assert.match(await help.innerText(),/validar|validação/i);
+     assert.match(await help.innerText(),/execução|execuções|simulação/i);
      const panel=await help.boundingBox(),anchor=await status.boundingBox();
      const horizontalGap=Math.max(0,panel.x-anchor.x-anchor.width,anchor.x-panel.x-panel.width);
      const verticalGap=Math.max(0,panel.y-anchor.y-anchor.height,anchor.y-panel.y-panel.height);

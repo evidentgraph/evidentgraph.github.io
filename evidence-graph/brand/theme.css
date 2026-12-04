@@ -28,32 +28,70 @@
   --eg-good: #92dac3;
 }
 
-eg-theme-picker { display: inline-block; flex: none; }
-eg-theme-picker label {
-  display: inline-flex;
+eg-theme-picker { display: inline-flex; flex: none; }
+eg-theme-picker button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+eg-theme-picker .theme-track {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, 26px);
+  justify-items: center;
   align-items: center;
-  gap: .45rem;
-  font: 500 12px/1.4 Inter, system-ui, sans-serif;
-  letter-spacing: normal;
+  padding: 3px;
+  border: 1px solid var(--eg-muted);
+  border-radius: 999px;
+  background: var(--eg-panel);
   color: var(--eg-muted);
 }
-eg-theme-picker select {
-  min-height: 36px;
-  padding: .4rem .5rem;
-  border: 1px solid var(--eg-border);
-  border-radius: 7px;
-  font: inherit;
-  background: var(--eg-surface);
-  color: var(--eg-text);
-  cursor: pointer;
+eg-theme-picker .theme-track::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--eg-accent);
+  transition: transform 180ms ease;
 }
-eg-theme-picker select:focus-visible {
+eg-theme-picker [aria-checked="true"] .theme-track::before { transform: translateX(26px); }
+eg-theme-picker svg {
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 5px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+eg-theme-picker [aria-checked="false"] svg:first-child,
+eg-theme-picker [aria-checked="true"] svg:last-child { color: var(--eg-surface); }
+eg-theme-picker button:hover .theme-track { border-color: var(--eg-accent); }
+eg-theme-picker button:focus-visible {
   outline: 2px solid var(--eg-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .wordmark eg-theme-picker { margin-inline-start: auto; }
-@media (pointer: coarse) {
-  eg-theme-picker select { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  eg-theme-picker .theme-track::before { transition: none; }
+}
+@media (forced-colors: active) {
+  eg-theme-picker .theme-track { color: ButtonText; border-color: ButtonText; }
+  eg-theme-picker .theme-track::before { forced-color-adjust: none; background: Highlight; }
+  eg-theme-picker [aria-checked="false"] svg:first-child,
+  eg-theme-picker [aria-checked="true"] svg:last-child { color: HighlightText; forced-color-adjust: none; }
 }
 
 /* The landing page has its own dark artwork; adapt it only for an explicit light choice. */
