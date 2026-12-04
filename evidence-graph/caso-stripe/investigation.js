@@ -13,17 +13,21 @@
     const n=s.custom.distance[id];return n===1?'Direto':n?`Indireto · ${n} níveis`:'No contexto';
   }
   function relationshipLabel(id,s){
-    if(id===s.root)return 'Ativo em foco';
+    const example=data.provenance?.consumer_demo;
+    if(id===s.root)return example?'Item em foco':'Ativo em foco';
     const verbs={CALLS:'chama',READS:'lê',WRITES:'grava em',DERIVES_TO:'origina',ROUTES_TO:'encaminha para',CONTAINS:'contém',USES_TOOL:'usa a ferramenta',HOSTS:'hospeda',HAS_IDENTITY:'tem identidade',USES_MODEL:'usa o modelo',TRAINED_ON:'é treinado com'};
     const edge=s.edgeIds.map(key=>relations[key]).find(r=>r&&((r.source===s.root&&r.target===id)||(r.target===s.root&&r.source===id)));
-    if(edge)return `${EGGraph.label(assets[edge.source])} ${verbs[edge.kind]||edge.kind} ${EGGraph.label(assets[edge.target])}`;
+    if(edge){
+      const verb=example?EGGraph.relationLabel(edge).toLowerCase():verbs[edge.kind]||edge.kind;
+      return `${EGGraph.label(assets[edge.source])} ${verb} ${EGGraph.label(assets[edge.target])}`;
+    }
     if($('graphScope').value==='impact'&&s.root===result.change.target){
       const path=result.consumers.find(row=>row.consumer===id)?.paths.find(p=>p.length>1&&relations[p[0]]?.source===id&&relations[p.at(-1)]?.target===s.root);
       if(path)return 'Caminho registrado: '+[id,...path.map(key=>relations[key].target)].map(key=>EGGraph.label(assets[key])).join(' → ');
     }
     if(s.custom?.mode==='upstream')return `Recurso a montante do foco · ${distanceLabel(id,s)}`;
     if(s.custom?.mode==='downstream')return `Consumidor a jusante do foco · ${distanceLabel(id,s)}`;
-    return s.custom?.mode==='process'?'Processo compartilhado; não comprova dependência':'Sem vínculo direto com o foco neste recorte';
+    return s.custom?.mode==='process'?'Processo compartilhado; não comprova dependência':example?'Outro item do caso':'Sem vínculo direto com o foco neste recorte';
   }
   function addActions(){
     if(!ready)return;const {selected,custom}=EGGraph.snapshot(),a=assets[selected];if(!a)return;
@@ -44,7 +48,7 @@
     const hidden=q?q.ids.length-s.ids.length:0;
     $('investigationNote').textContent=q?(q.mode==='process'?'Ativos associados aos processos do foco. Associação não comprova dependência.':`Vínculos do catálogo, não uma previsão de falha. ${q.maxDepth===1?'Somente relações diretas.':`Até ${q.maxDepth} níveis.`}${q.hasMore?' Há conexões além deste alcance.':''}`)+(hidden>0?` ${hidden} ativos ocultos pelos filtros.`:''):'Selecione um ativo para destacar suas conexões. A lista de conexões mostra o mesmo recorte; Lista da análise retorna aos consumidores da mudança.';
     $('depthControl').hidden=!q||q.mode==='process';
-    $('workspaceEnvironment').textContent=data.provenance?.kind==='public_contract_case'?'Caso público · contratos documentados':data.provenance?'Fonte em revisão':'Demonstração · dados fictícios';
+    $('workspaceEnvironment').textContent=data.provenance?.consumer_demo?'Contratos públicos · Faturas fictícias':data.provenance?.kind==='public_contract_case'?'Caso público · contratos documentados':data.provenance?'Fonte em revisão':'Demonstração · dados fictícios';
     $('graphAsGraph').classList.toggle('selected',!list);$('graphAsGraph').setAttribute('aria-pressed',String(!list));
     $('graphToList').classList.toggle('selected',list);$('graphToList').setAttribute('aria-pressed',String(list));
     $('graphViewport').hidden=list;$('graphListPanel').hidden=!list;$('graphNavigation').hidden=list;
@@ -53,7 +57,14 @@
   }
   function renderList(s){
     const ids=[...s.ids].sort((a,b)=>a===s.root?-1:b===s.root?1:(s.custom?.distance[a]??0)-(s.custom?.distance[b]??0)||EGGraph.label(assets[a]).localeCompare(EGGraph.label(assets[b]),'pt-BR'));
-    $('exploreRows').innerHTML=ids.map(id=>{const a=assets[id];return `<tr data-explore-row="${esc(id)}" class="${id===s.selected?'active-row':''}"><td data-label="Ativo"><button class="text-btn asset-select" data-select-asset="${esc(id)}">${esc(EGGraph.label(a))}</button><small>${esc(KINDS[a.kind])} · ${esc(envLabel(a.environment))}</small></td><td data-label="Relação com o foco">${esc(relationshipLabel(id,s))}</td><td data-label="Responsável / operação">${esc(team(a.owner))}<small>${esc(processNames(a).join(' · ')||'Processo não mapeado')}</small></td><td data-label="Ações"><button class="row-open" data-explore-detail="${esc(id)}">Detalhes</button></td></tr>`;}).join('')||'<tr><td colspan="4" class="empty">Nenhum ativo corresponde aos filtros.</td></tr>';
+    const example=data.provenance?.consumer_demo;
+    $('exploreRows').innerHTML=ids.map(id=>{
+      const a=assets[id];
+      const context=example
+        ? `<td data-label="Fonte">${a.material_kind==='simulated_consumer'?'Teste com faturas fictícias':esc(a.version)}</td>`
+        : `<td data-label="Responsável / operação">${esc(team(a.owner))}<small>${esc(processNames(a).join(' · ')||'Processo não mapeado')}</small></td>`;
+      return `<tr data-explore-row="${esc(id)}" class="${id===s.selected?'active-row':''}"><td data-label="${example?'Item':'Ativo'}"><button class="text-btn asset-select" data-select-asset="${esc(id)}">${esc(EGGraph.label(a))}</button><small>${esc(EGGraph.kindLabel(a))} · ${esc(envLabel(a.environment))}</small></td><td data-label="Relação com o foco">${esc(relationshipLabel(id,s))}</td>${context}<td data-label="Ações"><button class="row-open" data-explore-detail="${esc(id)}">Detalhes</button></td></tr>`;
+    }).join('')||'<tr><td colspan="4" class="empty">Nenhum ativo corresponde aos filtros.</td></tr>';
     $('exploreCount').textContent=`${ids.length} ativos · ${s.edgeIds.length} relações — mesmo recorte do grafo`;
     $('exportContext').disabled=!ids.length;
   }

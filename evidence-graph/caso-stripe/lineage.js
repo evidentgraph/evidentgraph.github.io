@@ -8,11 +8,29 @@
   const domainNames={demonstracao:'Consumidor simulado',documentos:'Contratos documentados',comercial:'Comercial',atendimento:'Atendimento',operacoes:'Operações',financeiro:'Financeiro',dados:'Dados',plataforma:'Plataforma'};
   const names={clientes:'Clientes',pedidos:'Pedidos',precos:'Preços',catalogo:'Catálogo',chamados:'Chamados',conhecimento:'Conhecimento',conversas:'Conversas',satisfacao:'Satisfação',reposicao:'Reposição',conciliacao:'Conciliação',pagamentos:'Pagamentos',faturas:'Faturas',previsao:'Previsão',estoque:'Estoque',expedicao:'Expedição',fornecedores:'Fornecedores',qualidade:'Qualidade',acessos:'Acessos',monitoramento:'Monitoramento',custos:'Custos',contratos:'Contratos'};
   const relNames={DEMO_READS:'Lê no exemplo',CALLS:'Chama',READS:'Lê',WRITES:'Grava',DERIVES_TO:'Origina',ROUTES_TO:'Encaminha para',CONTAINS:'Contém',USES_TOOL:'Usa ferramenta',HOSTS:'Hospeda',HAS_IDENTITY:'Tem identidade',USES_MODEL:'Usa modelo',TRAINED_ON:'Treinado com'};
+  const stripeNames={
+    'response-before':'Contrato anterior',
+    'response-after':'Contrato novo',
+    'field-before':'Assinatura na fatura',
+    'field-after':'Assinatura nos detalhes de origem',
+    'demo-legacy':'Código antigo',
+    'demo-migrated':'Código adaptado'
+  };
+  const stripeKinds={api:'Contrato público',column:'Campo da resposta',service:'Código de exemplo'};
+  const stripeHeadings={1:'CONTRATOS PÚBLICOS',2:'CAMPOS DA RESPOSTA',4:'CÓDIGOS DE EXEMPLO'};
+  const stripeRelations={
+    CONTAINS:{label:'Declara o campo',description:'O contrato público declara este campo na resposta desta versão.'},
+    DEMO_READS:{label:'Busca no exemplo',description:'O código de exemplo procura a referência da assinatura neste campo nos recortes simulados.'}
+  };
   const symbols={application:'▣',agent:'✧',api:'↗',service:'⊞',pipeline:'⇢',table:'▤',column:'#',model:'◇',dashboard:'▥',mcp_server:'⌘',mcp_tool:'⚒',identity:'○'};
   let custom=null;
   let root,selected,shown=[],links=[],positions={},expanded=new Set(),zoom=1,tx=0,ty=0,graphWidth=0,graphHeight=0,pan=null,ready=false,resizeObserver,activeColumns=[],keyboardNavigation=false;
+  const isStripeDemo=()=>data?.provenance?.kind==='public_contract_case'&&Boolean(data.provenance.consumer_demo);
+  const kindLabel=a=>a?((isStripeDemo()?stripeKinds[a.kind]:null)||KINDS[a.kind]):'';
+  const relationLabel=r=>(isStripeDemo()?stripeRelations[r.kind]?.label:null)||relNames[r.kind]||r.kind;
   const label=a=>{
     if(!a)return '';
+    if(isStripeDemo()&&Object.hasOwn(stripeNames,a.id))return stripeNames[a.id];
     if(a.name!==a.id)return a.name;
     const bits=a.id.split('-'),tail=bits.slice(2).join(' '),topic=names[bits[2]]||tail||domainNames[a.domain];
     if(a.kind==='table')return (bits.at(-1)==='raw'?'Bruto · ':'Tratado · ')+topic;
@@ -83,17 +101,17 @@
     const context=typeof window.CanvasRenderingContext2D==='function'?document.createElement('canvas').getContext('2d'):null;
     if(context){const probe=addText(scene,0,0,'','node-name');context.font=getComputedStyle(probe).font;probe.remove();}
     const measure=text=>context?context.measureText(text).width:text.length*8;
-    activeColumns.forEach((column,i)=>{scene.appendChild(svgEl('rect',{x:12+i*DX,y:14,width:DX-10,height:graphHeight-14,rx:10,class:'graph-lane'}));addText(scene,24+i*DX,35,data.provenance?.consumer_demo?({1:'CONTRATOS PÚBLICOS',2:'CAMPOS DOCUMENTADOS',4:'LEITORES SIMULADOS'}[column]||headings[column]):column===4&&shown.some(a=>a.kind==='column')?'CAMPOS, MODELOS & PAINÉIS':headings[column],'lane-title');});
-    for(const r of links){const type=edgeType(r),g=svgEl('g',{'data-edge':r.id,class:'graph-edge-group',role:'button',tabindex:-1,'aria-label':`${label(assets[r.source])} ${relNames[r.kind]||r.kind} ${label(assets[r.target])}`});g.appendChild(svgEl('path',{d:route(r),class:`graph-edge ${type}`,'marker-end':`url(#arr-${type})`}));g.appendChild(svgEl('path',{d:route(r),class:'edge-hit'}));g.appendChild(svgEl('title',{},`${label(assets[r.source])} → ${label(assets[r.target])} · ${relNames[r.kind]||r.kind}`));scene.appendChild(g);}
+    activeColumns.forEach((column,i)=>{scene.appendChild(svgEl('rect',{x:12+i*DX,y:14,width:DX-10,height:graphHeight-14,rx:10,class:'graph-lane'}));addText(scene,24+i*DX,35,isStripeDemo()?(stripeHeadings[column]||headings[column]):column===4&&shown.some(a=>a.kind==='column')?'CAMPOS, MODELOS & PAINÉIS':headings[column],'lane-title');});
+    for(const r of links){const type=edgeType(r),g=svgEl('g',{'data-edge':r.id,class:'graph-edge-group',role:'button',tabindex:-1,'aria-label':`${label(assets[r.source])} ${relationLabel(r)} ${label(assets[r.target])}`});g.appendChild(svgEl('path',{d:route(r),class:`graph-edge ${type}`,'marker-end':`url(#arr-${type})`}));g.appendChild(svgEl('path',{d:route(r),class:'edge-hit'}));g.appendChild(svgEl('title',{},`${label(assets[r.source])} → ${label(assets[r.target])} · ${relationLabel(r)}`));scene.appendChild(g);}
     const consumers=new Map(result.consumers.map(r=>[r.consumer,r]));
-    for(const a of shown){const pos=positions[a.id],row=consumers.get(a.id),isTarget=a.id===result.change.target,g=svgEl('g',{transform:`translate(${pos.x},${pos.y})`,class:`graph-node kind-${a.kind}${isTarget?' change-target':''}`,role:'button',tabindex:0,'aria-label':`${label(a)}, ${KINDS[a.kind]}, ${domainNames[a.domain]}`, 'data-node':a.id});
-      g.appendChild(svgEl('rect',{width:W,height:H,rx:7,class:'node-card'}));g.appendChild(svgEl('rect',{x:0,y:10,width:3,height:H-20,rx:1.5,class:'node-stripe'}));g.appendChild(svgEl('rect',{x:11,y:11,width:25,height:25,rx:5,class:'node-icon-bg'}));addText(g,23.5,28,symbols[a.kind]||'◇','node-symbol');addText(g,44,23,short(KINDS[a.kind].toUpperCase(),23),'node-kind');const lines=nameLines(label(a),measure);
+    for(const a of shown){const pos=positions[a.id],row=consumers.get(a.id),isTarget=a.id===result.change.target,g=svgEl('g',{transform:`translate(${pos.x},${pos.y})`,class:`graph-node kind-${a.kind}${isTarget?' change-target':''}`,role:'button',tabindex:0,'aria-label':`${label(a)}, ${kindLabel(a)}, ${domainNames[a.domain]}`, 'data-node':a.id});
+      g.appendChild(svgEl('rect',{width:W,height:H,rx:7,class:'node-card'}));g.appendChild(svgEl('rect',{x:0,y:10,width:3,height:H-20,rx:1.5,class:'node-stripe'}));g.appendChild(svgEl('rect',{x:11,y:11,width:25,height:25,rx:5,class:'node-icon-bg'}));addText(g,23.5,28,symbols[a.kind]||'◇','node-symbol');addText(g,44,23,short(kindLabel(a).toUpperCase(),23),'node-kind');const lines=nameLines(label(a),measure);
       addText(g,11,lines.length>1?46:51,lines[0],'node-name');
       if(lines.length>1)addText(g,11,64,lines[1],'node-name');
       if(row){g.appendChild(svgEl('circle',{cx:W-12,cy:16,r:4,class:'node-status '+IMPACT[row.impact][1]}));}
       g.appendChild(svgEl('title',{},`${label(a)}\n${a.id}\n${team(a.owner)}${row?'\n'+IMPACT[row.impact][0]:''}`));scene.appendChild(g);
     }
-    $('graphFocusName').textContent=custom?label(assets[custom.root]):$('graphScope').value==='all'?(data.provenance?.kind==='public_contract_case'?(data.provenance.consumer_demo?'Contratos e leitores simulados':'Contratos antes e depois'):'Visão corporativa'):$('graphScope').value==='impact'?'Caminhos da mudança':label(assets[root]);
+    $('graphFocusName').textContent=custom?label(assets[custom.root]):$('graphScope').value==='all'?(data.provenance?.kind==='public_contract_case'?(isStripeDemo()?'Contratos e códigos de exemplo':'Contratos antes e depois'):'Visão corporativa'):$('graphScope').value==='impact'?'Caminhos da mudança':label(assets[root]);
     $('graphVisibleCount').textContent=`${shown.length} ativos · ${links.length} relações neste recorte`;
     $('graphCatalogTotal').textContent=`${data.assets.length} ativos · ${data.relations.length} relações`;
     $('graphEmpty').hidden=shown.length>0;
@@ -128,7 +146,7 @@
   }
   function inspector(){
     const a=assets[selected];if(!a)return;const row=result.consumers.find(r=>r.consumer===a.id),matches=data.results.filter(r=>r.change.target===a.id),total=data.relations.filter(r=>r.source===a.id||r.target===a.id).length;
-    let html=`<div class="inspector-overline">ATIVO SELECIONADO</div><div class="inspector-title"><span>${symbols[a.kind]||'◇'}</span><h2>${esc(label(a))}</h2></div><p class="inspector-type">${esc(KINDS[a.kind])} · ${esc(domainNames[a.domain])}</p><dl class="inspector-meta"><dt>Responsável</dt><dd>${esc(team(a.owner))}</dd><dt>Processo</dt><dd>${esc(proc(a.processes))}</dd><dt>Ambiente</dt><dd>${esc(envLabel(a.environment))} · v${esc(a.version)}</dd></dl>`;
+    let html=`<div class="inspector-overline">ATIVO SELECIONADO</div><div class="inspector-title"><span>${symbols[a.kind]||'◇'}</span><h2>${esc(label(a))}</h2></div><p class="inspector-type">${esc(kindLabel(a))} · ${esc(domainNames[a.domain])}</p><dl class="inspector-meta"><dt>Responsável</dt><dd>${esc(team(a.owner))}</dd><dt>Processo</dt><dd>${esc(proc(a.processes))}</dd><dt>Ambiente</dt><dd>${esc(envLabel(a.environment))} · v${esc(a.version)}</dd></dl>`;
     if(row)html+=`<div class="inspector-impact"><span class="inspector-overline">NESTA MUDANÇA</span>${badge(row)}<p>${esc(consumerReason(row))}</p><strong>Próximo passo</strong><p>${esc(row.next_step)}</p></div>`;
     else if(a.id===result.change.target)html+=`<div class="inspector-impact"><span class="inspector-overline">${esc(result.change.id)}</span><strong>${esc(SCENARIOS[result.change.id])}</strong><p>${result.consumers.length} consumidores na revisão. Selecione um para destacar seu caminho.</p></div>`;
     html+=`<div class="inspector-actions"><button class="secondary" data-inspect="${esc(a.id)}">Ver detalhes e evidências</button><button class="text-btn" data-expand="${esc(a.id)}">Expandir conexões (${total})</button><button class="text-btn" data-center="${esc(a.id)}">Focar este ativo</button></div>`;
@@ -136,17 +154,23 @@
     if(a.id===result.change.target)html+='<div class="inspector-consumers"><h3>Consumidores em análise</h3>'+visibleRows().map(r=>`<button data-select-node="${esc(r.consumer)}"><i class="state-dot ${IMPACT[r.impact][1]}"></i><span>${esc(r.name)}<small>${esc(IMPACT[r.impact][0])}</small></span><b>↗</b></button>`).join('')+'</div>';
     if(!positions[selected])html+='<p class="local-note">O ativo selecionado está fora deste recorte. Use “Focar este ativo” para localizá-lo.</p>';
     const adjacent=links.filter(r=>r.source===a.id||r.target===a.id);
-    if(adjacent.length)html+='<details class="inspector-connections"><summary>Conexões com evidências ('+adjacent.length+')</summary>'+adjacent.map(r=>`<button class="text-btn" data-relation="${esc(r.id)}">${esc(label(assets[r.source]))} ${esc(relNames[r.kind]||r.kind).toLowerCase()} ${esc(label(assets[r.target]))}</button>`).join('')+'</details>';
+    if(adjacent.length)html+='<details class="inspector-connections"><summary>Conexões com evidências ('+adjacent.length+')</summary>'+adjacent.map(r=>`<button class="text-btn" data-relation="${esc(r.id)}">${esc(label(assets[r.source]))} ${esc(relationLabel(r).toLowerCase())} ${esc(label(assets[r.target]))}</button>`).join('')+'</details>';
     html+='<p class="inspector-hint">Clique em um nó para destacar suas conexões. Duplo clique para abrir sua vizinhança.</p>';
     $('graphInspector').innerHTML=html;emit('graphinspect');
   }
   function select(id){if(!assets[id])return;selected=id;highlight();inspector();emit('graphselect');}
   function focus(id){if(!assets[id])return;custom=null;root=id;selected=id;expanded.clear();$('graphScope').value='context';$('graphDomain').value='';if(['column','identity'].includes(assets[id].kind))$('graphTechnical').checked=true;setView('lineage');paint();}
-  function openEdge(id){const r=relations[id];if(!r)return;detailSourceNote();$('detailTitle').textContent=relNames[r.kind]||r.kind;$('detailKind').textContent='RELAÇÃO';$('detailBody').innerHTML=`<div class="path"><span>${esc(label(assets[r.source]))}</span><em>↓ ${esc(r.kind)}</em><span>${esc(label(assets[r.target]))}</span></div><h3>Evidências de origem</h3>${r.evidence_ids.map(id=>evidences[id]).filter(Boolean).map(evidenceMarkup).join('')}<p class="local-note">A relação descreve o vínculo indicado, não comprova por si só uma execução, permissão ou falha.</p>`;detailContext={kind:'relation',id,evidence:''};$('detailShareStatus').textContent='';$('detailDialog').showModal();$('closeDetail').focus();emit('detail');}
+  function openEdge(id){
+    const r=relations[id];if(!r)return;
+    const stripeRelation=isStripeDemo()?stripeRelations[r.kind]:null;
+    detailSourceNote();$('detailTitle').textContent=relationLabel(r);$('detailKind').textContent='RELAÇÃO';
+    $('detailBody').innerHTML=`<div class="path"><span>${esc(label(assets[r.source]))}</span><em>↓ ${esc(stripeRelation?.label||r.kind)}</em><span>${esc(label(assets[r.target]))}</span></div>${stripeRelation?`<p>${esc(stripeRelation.description)}</p>`:''}<h3>Evidências de origem</h3>${r.evidence_ids.map(id=>evidences[id]).filter(Boolean).map(evidenceMarkup).join('')}<p class="local-note">A relação descreve o vínculo indicado, não comprova por si só uma execução, permissão ou falha.</p>`;
+    detailContext={kind:'relation',id,evidence:''};$('detailShareStatus').textContent='';$('detailDialog').showModal();$('closeDetail').focus();emit('detail');
+  }
   function currentAnalysis(id){$('changeSelect').value=id;meta();openAnalysis();$('graphChange').value=id;}
   // Explicit bridge: selection and filtered IDs are shared by the two representations.
   window.EGGraph={
-    label,select,focus,openEdge,
+    label,kindLabel,relationLabel,select,focus,openEdge,
     snapshot:()=>({root,selected,custom,expanded:[...expanded],ids:shown.map(a=>a.id),edgeIds:links.map(r=>r.id)}),
     restore:state=>{
       root=Object.hasOwn(assets,state.root)?state.root:result.change.target;selected=Object.hasOwn(assets,state.selected)?state.selected:root;
@@ -177,7 +201,12 @@
     $('graphFocusSelected').addEventListener('click',()=>{if(positions[selected])readable();else focus(selected);});
     $('graphPanControls').addEventListener('click',e=>{const b=e.target.closest('[data-pan]');if(b)moveMap(b.dataset.pan);});
     $('graphViewport').addEventListener('keydown',e=>{const direction={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(e.target===$('graphViewport')&&direction){e.preventDefault();moveMap(direction);}});
-    const find=()=>{const q=norm($('graphSearch').value);const a=assets[$('graphSearch').value]||data.assets.find(a=>norm(label(a))===q)||data.assets.find(a=>norm(label(a)+' '+a.id).includes(q));if(!q)return;if(a)focus(a.id);else notify('Nenhum ativo encontrado.');};
+    const find=()=>{
+      const query=$('graphSearch').value,q=norm(query);if(!q)return;
+      const asset=assets[query]||data.assets.find(a=>norm(label(a))===q||(isStripeDemo()&&norm(a.name)===q))
+        ||data.assets.find(a=>norm(label(a)+' '+a.id+(isStripeDemo()?' '+a.name:'')).includes(q));
+      if(asset)focus(asset.id);else notify('Nenhum ativo encontrado.');
+    };
     $('graphFind').addEventListener('click',find);$('graphSearch').addEventListener('keydown',e=>{if(e.key==='Enter')find();});
     $('lineageSvg').addEventListener('click',e=>{const n=e.target.closest('[data-node]'),r=e.target.closest('[data-edge]');if(n)select(n.dataset.node);else if(r)openEdge(r.dataset.edge);});
     $('lineageSvg').addEventListener('dblclick',e=>{const n=e.target.closest('[data-node]');if(n)focus(n.dataset.node);});

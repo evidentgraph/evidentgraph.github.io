@@ -1,8 +1,46 @@
 'use strict';
-// This extension is included only in a locally generated contract-case workspace.
+// Presentation and review for the published contract case.
 (() => {
   const isCase=()=>data?.provenance?.kind==='public_contract_case';
   const facts=()=>data.provenance.facts;
+  const hasInvoiceGuide=()=>isCase()&&Boolean(data.provenance.consumer_demo);
+  const assetExplanations={
+    'response-before':'A Stripe descrevia a referência da assinatura diretamente nos dados da fatura.',
+    'response-after':'A Stripe passou a indicar a referência da assinatura nos detalhes de origem da fatura, quando ela veio de uma assinatura.',
+    'field-before':'Este campo informa qual assinatura gerou a fatura. Na versão anterior ele vinha diretamente na resposta.',
+    'field-after':'Este é o caminho indicado pela Stripe para encontrar a referência quando a fatura veio de uma assinatura.',
+    'demo-legacy':'Este código de exemplo procura a assinatura onde ela aparecia no contrato anterior.',
+    'demo-migrated':'Este código de exemplo procura a assinatura nos detalhes de origem da versão nova.'
+  };
+  function assetExplanation(asset){
+    const path=asset.kind==='column'?'<p class="case-field-name"><strong>Caminho no contrato</strong> <code>'+esc(asset.name)+'</code></p>':'';
+    return '<p>'+esc(assetExplanations[asset.id])+'</p>'+path;
+  }
+  function showInvoiceEvidence(asset,refs){
+    const simulated=asset.material_kind==='simulated_consumer';
+    $('detailKind').textContent=EGGraph.kindLabel(asset);
+    const provenance=simulated?'Os resultados foram registrados com faturas fictícias.':'O arquivo público descreve os campos disponíveis nesta versão da API.';
+    const destination=simulated?'consumerDemoTitle':'contractComparisonTitle';
+    const compare=simulated?'Ver resultados do exemplo':'Ver comparação dos contratos';
+    const source=simulated?'Teste com faturas fictícias':'Documentação pública';
+    $('detailBody').innerHTML=`
+      <section class="case-evidence-intro" aria-label="O que este item mostra">
+        <h3>O que este item mostra</h3>
+        ${assetExplanation(asset)}
+        <p>${esc(provenance)}</p>
+      </section>
+      <div class="case-evidence-links">
+        <button class="secondary" data-case-return="${destination}">${compare} · ${esc(result.change.id)}</button>
+        <button class="text-btn" data-map="${esc(asset.id)}">Localizar no grafo</button>
+      </div>
+      <h3>${source}</h3>
+      ${simulated?'':`<p>Versão ${esc(asset.version)}</p>`}
+      ${refs.map(ref=>`<details class="ev" data-evidence-id="${esc(ref.id)}">
+        <summary>${simulated?'Ver registro técnico do teste':'Ver registro técnico do contrato'}</summary>
+        <pre>${esc(JSON.stringify(ref,null,2))}</pre>
+      </details>`).join('')}
+      ${simulated||!refs[0]?.reference?'':`<p><a href="${esc(refs[0].reference)}" target="_blank" rel="noopener noreferrer">Abrir contrato publicado pela Stripe ↗</a></p>`}`;
+  }
   function caseReport(){
     const f=facts(),snapshot=EGGraph.snapshot();
     const lines=['# EvidentGraph — '+f.title,'','Caso público documental. Não é execução de clientes nem aprovação de publicação.','',
@@ -27,7 +65,13 @@
   openDetails=function(id,inventory=false){
     originalDetails(id,inventory);
     if(!isCase()||!assets[id]||!$('detailDialog').open)return;
-    const simulated=assets[id].material_kind==='simulated_consumer';
+    const asset=assets[id];
+    const refs=(asset.evidence_ids||[]).map(key=>evidences[key]).filter(Boolean);
+    if(hasInvoiceGuide()&&Object.hasOwn(assetExplanations,id)){
+      showInvoiceEvidence(asset,refs);
+      return;
+    }
+    const simulated=asset.material_kind==='simulated_consumer';
     const heading=Array.from($('detailBody').querySelectorAll('h3')).find(h=>h.textContent==='Análises disponíveis');
     if(heading){
       heading.textContent='Nesta comparação';
@@ -35,13 +79,29 @@
       const label=simulated?'Voltar ao exemplo':'Voltar aos contratos';
       heading.nextElementSibling.innerHTML=`<button class="secondary" data-case-return="${destination}">${label} · ${esc(result.change.id)}</button>`;
     }
-    const refs=(assets[id].evidence_ids||[]).map(key=>evidences[key]).filter(Boolean);
     $('detailBody').insertAdjacentHTML('beforeend',simulated?'<h3>Execução do exemplo simulado</h3><p>Código próprio executado localmente em recortes fictícios. Não identifica uso real da Stripe.</p>'+refs.map(evidenceMarkup).join(''):'<h3>Contrato e origem</h3><p>O registro descreve o contrato nesta versão. Não comprova consumo ou execução.</p>'+refs.map(evidenceMarkup).join(''));
   };
   const originalReport=report;
   report=()=>isCase()?caseReport():originalReport();
   function renderCaseInspector(){
     if(!isCase())return;
+    const asset=assets[EGGraph.snapshot().selected];
+    if(hasInvoiceGuide()&&asset&&Object.hasOwn(assetExplanations,asset.id)){
+      const panel=$('graphInspector');
+      if(panel.querySelector('.case-asset-description'))return;
+      panel.querySelector('.inspector-overline').textContent='ITEM SELECIONADO';
+      panel.querySelector('.inspector-type').textContent=EGGraph.kindLabel(asset);
+      panel.querySelector('.inspector-meta').hidden=true;
+      const content=document.createElement('div');
+      content.className='case-asset-description';
+      content.innerHTML=assetExplanation(asset);
+      const actions=panel.querySelector('.inspector-actions');
+      const impact=panel.querySelector('.inspector-impact');
+      if(impact)impact.replaceWith(content);
+      else actions.before(content);
+      actions.querySelector('[data-inspect]').textContent=asset.material_kind==='simulated_consumer'?'Ver teste do código':'Ver fonte do contrato';
+      return;
+    }
     const explanation=document.querySelector('.inspector-impact p');
     if(explanation)explanation.textContent='Consumidores desconhecidos. Consulte o contrato e a orientação documental antes de investigar uma integração.';
   }
@@ -54,7 +114,42 @@
     heading.scrollIntoView({block:'start',behavior:'auto'});
   }
   function updateCaseNotice(){
-    if(isCase())$('contractCaseNotice').hidden=!$('analysisView').hidden;
+    if(isCase())$('contractCaseNotice').hidden=hasInvoiceGuide()?$('lineageView').hidden:!$('analysisView').hidden;
+  }
+  function renderMapIntroduction(){
+    document.body.classList.add('case-explained');
+    const map=$('lineageView');
+    const heading=map.querySelector('.page-head');
+    heading.querySelector('.eyebrow').hidden=true;
+    heading.querySelector('p').textContent='Stripe · Faturas e assinaturas';
+    const notice=$('contractCaseNotice');
+    notice.setAttribute('aria-labelledby','invoiceCaseTitle');
+    notice.innerHTML=`
+      <div class="case-start">
+        <h2 id="invoiceCaseTitle">Por que a fatura apareceu sem assinatura?</h2>
+        <p>A Stripe mudou o lugar onde informa qual assinatura gerou a fatura. No nosso teste, o código antigo ainda procurava no lugar anterior e respondeu “Sem assinatura”.</p>
+        <p>O grafo reúne contratos publicados pela Stripe e dois códigos que testamos com faturas fictícias.</p>
+      </div>
+      <button id="reviewPublicCase" class="primary">Ver resumo da revisão</button>`;
+    heading.after(notice);
+    const controls=map.querySelector('.graph-context-bar');
+    controls.querySelector('label').hidden=true;
+    $('graphReview').hidden=true;
+    const workspace=map.querySelector('.graph-workspace');
+    const guide=document.createElement('p');
+    guide.className='case-map-guide';
+    guide.innerHTML='<strong>Como ler as setas</strong> Do contrato para o campo, a seta mostra onde a informação está descrita. Do código para o campo, mostra onde o exemplo procura a assinatura. Selecione um bloco para ver o que ele representa.';
+    controls.before(guide);
+    const tools=document.createElement('details');
+    tools.className='case-map-tools';
+    tools.innerHTML='<summary>Filtros e exportação do mapa</summary>';
+    tools.append(map.querySelector('.graph-toolbar'), map.querySelector('.investigation-context'));
+    workspace.after(tools);
+    const assistant=map.querySelector('[data-assistant-mount="stripe"]');
+    if(assistant)tools.after(assistant);
+    const listHeaders=$('graphListPanel').querySelectorAll('th');
+    listHeaders[0].textContent='Item';
+    listHeaders[2].textContent='Fonte';
   }
   function renderOverview(f){
     const analysis=$('analysisView');
@@ -71,7 +166,7 @@
     $('scopeNote').insertAdjacentHTML('afterend',`
       <dl class="case-findings">
         <div><dt>Contrato público</dt><dd>O contrato de <code>${esc(f.method)} ${esc(f.endpoint)}</code> deixou de declarar <code>${esc(f.field.join('.'))}</code> no objeto da resposta JSON ${esc(f.response_status)}.</dd></div>
-        <div id="caseSimulationSummary" hidden><dt>Leitor simulado</dt><dd id="caseSimulationOutcome"></dd></div>
+        <div id="caseSimulationSummary" hidden><dt>Teste com fatura fictícia</dt><dd id="caseSimulationOutcome"></dd></div>
         <div><dt>Impacto real</dt><dd>Desconhecido. Falta verificar quais integrações usam o campo.</dd></div>
         <div><dt>Próxima verificação</dt><dd>Teste a mesma expectativa nas duas versões da API com uma integração autorizada que use o campo.</dd></div>
       </dl>
@@ -143,10 +238,11 @@
     document.querySelector('.footer>span').textContent='EvidentGraph · caso público';
     $('datasetLabel').textContent='Fontes preservadas em '+date(f.captured_at);
     $('graphScope').querySelector('[value="all"]').textContent='Caso completo';
-    $('graphTechnical').closest('label').lastChild.textContent=' Campos e identidades';
+    $('graphTechnical').closest('label').lastChild.textContent=hasInvoiceGuide()?' Mostrar campos da resposta':' Campos e identidades';
     $('graphReset').textContent='Focar contrato anterior';
     $('graphReview').textContent='← Revisar esta mudança';
-    $('contractCaseNotice').innerHTML=`<strong>${esc(f.title)}</strong><button id="reviewPublicCase" class="primary">Ver resumo da revisão</button>`;
+    if(hasInvoiceGuide())renderMapIntroduction();
+    else $('contractCaseNotice').innerHTML=`<strong>${esc(f.title)}</strong><button id="reviewPublicCase" class="primary">Ver resumo da revisão</button>`;
     $('reviewPublicCase').addEventListener('click',()=>openReview('conclusionTitle'));
     $('detailBody').addEventListener('click',e=>{
       const button=e.target.closest('[data-case-return]');

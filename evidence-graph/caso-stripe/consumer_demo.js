@@ -33,13 +33,13 @@
   function render(){
     const d=demo();if(!ready||!d)return;
     document.body.classList.add('has-consumer-demo');
-    $('workspaceEnvironment').textContent='Contratos públicos + consumidor simulado';
+    $('workspaceEnvironment').textContent='Contratos públicos · Faturas fictícias';
     $('contextName').textContent='Caso + simulação';
     const failure=d.runs.find(r=>r.case_id==='subscription-id'&&r.stage==='after'&&r.implementation==='legacy');
     const corrected=d.runs.find(r=>r.case_id==='subscription-id'&&r.stage==='after'&&r.implementation==='migrated');
     const lostAssociation=failure?.actual?.status==='NO_SUBSCRIPTION'&&!failure.matches_expectation&&!failure.exception;
-    const exampleOutcome=lostAssociation?'Com a versão nova, o leitor antigo perdeu a associação da fatura sem lançar exceção.':'Os resultados do leitor antigo estão disponíveis nos exemplos.';
-    const adaptedOutcome=corrected?.matches_expectation?' O adaptado preservou a associação nesse cenário.':'';
+    const exampleOutcome=lostAssociation?'Na versão nova, o código antigo respondeu “Sem assinatura” apesar de a fatura ter uma referência. A execução terminou sem erro.':'Os resultados do código antigo estão disponíveis nos exemplos.';
+    const adaptedOutcome=corrected?.matches_expectation?' O código adaptado encontrou a assinatura nesse cenário.':'';
     $('caseSimulationOutcome').textContent=exampleOutcome+adaptedOutcome;
     $('caseSimulationSummary').hidden=false;
     if(!$('consumerDemo')){
@@ -54,14 +54,7 @@
       renderSelection();
     }
     const about=document.querySelector('#aboutDialog .dialog-body');
-    if(!about.querySelector('[data-demo-about]'))about.innerHTML='<p data-demo-about><strong>Contratos públicos e consumidor simulado.</strong> Este espaço combina quatro ativos documentais e duas implementações de exemplo. As relações “Lê no exemplo” foram declaradas para esse código, sem coletor ou chamada HTTP. O código foi executado localmente em recortes fictícios; consumidores reais permanecem UNKNOWN, com execução NOT_VERIFIED.</p><p>A comparação documental e os testes do exemplo têm escopos diferentes. Grupo Aurora continua separado. O navegador mostra os resultados preservados; não reexecuta o teste.</p>';
-  }
-  function inspector(){
-    if(!demo())return;
-    const id=window.EGGraph?.snapshot().selected,asset=assets[id];
-    let p=document.querySelector('.inspector-impact p');
-    if(!p){const section=document.createElement('div');section.className='inspector-impact';section.innerHTML='<p></p>';document.querySelector('.inspector-actions').before(section);p=section.querySelector('p');}
-    if(p)p.textContent=asset?.material_kind==='simulated_consumer'?'Leitor criado para demonstração. Seus resultados locais ficam nos detalhes; não representa uma integração real.':'Documento público. Os vínculos com leitores simulados explicam o exemplo, sem comprovar uso real.';
+    if(!about.querySelector('[data-demo-about]'))about.innerHTML='<p data-demo-about><strong>Contratos públicos e faturas fictícias.</strong> O mapa mostra os campos descritos em duas versões publicadas pela Stripe e onde cada código de exemplo procura a assinatura. Os testes foram executados no nosso código, com faturas fictícias. O uso desses campos por integrações reais é desconhecido.</p><p>O navegador exibe os resultados registrados. As fontes de cada versão estão disponíveis na comparação dos contratos.</p>';
   }
   window.EGConsumerDemo={report,
     selection:()=>demo()?selected:'',
@@ -72,8 +65,7 @@
       if(ready&&demo())renderSelection();
     }
   };
-  document.addEventListener('eg:ready',()=>{ready=true;render();inspector();});
+  document.addEventListener('eg:ready',()=>{ready=true;render();});
   document.addEventListener('eg:analysis',render);
   document.addEventListener('eg:view',render);
-  document.addEventListener('eg:graphinspect',inspector);
 })();
