@@ -3,7 +3,7 @@
 (() => {
   const demo=()=>data?.provenance?.consumer_demo;
   const labels={LINKED:'Assinatura associada',NO_SUBSCRIPTION:'Sem assinatura',REVIEW:'Pedir revisão'};
-  let selected='subscription-id',ready=false,invalidExample=false;
+  let selected='subscription-id',ready=false,invalidExample=false,resultsOpen=false;
   const outcome=value=>value?`${labels[value.status]||value.status}${value.subscription_id?' · '+value.subscription_id:''}`:'Sem resultado';
   function report(){
     const d=demo();if(!d)return '';
@@ -33,17 +33,8 @@
   function render(){
     const d=demo();if(!ready||!d)return;
     document.body.classList.add('has-consumer-demo');
-    $('workspaceEnvironment').textContent='Contratos públicos · Faturas fictícias';
-    $('contextName').textContent='Caso + simulação';
-    const failure=d.runs.find(r=>r.case_id==='subscription-id'&&r.stage==='after'&&r.implementation==='legacy');
-    const corrected=d.runs.find(r=>r.case_id==='subscription-id'&&r.stage==='after'&&r.implementation==='migrated');
-    const lostAssociation=failure?.actual?.status==='NO_SUBSCRIPTION'&&!failure.matches_expectation&&!failure.exception;
-    const exampleOutcome=lostAssociation?'Na versão nova, o código antigo respondeu “Sem assinatura” apesar de a fatura ter uma referência. A execução terminou sem erro.':'Os resultados do código antigo estão disponíveis nos exemplos.';
-    const adaptedOutcome=corrected?.matches_expectation?' O código adaptado encontrou a assinatura nesse cenário.':'';
-    $('caseSimulationOutcome').textContent=exampleOutcome+adaptedOutcome;
-    $('caseSimulationSummary').hidden=false;
     if(!$('consumerDemo')){
-      const section=document.createElement('section');section.id='consumerDemo';section.className='consumer-demo';section.setAttribute('aria-labelledby','consumerDemoTitle');
+      const section=document.createElement('section');section.id='consumerDemo';section.hidden=!resultsOpen;section.className='consumer-demo';section.setAttribute('aria-labelledby','consumerDemoTitle');
       const cases=[...new Map(d.runs.map(r=>[r.case_id,r])).values()];
       section.innerHTML=`<header><h2 id="consumerDemoTitle">Resultados do leitor simulado</h2><p>${esc(d.business_expectation)}</p></header><p>O código de exemplo foi executado em recortes fictícios das duas versões. Cada cenário exibe resultados gravados.</p><label for="demoCaseSelect">Exemplo para conferir</label><select id="demoCaseSelect">${cases.map(r=>`<option value="${esc(r.case_id)}">${esc(r.label)}</option>`).join('')}</select><p id="demoCategory" class="demo-scope"></p><div id="demoExample" class="demo-results"></div><p id="demoSelectionStatus" class="sr-only" role="status"></p><p class="demo-learning">Compare a saída com a expectativa da tarefa, mesmo quando a execução termina sem erro. Informação ausente deve continuar pedindo revisão.</p><div class="demo-actions"><button class="secondary" data-demo-detail="demo-legacy">Examinar leitor antigo</button><button class="secondary" data-demo-detail="demo-migrated">Examinar leitor adaptado</button></div><details class="demo-evidence"><summary>Resultados completos, código e limites</summary><p>Execução registrada em ${esc(date(d.executed_at))}. Foram ${d.runs.length} execuções sobre ${cases.length} cenários preparados, incluindo casos de robustez. Não são testes com clientes.</p><ul>${d.summary.map(s=>`<li>${s.implementation==='legacy'?'Antigo':'Adaptado'} / ${s.stage==='before'?'contrato anterior':'contrato novo'}: ${s.matched} de ${s.total} resultados conferem; ${s.mismatched} divergem; ${s.exceptions} exceções.</li>`).join('')}</ul><p><a href="demo/result.json" download>Baixar resultados completos</a> · <a href="demo/consumer_demo.py" download>Baixar código do exemplo</a> · <a href="demo/consumer_demo_cases.json" download>Baixar recortes e expectativas</a></p><p>Reproduzir a execução requer o projeto e os contratos preservados; instruções no README do adaptador. O arquivo de código isolado não é um aplicativo.</p><ul>${d.limitations.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p>O leitor antigo já confunde um campo omitido com ausência de assinatura no contrato anterior. Essa limitação também aparece nos resultados.</p></details>`;
       $('contractComparison').after(section);
@@ -58,11 +49,17 @@
   }
   window.EGConsumerDemo={report,
     selection:()=>demo()?selected:'',
+    sharedSelection:()=>demo()&&resultsOpen?selected:'',
     restore:value=>{
       const ids=new Set((demo()?.runs||[]).map(r=>r.case_id));
       invalidExample=Boolean(value)&&ids.size>0&&!ids.has(value);
       selected=ids.has(value)?value:'subscription-id';
-      if(ready&&demo())renderSelection();
+      resultsOpen=Boolean(value);
+      if(ready&&demo()){
+        const section=$('consumerDemo');
+        if(section)section.hidden=!resultsOpen;
+        renderSelection();
+      }
     }
   };
   document.addEventListener('eg:ready',()=>{ready=true;render();});

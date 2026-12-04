@@ -30,7 +30,7 @@
         <p>${esc(provenance)}</p>
       </section>
       <div class="case-evidence-links">
-        <button class="secondary" data-case-return="${destination}">${compare} · ${esc(result.change.id)}</button>
+        <button class="secondary" data-case-return="${destination}">${compare}</button>
         <button class="text-btn" data-map="${esc(asset.id)}">Localizar no grafo</button>
       </div>
       <h3>${source}</h3>
@@ -116,7 +116,7 @@
     heading.scrollIntoView({block:'start',behavior:'auto'});
   }
   function updateCaseNotice(){
-    if(isCase())$('contractCaseNotice').hidden=hasInvoiceGuide()?$('lineageView').hidden:!$('analysisView').hidden;
+    if(isCase()&&!hasInvoiceGuide())$('contractCaseNotice').hidden=!$('analysisView').hidden;
   }
   function versionLabel(version){
     const match=/^(\d{4})-(\d{2})-(\d{2})\.(.+)$/.exec(version);
@@ -149,46 +149,152 @@
           O código antigo mostrou “Sem assinatura” para uma fatura fictícia vinculada a uma assinatura.</p>
           <button type="button" id="caseMapFailureLink" class="text-btn">Ver teste da quebra</button>
         </div>`);
-      $('caseMapFailureLink').addEventListener('click',()=>{
-        window.EGConsumerDemo.restore(failure.case_id);
-        openReview('consumerDemoTitle');
-      });
+      $('caseMapFailureLink').addEventListener('click',()=>openSimulationResult(failure.case_id));
     }
     const update=()=>{
       const snapshot=EGGraph.snapshot();
       select.value=snapshot.caseVersion||'';
       $('graphReset').textContent=snapshot.caseVersion?'Focar contrato desta versão':'Focar contrato anterior';
-      if(failure)$('caseMapFailure').hidden=!snapshot.ids.includes('response-after');
+      $('caseSimulationMode').hidden=!snapshot.simulation;
+      if(failure)$('caseMapFailure').hidden=!snapshot.simulation||!snapshot.ids.includes('response-after');
     };
     document.addEventListener('eg:graphpaint',update);
     update();
   }
-  function renderMapIntroduction(){
+  function openSimulationResult(example=window.EGConsumerDemo.selection()){
+    if($('analysisView').hidden)setView('analysis');
+    window.EGConsumerDemo.restore(example);
+    emit('example');
+    openReview('consumerDemoTitle');
+  }
+  function reviewStatus(f){
+    const needsValidation=f.consumer_coverage==='UNKNOWN'||f.consumer_runtime_result==='NOT_VERIFIED';
+    return {
+      change:f.previous.present&&!f.current.present?'Campo removido da resposta':'Alteração no contrato',
+      impact:needsValidation?'Impacto a verificar':'Consultar evidências',
+      label:needsValidation?'Validação pendente':'Validação a revisar'
+    };
+  }
+  function caseOperation(f){
+    return `<code>${esc(f.method)} ${esc(f.endpoint)}</code> <span>HTTP ${esc(f.response_status)}</span>`;
+  }
+  function renderCaseActions(f){
+    const dates=f.sources.map(source=>versionLabel(source.version));
+    const checklist=[
+      `Identifique quais integrações usam o campo ${f.field.join('.')} nessa operação.`,
+      'Registre qual comportamento de negócio precisa ser preservado e selecione uma entrada representativa.',
+      `Execute a mesma verificação em uma integração autorizada com as versões ${dates[0]} e ${dates[1]}.`,
+      'Anexe os resultados à revisão e registre a decisão com a equipe responsável.'
+    ];
+    const checklistText=[f.title,`${f.method} ${f.endpoint} · HTTP ${f.response_status}`,'',
+      ...checklist.map((step,index)=>`${index+1}. ${step}`)].join('\n');
+    document.querySelector('.workspace-tools').insertAdjacentHTML('beforeend',
+      '<button type="button" id="openCaseGuide" class="text-btn" aria-haspopup="dialog">Guia da demonstração</button>');
+    document.querySelector('#aboutDialog').after(document.createRange().createContextualFragment(`
+      <dialog id="caseValidationDialog" class="case-action-dialog" aria-labelledby="caseValidationTitle">
+        <div class="dialog-head"><h2 id="caseValidationTitle">Preparar validação</h2><button type="button" data-case-close class="close-btn" aria-label="Fechar" autofocus>×</button></div>
+        <div class="dialog-body">
+          <p class="case-operation">${caseOperation(f)}</p>
+          <ol class="case-checklist">${checklist.map(step=>'<li>'+esc(step)+'</li>').join('')}</ol>
+          <div class="case-evidence-links">
+            <button type="button" id="copyCaseChecklist" class="primary">Copiar checklist</button>
+            <button type="button" id="openCaseContract" class="secondary">Conferir contratos</button>
+          </div>
+          <p id="caseClipboardStatus" role="status"></p>
+          <label id="caseClipboardFallback" hidden>Checklist para copiar <textarea rows="6" readonly></textarea></label>
+        </div>
+      </dialog>
+      <dialog id="caseDemoDialog" class="case-action-dialog" aria-labelledby="caseDemoTitle">
+        <div class="dialog-head"><h2 id="caseDemoTitle">Guia da demonstração</h2><button type="button" data-case-close class="close-btn" aria-label="Fechar" autofocus>×</button></div>
+        <div class="dialog-body">
+          <h3>Por que a fatura apareceu sem assinatura?</h3>
+          <p>A Stripe mudou o lugar onde informa qual assinatura (plano recorrente) gerou a fatura. No teste com fatura fictícia, o código antigo buscou no lugar anterior e devolveu “Sem assinatura”.</p>
+          <p>O mapa começa pelos contratos públicos. Na simulação, ele reúne também os dois códigos de exemplo. As setas tracejadas ligam o contrato ao campo descrito. As contínuas ligam o código ao campo que ele procura.</p>
+          <div class="case-evidence-links">
+            <button type="button" id="showCaseSimulation" class="primary">Ver simulação no mapa</button>
+            <button type="button" id="openCaseDemoRuns" class="secondary">Ver resultados simulados</button>
+          </div>
+        </div>
+      </dialog>`));
+    for(const id of ['caseValidationDialog','caseDemoDialog']){
+      const dialog=$(id);
+      dialog.querySelector('[data-case-close]').addEventListener('click',()=>dialog.close());
+    }
+    $('openCaseGuide').addEventListener('click',()=>$('caseDemoDialog').showModal());
+    $('main').addEventListener('click',event=>{
+      if(event.target.closest('[data-case-validation]'))$('caseValidationDialog').showModal();
+    });
+    $('copyCaseChecklist').addEventListener('click',async()=>{
+      try{
+        await navigator.clipboard.writeText(checklistText);
+        $('caseClipboardStatus').textContent='Checklist copiado.';
+      }catch{
+        const fallback=$('caseClipboardFallback');
+        fallback.hidden=false;
+        const text=fallback.querySelector('textarea');
+        text.value=checklistText;text.focus();text.select();
+        $('caseClipboardStatus').textContent='O checklist está selecionado para copiar.';
+      }
+    });
+    $('openCaseContract').addEventListener('click',()=>{
+      $('caseValidationDialog').close();
+      openReview('contractComparisonTitle');
+    });
+    $('showCaseSimulation').addEventListener('click',()=>{
+      $('caseDemoDialog').close();
+      setView('lineage');
+      EGGraph.setSimulation(true);
+      const heading=$('caseMapTitle');
+      heading.tabIndex=-1;heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start'});
+    });
+    $('openCaseDemoRuns').addEventListener('click',()=>{
+      $('caseDemoDialog').close();
+      openSimulationResult();
+    });
+  }
+  function renderMapWorkspace(f){
     document.body.classList.add('case-explained');
     const map=$('lineageView');
     const heading=map.querySelector('.page-head');
+    const status=reviewStatus(f);
+    const title=document.createElement('h2');
+    title.id='caseMapTitle';
+    title.textContent=heading.querySelector('h1').textContent;
+    heading.querySelector('h1').replaceWith(title);
     heading.querySelector('.eyebrow').hidden=true;
-    heading.querySelector('p').textContent='Stripe · Faturas e assinaturas';
-    const notice=$('contractCaseNotice');
-    notice.setAttribute('aria-labelledby','invoiceCaseTitle');
-    notice.innerHTML=`
-      <div class="case-start">
-        <h2 id="invoiceCaseTitle">Por que a fatura apareceu sem assinatura?</h2>
-        <p>A Stripe mudou o lugar onde informa qual assinatura (plano recorrente) gerou a fatura. No nosso teste, o código antigo ainda procurava no lugar anterior e respondeu “Sem assinatura”.</p>
-        <p>O grafo reúne contratos publicados pela Stripe e dois códigos que testamos com faturas fictícias.</p>
-      </div>
-      <button id="reviewPublicCase" class="primary">Ver resumo da revisão</button>`;
-    heading.after(notice);
+    heading.querySelector('p').hidden=true;
+    heading.querySelector('.catalog-totals').hidden=true;
+    heading.insertAdjacentHTML('beforebegin',`
+      <section id="stripeReviewHeader" class="case-review-header" aria-label="Revisão da mudança">
+        <div class="case-review-title">
+          <div><p class="case-operation">${caseOperation(f)}</p><h1>${esc(f.title)}</h1></div>
+          <span class="case-review-state">${esc(status.label)}</span>
+        </div>
+        <dl class="case-review-facts">
+          <div><dt>Contrato</dt><dd>${esc(status.change)} <code>${esc(f.field.join('.'))}</code></dd></div>
+          <div><dt>Integrações</dt><dd>${esc(status.impact)}${f.consumer_coverage==='UNKNOWN'?'<small>Consumidores ainda não identificados</small>':''}</dd></div>
+        </dl>
+        <div class="case-review-actions">
+          <button type="button" class="primary" data-case-validation aria-haspopup="dialog">Preparar validação</button>
+          <button type="button" id="reviewPublicCase" class="secondary">Ver evidências</button>
+        </div>
+      </section>`);
     const controls=map.querySelector('.graph-context-bar');
     controls.querySelector('label').hidden=true;
     $('graphReview').hidden=true;
     const workspace=map.querySelector('.graph-workspace');
+    workspace.querySelector('.graph-canvas-head').insertAdjacentHTML('afterend',`
+      <div id="caseSimulationMode" class="case-simulation-bar" hidden>
+        <strong>Simulação · Faturas fictícias</strong>
+        <button type="button" id="hideCaseSimulation" class="text-btn">Ocultar simulação</button>
+      </div>`);
+    $('hideCaseSimulation').addEventListener('click',()=>{
+      EGGraph.setSimulation(false);
+      $('openCaseGuide').focus();
+    });
     renderVersionComparison(controls,workspace);
-    controls.insertAdjacentHTML('afterend',`
-      <ul class="case-map-guide" aria-label="Como ler as setas">
-        <li><span class="case-line-key contract-key" aria-hidden="true"></span>Campo descrito no contrato</li>
-        <li><span class="case-line-key" aria-hidden="true"></span>Campo que o código procura</li>
-      </ul>`);
+    renderCaseActions(f);
     const tools=document.createElement('details');
     tools.className='case-map-tools';
     tools.innerHTML='<summary>Filtros e exportação do mapa</summary>';
@@ -215,17 +321,19 @@
     $('scopeNote').insertAdjacentHTML('afterend',`
       <dl class="case-findings">
         <div><dt>Contrato público</dt><dd>O contrato de <code>${esc(f.method)} ${esc(f.endpoint)}</code> deixou de declarar <code>${esc(f.field.join('.'))}</code> no objeto da resposta JSON ${esc(f.response_status)}.</dd></div>
-        <div id="caseSimulationSummary" hidden><dt>Teste com fatura fictícia</dt><dd id="caseSimulationOutcome"></dd></div>
         <div><dt>Impacto real</dt><dd>Desconhecido. Falta verificar quais integrações usam o campo.</dd></div>
         <div><dt>Próxima verificação</dt><dd>Teste a mesma expectativa nas duas versões da API com uma integração autorizada que use o campo.</dd></div>
       </dl>
       <div class="case-evidence-links">
         <button class="secondary" data-case-section="contractComparisonTitle">Comparar contratos</button>
         <button id="caseSimulationLink" class="secondary" data-case-section="consumerDemoTitle" hidden>Ver resultados simulados</button>
+        ${hasInvoiceGuide()?'<button type="button" class="secondary" data-case-validation aria-haspopup="dialog">Preparar validação</button>':''}
       </div>`);
     overview.querySelector('.case-evidence-links').addEventListener('click',e=>{
       const button=e.target.closest('[data-case-section]');
-      if(button)openReview(button.dataset.caseSection);
+      if(!button)return;
+      if(button.id==='caseSimulationLink')openSimulationResult();
+      else openReview(button.dataset.caseSection);
     });
     const views=analysis.querySelector('.analysis-view-tabs');
     views.querySelector('.selected').hidden=true;
@@ -242,7 +350,7 @@
     if(!isCase())return;
     const f=facts();
     document.body.classList.add('contract-case');
-    $('conclusionTitle').textContent='Resumo da revisão';
+    $('conclusionTitle').textContent=hasInvoiceGuide()?'Evidências da mudança':'Resumo da revisão';
     $('metrics').hidden=true;document.querySelector('#analysisResult .table-card').hidden=true;
     $('exportBtn').disabled=false;
     if(!$('contractComparison')){
@@ -280,7 +388,7 @@
     }
     if(!isCase())return;
     const f=facts();
-    $('contextName').textContent='Caso público';
+    $('contextName').textContent=hasInvoiceGuide()?'Stripe':'Caso público';
     document.querySelector('.company').innerHTML='Contratos de API<small>Caso público documentado</small>';
     document.querySelector('.side-foot .workspace-label').textContent='REVISÃO DOCUMENTAL';
     document.querySelector('.catalog-totals small').textContent='na estrutura deste caso';
@@ -290,12 +398,17 @@
     $('graphTechnical').closest('label').lastChild.textContent=hasInvoiceGuide()?' Mostrar campos da resposta':' Campos e identidades';
     $('graphReset').textContent='Focar contrato anterior';
     $('graphReview').textContent='← Revisar esta mudança';
-    if(hasInvoiceGuide())renderMapIntroduction();
+    if(hasInvoiceGuide())renderMapWorkspace(f);
     else $('contractCaseNotice').innerHTML=`<strong>${esc(f.title)}</strong><button id="reviewPublicCase" class="primary">Ver resumo da revisão</button>`;
     $('reviewPublicCase').addEventListener('click',()=>openReview('conclusionTitle'));
     $('detailBody').addEventListener('click',e=>{
       const button=e.target.closest('[data-case-return]');
-      if(button)openReview(button.dataset.caseReturn);
+      if(!button)return;
+      if(button.dataset.caseReturn==='consumerDemoTitle'){
+        $('detailDialog').close();
+        detailContext=null;
+        openSimulationResult();
+      }else openReview(button.dataset.caseReturn);
     });
     $('analysisToGraph').addEventListener('click',()=>{$('graphScope').value='all';$('graphTechnical').checked=true;EGGraph.repaint();});
     document.querySelector('#aboutDialog .dialog-body').innerHTML='<p>Este espaço apresenta contratos públicos preservados e uma conferência local do campo selecionado. As relações do mapa representam campos documentados em cada versão, sem conectar as versões como fluxo operacional.</p><p>Nenhum consumidor foi identificado, nenhuma chamada à API foi executada e nenhum responsável de integração foi confirmado. UNKNOWN não significa ausência de risco.</p><p>O caminho alternativo foi indicado na descrição do caso e conferido no contrato posterior. Isso não comprova equivalência semântica ou sucesso de migração. Grupo Aurora permanece disponível como conjunto fictício separado.</p>';

@@ -11,6 +11,10 @@ const save=()=>fs.writeFileSync(path.join(output,'RESULTADO.json'),JSON.stringif
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 const analysis=new URL('?source=case&eg_view=analysis&eg_change=CASE-001&eg_scope=all&eg_technical=1',base).href;
 async function open(page,url=analysis){assert.equal((await page.goto(url,{waitUntil:'networkidle'})).status(),200);await page.waitForFunction(()=>window.EG_WORKSPACE_READY);}
+async function showResults(page){
+ await page.getByRole('button',{name:'Ver resultados simulados',exact:true}).click();
+ await page.locator('#demoCaseSelect').waitFor({state:'visible'});
+}
 async function main(){
  const browser=await chromium.launch({headless:true,chromiumSandbox:true});record.browser=browser.version();
  async function context(viewport={width:1440,height:1000}){
@@ -28,22 +32,25 @@ async function main(){
  }
  try{
   await check('mixed sources are explicit and no real consumer or API execution is invented',async p=>{
-   assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos · Faturas fictícias');
+   assert.equal(await p.locator('#contextName').innerText(),'Stripe');
+   assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos');
    const overview=await p.locator('.case-overview').innerText();
    assert.match(overview,/Contrato público.*GET \/v1\/invoices\/\{invoice\}.*subscription/s);
-   assert.match(overview,/código antigo respondeu “Sem assinatura”.*A execução terminou sem erro/s);
    assert.match(overview,/Impacto real\s+Desconhecido/);
    assert.match(overview,/Próxima verificação\s+Teste a mesma expectativa nas duas versões da API com uma integração autorizada/);
    const state=await p.evaluate(()=>({real:data.provenance.facts,simulation:data.provenance.consumer_demo,consumers:result.consumers,coverage:data.coverage}));
    assert.equal(state.real.consumer_coverage,'UNKNOWN');assert.equal(state.real.consumer_runtime_result,'NOT_VERIFIED');
    assert.equal(state.simulation.synthetic,true);assert.equal(state.simulation.external_api_called,false);assert.equal(state.simulation.runs.length,23);
    assert.deepEqual(state.consumers,[]);assert.deepEqual(state.coverage,[]);
+   assert(await p.locator('#demoCaseSelect').isHidden());
+   await showResults(p);
    const cards=p.locator('.demo-run');assert.equal(await cards.count(),3);assert.match(await cards.nth(0).innerText(),/Assinatura associada/);
    assert.match(await cards.nth(1).innerText(),/Sem assinatura/);assert.match(await cards.nth(1).innerText(),/Diverge/);assert.match(await cards.nth(1).innerText(),/sem exceção/);
    assert.match(await cards.nth(2).innerText(),/Assinatura associada/);
    await p.locator('#consumerDemo').screenshot({path:path.join(output,'comparacao-desktop.png')});
   });
   await check('all prepared examples render their recorded outcomes including review and old defects',async p=>{
+   await showResults(p);
    const cases=await p.locator('#demoCaseSelect option').evaluateAll(options=>options.map(o=>o.value));assert.equal(cases.length,9);
    for(const id of cases){
     await p.locator('#demoCaseSelect').selectOption(id);
@@ -61,6 +68,7 @@ async function main(){
    await p.locator('#consumerDemo').screenshot({path:path.join(output,'revisao-necessaria.png')});
   });
   await check('simulated consumer evidence link restores in a new context and closes before reload',async(p,ctx)=>{
+   await showResults(p);
    await p.locator('[data-demo-detail="demo-legacy"]').click();assert.equal(await p.locator('#detailTitle').innerText(),'Código antigo');
    assert.match(await p.locator('#detailBody .case-evidence-intro').innerText(),/resultados foram registrados com faturas fictícias/);
    const ev=p.locator('#detailBody [data-evidence-id="demo-evidence-legacy"]');await ev.locator('summary').click();
@@ -75,6 +83,7 @@ async function main(){
    }finally{await other.close();}
   });
   await check('export and downloadable execution evidence preserve observations, sources and limits',async p=>{
+   await showResults(p);
    await p.locator('.demo-evidence summary').click();const downloadWait=p.waitForEvent('download');await p.locator('.demo-evidence a[href="demo/result.json"]').click();
    const download=await downloadWait;const file=path.join(output,'resultado-baixado.json');await download.saveAs(file);const report=JSON.parse(fs.readFileSync(file));assert.equal(report.runs.length,23);
    const sourceBase=await p.evaluate(()=>document.baseURI);
@@ -84,7 +93,13 @@ async function main(){
    assert.match(md,/não é avaliação independente/);assert(!md.includes('Nenhum código de consumidor foi executado'));assert.equal((md.match(/^\| .* \| (?:Confere|Diverge) \|$/gm)||[]).length,23);
   });
   await check('graph and list show labeled illustrative reads; Aurora remains separate',async p=>{
-   await p.locator('#analysisToGraph').click();assert.equal(await p.locator('[data-node]').count(),6);assert.equal(await p.locator('[data-edge]').count(),4);
+   await p.locator('#analysisToGraph').click();
+   assert.equal(await p.locator('[data-node]').count(),4);assert.equal(await p.locator('[data-edge]').count(),2);
+   await p.getByRole('button',{name:'Guia da demonstração',exact:true}).click();
+   const guide=p.getByRole('dialog',{name:'Guia da demonstração',exact:true});
+   await guide.getByRole('button',{name:'Ver simulação no mapa',exact:true}).click();
+   await p.waitForURL(url=>url.searchParams.get('eg_sim')==='1');
+   assert.equal(await p.locator('[data-node]').count(),6);assert.equal(await p.locator('[data-edge]').count(),4);
    const rels=await p.evaluate(()=>data.relations.filter(r=>r.kind==='DEMO_READS'));assert.equal(rels.length,2);assert(rels.every(r=>r.environment==='simulation'));
    await p.locator('[data-node="demo-legacy"]').click();
    const inspector=p.locator('#graphInspector');
@@ -98,13 +113,15 @@ async function main(){
    await p.locator('#graphScope').selectOption('all');assert.equal(await p.locator('[data-node]').count(),240);assert.equal(await p.locator('[data-edge]').count(),512);
    await switchWorkspace(p,'case');
    if(await p.locator('#analysisView').isVisible())await p.locator('#analysisToGraph').click();
-   assert.equal(await p.locator('[data-node]').count(),6);
+   assert.equal(await p.locator('[data-node]').count(),4);assert.equal(await p.locator('[data-edge]').count(),2);
+   assert.equal(new URL(p.url()).searchParams.get('eg_sim'),null);
   });
   await check('320 and 390 pixel layouts keep examples and evidence usable',async()=>{
    for(const width of [320,390]){const ctx=await context({width,height:900});try{
     const p=await ctx.newPage();await open(p);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const nextCheck=await p.locator('.case-findings>div').last().boundingBox();
     assert(nextCheck.y+nextCheck.height<=900);
+    await showResults(p);
     const rects=await p.locator('.demo-run').evaluateAll(nodes=>nodes.map(n=>({top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})));
     assert(rects[1].top>=rects[0].bottom);assert(rects[2].top>=rects[1].bottom);
     await p.locator('.demo-run').nth(1).locator('summary').click();assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

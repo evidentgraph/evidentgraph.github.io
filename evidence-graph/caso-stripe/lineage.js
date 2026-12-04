@@ -28,9 +28,16 @@
     DEMO_READS:{label:'Busca no exemplo',description:'O código de exemplo procura a referência da assinatura neste campo nos recortes simulados.'}
   };
   const symbols={application:'▣',agent:'✧',api:'↗',service:'⊞',pipeline:'⇢',table:'▤',column:'#',model:'◇',dashboard:'▥',mcp_server:'⌘',mcp_tool:'⚒',identity:'○'};
-  let custom=null,caseVersion='',versionPanels=[];
+  let custom=null,caseVersion='',versionPanels=[],simulation=false;
   let root,selected,shown=[],links=[],positions={},expanded=new Set(),zoom=1,tx=0,ty=0,graphWidth=0,graphHeight=0,pan=null,ready=false,resizeObserver,activeColumns=[],keyboardNavigation=false;
   const isStripeDemo=()=>data?.provenance?.kind==='public_contract_case'&&Boolean(data.provenance.consumer_demo);
+  const isSimulatedAsset=id=>assets[id]?.material_kind==='simulated_consumer';
+  function isSimulatedRelation(id){
+    const link=relations[id];
+    return Boolean(link&&(link.material_kind==='simulated_consumer'||isSimulatedAsset(link.source)||isSimulatedAsset(link.target)));
+  }
+  const isSimulatedDetail=detail=>detail?.kind==='relation'?isSimulatedRelation(detail.id):isSimulatedAsset(detail?.id);
+  const showAsset=id=>!isStripeDemo()||simulation||!isSimulatedAsset(id);
   const kindLabel=a=>a?((isStripeDemo()?stripeKinds[a.kind]:null)||KINDS[a.kind]):'';
   const relationLabel=r=>(isStripeDemo()?stripeRelations[r.kind]?.label:null)||relNames[r.kind]||r.kind;
   const technicalName=a=>isStripeDemo()&&a?.kind==='column'&&Object.hasOwn(stripeNames,a.id)?a.name:'';
@@ -50,7 +57,7 @@
       kind:'change',symbol:'→',label:'Mudou de lugar',
       description:'O contrato novo declara a referência à assinatura nos detalhes de origem.'
     };
-    if(a?.id==='demo-legacy'&&shown.some(asset=>asset.id==='response-after')){
+    if(simulation&&a?.id==='demo-legacy'&&shown.some(asset=>asset.id==='response-after')){
       const failed=data.provenance.consumer_demo.runs?.find(run=>
         run.case_id==='subscription-id'&&run.stage==='after'&&run.implementation==='legacy'
         &&run.expected?.status==='LINKED'&&run.actual?.status==='NO_SUBSCRIPTION'&&!run.matches_expectation&&!run.exception);
@@ -97,11 +104,12 @@
     }
     for(const id of expanded)for(const n of neighbors(new Set([id])))ids.add(n);
     const d=$('graphDomain').value,technical=$('graphTechnical').checked,version=versionByValue(caseVersion);
-    return new Set([...ids].filter(id=>assets[id]&&(!d||assets[id].domain===d)&&(technical||!['column','identity'].includes(assets[id].kind))&&(!version||version.ids.includes(id))));
+    return new Set([...ids].filter(id=>assets[id]&&showAsset(id)&&(!d||assets[id].domain===d)&&(technical||!['column','identity'].includes(assets[id].kind))&&(!version||version.ids.includes(id))));
   }
   function layoutVersions(){
     if(!isStripeDemo())return false;
-    const version=versionByValue(caseVersion),panels=version?[version]:stripeVersions;
+    const version=versionByValue(caseVersion);
+    const panels=(version?[version]:stripeVersions).map(panel=>({...panel,ids:panel.ids.filter(showAsset)}));
     const visibleIds=new Set(shown.map(asset=>asset.id));
     if(!panels.every(panel=>panel.ids.every(id=>visibleIds.has(id))))return false;
     positions={};activeColumns=[];
@@ -109,7 +117,7 @@
     versionPanels=panels.map((panel,i)=>{
       const x=graphMargin+i*(stripePanelWidth+stripePanelGap),y=graphMargin;
       panel.ids.forEach((id,row)=>{positions[id]={x:x+(stripePanelWidth-W)/2,y:verticalInset+row*stripeRowHeight};});
-      return {...panel,x,y,height:verticalInset+2*stripeRowHeight+stripeCardHeight};
+      return {...panel,x,y,height:verticalInset+(panel.ids.length-1)*stripeRowHeight+stripeCardHeight};
     });
     graphWidth=2*graphMargin+panels.length*stripePanelWidth+(panels.length-1)*stripePanelGap;
     graphHeight=2*graphMargin+versionPanels[0].height;
@@ -181,8 +189,12 @@
   }
   function paint(){
     if(!ready||view!=='lineage')return;
-    const ids=visibleSet();shown=data.assets.filter(a=>ids.has(a.id));links=data.relations.filter(r=>ids.has(r.source)&&ids.has(r.target)&&(!custom||custom.edgeIds.includes(r.id)));layout();
+    const ids=visibleSet();shown=data.assets.filter(a=>ids.has(a.id));links=data.relations.filter(r=>ids.has(r.source)&&ids.has(r.target)&&(!custom||custom.edgeIds.includes(r.id))&&(!isStripeDemo()||simulation||!isSimulatedRelation(r.id)));layout();
     const svg=$('lineageSvg');svg.replaceChildren();
+    if(isStripeDemo()){
+      svg.dataset.stripeSimulation=String(simulation);
+      $('graphViewport').dataset.stripeSimulation=String(simulation);
+    }
     const defs=svgEl('defs');for(const [id,color] of [['dependency','#a1b0bf'],['lineage','#4e917d'],['structure','#b4bec9'],['selected','#3869b0']]){const m=svgEl('marker',{id:'arr-'+id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse',markerUnits:'strokeWidth'});m.appendChild(svgEl('path',{d:'M1 1 L9 5 L1 9 z',fill:color}));defs.appendChild(m);}svg.appendChild(defs);
     const scene=svgEl('g',{id:'graphScene'});svg.appendChild(scene);
     addVersionPanels(scene);
@@ -221,10 +233,12 @@
       g.appendChild(svgEl('title',{},[label(a),technical,a.id,team(a.owner),row?IMPACT[row.impact][0]:'',status?.description].filter(Boolean).join('\n')));scene.appendChild(g);
     }
     const version=versionByValue(caseVersion);
-    const stripeTitle=version?`${version.label} · ${caseVersion}`:'Contratos e códigos de exemplo';
+    const stripeTitle=version?`${version.label} · ${caseVersion}`:simulation?'Contratos e códigos de exemplo':'Comparação dos contratos';
     $('graphFocusName').textContent=custom?label(assets[custom.root]):$('graphScope').value==='all'?(data.provenance?.kind==='public_contract_case'?(isStripeDemo()?stripeTitle:'Contratos antes e depois'):'Visão corporativa'):$('graphScope').value==='impact'?'Caminhos da mudança':label(assets[root]);
     $('graphVisibleCount').textContent=`${shown.length} ativos · ${links.length} relações neste recorte`;
-    $('graphCatalogTotal').textContent=`${data.assets.length} ativos · ${data.relations.length} relações`;
+    const catalogAssets=isStripeDemo()&&!simulation?data.assets.filter(a=>showAsset(a.id)).length:data.assets.length;
+    const catalogRelations=isStripeDemo()&&!simulation?data.relations.filter(r=>!isSimulatedRelation(r.id)).length:data.relations.length;
+    $('graphCatalogTotal').textContent=`${catalogAssets} ativos · ${catalogRelations} relações`;
     $('graphEmpty').hidden=shown.length>0;
     frameGraph();highlight();inspector();emit('graphpaint');
   }
@@ -271,6 +285,21 @@
     $('graphInspector').innerHTML=html;emit('graphinspect');
   }
   function select(id){if(!assets[id])return;selected=id;highlight();inspector();emit('graphselect');}
+  function updateSearchAssets(){
+    $('graphAssets').innerHTML=data.assets.filter(a=>showAsset(a.id)).map(a=>`<option value="${esc(a.id)}">${esc(label(a))}</option>`).join('');
+  }
+  function setSimulation(value){
+    if(!isStripeDemo()||simulation===Boolean(value))return;
+    simulation=Boolean(value);
+    if(!simulation){
+      const documented=id=>isSimulatedAsset(id)?versionForId(id)?.ids[0]||result.change.target:id;
+      root=documented(root);selected=documented(selected);
+      if(custom&&isSimulatedAsset(custom.root)){custom=null;$('graphScope').value='context';}
+      expanded=new Set([...expanded].filter(showAsset));
+      if($('detailDialog').open&&isSimulatedDetail(detailContext))$('detailDialog').close();
+    }
+    updateSearchAssets();paint();
+  }
   function setCaseVersion(value){
     if(!isStripeDemo())return;
     const version=versionByValue(value);
@@ -280,6 +309,7 @@
   }
   function focus(id){
     const asset=assets[id];if(!asset)return;
+    if(isStripeDemo()&&isSimulatedAsset(id)&&!simulation){simulation=true;updateSearchAssets();}
     if(caseVersion)caseVersion=caseAssetVersion(asset);
     custom=null;root=selected=id;expanded.clear();$('graphScope').value='context';$('graphDomain').value='';
     if(['column','identity'].includes(asset.kind))$('graphTechnical').checked=true;
@@ -295,18 +325,19 @@
   function currentAnalysis(id){$('changeSelect').value=id;meta();openAnalysis();$('graphChange').value=id;}
   // Explicit bridge: selection and filtered IDs are shared by the two representations.
   window.EGGraph={
-    label,kindLabel,relationLabel,technicalName,caseStatus,caseAssetVersion,setCaseVersion,select,focus,openEdge,
-    snapshot:()=>({root,selected,custom,caseVersion,expanded:[...expanded],ids:shown.map(a=>a.id),edgeIds:links.map(r=>r.id)}),
+    label,kindLabel,relationLabel,technicalName,caseStatus,caseAssetVersion,setCaseVersion,setSimulation,select,focus,openEdge,
+    snapshot:()=>({root,selected,custom,caseVersion,simulation,expanded:[...expanded],ids:shown.map(a=>a.id),edgeIds:links.map(r=>r.id)}),
     restore:state=>{
       const version=versionByValue(state.caseVersion);
       caseVersion=version?versionValue(version):'';
-      const validAsset=id=>Object.hasOwn(assets,id)&&(!version||version.ids.includes(id));
+      simulation=isStripeDemo()&&(state.simulation===true||isSimulatedAsset(state.root)||isSimulatedAsset(state.selected)||isSimulatedDetail(state.detail));
+      const validAsset=id=>Object.hasOwn(assets,id)&&showAsset(id)&&(!version||version.ids.includes(id));
       root=validAsset(state.root)?state.root:(version?.ids[0]||result.change.target);
       selected=validAsset(state.selected)?state.selected:root;
-      expanded=new Set((state.expanded||[]).filter(id=>Object.hasOwn(assets,id)));
+      expanded=new Set((state.expanded||[]).filter(id=>Object.hasOwn(assets,id)&&showAsset(id)));
       custom=state.mode?EGExplore.query(data,root,state.mode,state.depth):null;
       $('graphScope').value=custom?'investigation':state.scope;$('graphDomain').value=state.domain;
-      $('graphTechnical').checked=state.technical;paint();
+      $('graphTechnical').checked=state.technical;updateSearchAssets();paint();
     },
     explore:(query)=>{custom=query;root=selected=query.root;expanded.clear();$('graphDomain').value='';$('graphScope').value='investigation';setView('lineage');paint();},
     repaint:paint
@@ -316,7 +347,7 @@
     ready=true;root=selected=result.change.target;
     $('graphChange').innerHTML=$('changeSelect').innerHTML;
     $('graphDomain').innerHTML+=data.domains.map(d=>`<option value="${esc(d.id)}">${esc(domainNames[d.id]||d.name)}</option>`).join('');
-    $('graphAssets').innerHTML=data.assets.map(a=>`<option value="${esc(a.id)}">${esc(label(a))}</option>`).join('');
+    updateSearchAssets();
     $('graphChange').addEventListener('change',()=>currentAnalysis($('graphChange').value));
     $('graphScope').addEventListener('change',()=>{custom=null;expanded.clear();if($('graphScope').value==='all')$('graphTechnical').checked=true;paint();});
     for(const id of ['graphDomain','graphTechnical'])$(id).addEventListener('change',paint);
@@ -335,8 +366,10 @@
     $('graphViewport').addEventListener('keydown',e=>{const direction={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(e.target===$('graphViewport')&&direction){e.preventDefault();moveMap(direction);}});
     const find=()=>{
       const query=$('graphSearch').value,q=norm(query);if(!q)return;
-      const asset=assets[query]||data.assets.find(a=>norm(label(a))===q||(isStripeDemo()&&norm(a.name)===q))
-        ||data.assets.find(a=>norm(label(a)+' '+a.id+(isStripeDemo()?' '+a.name:'')).includes(q));
+      const available=data.assets.filter(a=>showAsset(a.id));
+      const asset=available.find(a=>a.id===query)
+        ||available.find(a=>norm(label(a))===q||(isStripeDemo()&&norm(a.name)===q))
+        ||available.find(a=>norm(label(a)+' '+a.id+(isStripeDemo()?' '+a.name:'')).includes(q));
       if(asset)focus(asset.id);else notify('Nenhum ativo encontrado.');
     };
     $('graphFind').addEventListener('click',find);$('graphSearch').addEventListener('keydown',e=>{if(e.key==='Enter')find();});

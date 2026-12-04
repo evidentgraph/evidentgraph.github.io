@@ -10,6 +10,16 @@ const record={started:new Date().toISOString(),preview,caseURL,documentary:docum
 const save=()=>fs.writeFileSync(path.join(out,'RESULTADO.json'),JSON.stringify(record,null,2)+'\n');
 async function open(p,url){assert.equal((await p.goto(url,{waitUntil:'networkidle'})).status(),200);await p.waitForFunction(()=>window.EG_READY&&window.EGNavigation&&(!document.querySelector('#workspaceSource')||window.EG_WORKSPACE_READY));}
 function caseLink(p,name){return p.getByRole('navigation',{name:'Casos',exact:true}).getByRole('link',{name,exact:true});}
+async function showResults(p){
+ await p.getByRole('button',{name:'Ver resultados simulados',exact:true}).click();
+ await p.locator('#demoCaseSelect').waitFor({state:'visible'});
+}
+async function showMapSimulation(p){
+ await p.getByRole('button',{name:'Guia da demonstração',exact:true}).click();
+ const guide=p.getByRole('dialog',{name:'Guia da demonstração',exact:true});
+ await guide.getByRole('button',{name:'Ver simulação no mapa',exact:true}).click();
+ await p.waitForURL(url=>url.searchParams.get('eg_sim')==='1');
+}
 async function example(p,id){await p.locator('#demoCaseSelect').selectOption(id);await p.waitForFunction(id=>new URL(location.href).searchParams.get('eg_example')===id,id);}
 async function state(p){return {id:await p.locator('#demoCaseSelect').inputValue(),cards:await p.locator('.demo-run').allInnerTexts()};}
 async function copy(p,ctx,button='copyContextLink'){await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(p.url()).origin});await p.locator('#'+button).click();return p.evaluate(()=>navigator.clipboard.readText());}
@@ -53,17 +63,18 @@ async function main(){
    assert.equal(shared.pathname,'/stripe/');
    assert.equal(shared.searchParams.get('eg_view'),'lineage');
    assert.equal(shared.searchParams.get('eg_change'),'CASE-001');
-   assert.equal(shared.searchParams.get('eg_example'),'subscription-id');
+   assert.equal(shared.searchParams.get('eg_example'),null);
+   assert.equal(shared.searchParams.get('eg_sim'),null);
    assert.equal(p.url(),entry('/stripe/'));
    const receiver=await ctx.newPage();
    await open(receiver,shared.href);
    assert(await receiver.getByRole('heading',{name:'Mapa de dependências'}).isVisible());
-   await p.getByRole('button',{name:'Ver resumo da revisão',exact:true}).click();
+   await p.getByRole('button',{name:'Ver evidências',exact:true}).click();
    await p.waitForURL(url=>url.searchParams.get('eg_view')==='analysis');
    const reviewLink=await copy(p,ctx);
    await open(receiver,reviewLink);
    assert(await receiver.getByRole('heading',{name:/Stripe · referência de assinatura/}).isVisible());
-   assert.equal(await receiver.locator('#demoCaseSelect').inputValue(),'subscription-id');
+   assert(await receiver.locator('#demoCaseSelect').isHidden());
    await receiver.close();
    await p.goBack();
    await p.getByRole('heading',{name:'Mapa de dependências'}).waitFor();
@@ -74,7 +85,7 @@ async function main(){
     assert.deepEqual(await sidebar.getByRole('link').allTextContents().then(labels=>labels.map(label=>label.replace(/^[^A-Za-z]+/,''))),caseNames);
     assert.equal(await sidebar.locator('[aria-current=page]').count(),1);
     assert(!(await p.locator('.sidebar .company').isVisible()));
-    assert.match(await p.locator('.topbar').innerText(),current==='Caso Stripe'?/Caso público|Caso \+ simulação/:/Grupo Aurora/);
+    assert.match(await p.locator('.topbar').innerText(),current==='Caso Stripe'?/Stripe/:/Grupo Aurora/);
     const active=caseLink(p,current);
     assert.equal(await active.getAttribute('aria-current'),'page');
     assert.equal(await p.getByRole('link',{name:'EvidentGraph · Início'}).getAttribute('href'),'/');
@@ -172,8 +183,8 @@ async function main(){
       assert.equal(await active.getAttribute('aria-current'),'page',destination.path);
      }
      if(destination.current==='Caso Stripe'){
-      assert.equal(await p.locator('#contextName').innerText(),'Caso + simulação');
-      assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos · Faturas fictícias');
+      assert.equal(await p.locator('#contextName').innerText(),'Stripe');
+      assert.equal(await p.locator('#workspaceEnvironment').innerText(),'Contratos públicos');
      }
      assert.equal(p.url(),entry(destination.path));
     }finally{
@@ -184,10 +195,61 @@ async function main(){
     await p.waitForFunction(()=>window.EG_READY&&window.EGNavigation);
     await p.getByRole('heading',{name:destination.heading,exact:true}).waitFor();
     assert(await p.locator('#loadStatus').isHidden(),destination.path);
-    if(destination.example)assert.equal(await p.locator('#demoCaseSelect').inputValue(),destination.example);
+    if(destination.example){
+     assert(await p.locator('#demoCaseSelect').isVisible());
+     assert.equal(await p.locator('#demoCaseSelect').inputValue(),destination.example);
+    }
     await p.waitForLoadState('networkidle');
    }
   },preview);
+  await check('Stripe starts with a review workflow and keeps the demonstration guide closed',async(p,ctx)=>{
+   const review=p.getByRole('region',{name:'Revisão da mudança',exact:true});
+   assert.equal(await review.getAttribute('id'),'stripeReviewHeader');
+   await review.getByRole('heading',{name:/Stripe · referência de assinatura/}).waitFor();
+   assert(await review.getByText('Validação pendente',{exact:true}).isVisible());
+   const order=await review.evaluate(header=>{
+    const map=document.querySelector('#lineageView .graph-workspace');
+    return Boolean(header.compareDocumentPosition(map)&Node.DOCUMENT_POSITION_FOLLOWING);
+   });
+   assert(order);
+   const prepare=review.getByRole('button',{name:'Preparar validação',exact:true});
+   const guideButton=p.getByRole('button',{name:'Guia da demonstração',exact:true});
+   const validation=p.locator('#caseValidationDialog');
+   const guide=p.locator('#caseDemoDialog');
+   const narrative=p.getByRole('heading',{name:'Por que a fatura apareceu sem assinatura?',exact:true});
+   assert(await validation.isHidden());
+   assert(await guide.isHidden());
+   assert(await narrative.isHidden());
+   await prepare.focus();
+   await p.keyboard.press('Enter');
+   const validationDialog=p.getByRole('dialog',{name:'Preparar validação',exact:true});
+   assert.equal(await validationDialog.getAttribute('id'),'caseValidationDialog');
+   await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(p.url()).origin});
+   await validationDialog.getByRole('button',{name:'Copiar checklist',exact:true}).click();
+   await p.waitForFunction(async()=>/GET\s+\/v1\/invoices\/\{invoice\}/.test(await navigator.clipboard.readText()));
+   await p.keyboard.press('Escape');
+   assert(await validation.isHidden());
+   assert(await prepare.evaluate(button=>button===document.activeElement));
+
+   await guideButton.focus();
+   await p.keyboard.press('Enter');
+   const demoGuide=p.getByRole('dialog',{name:'Guia da demonstração',exact:true});
+   assert.equal(await demoGuide.getAttribute('id'),'caseDemoDialog');
+   assert(await demoGuide.getByRole('heading',{name:'Guia da demonstração',level:2,exact:true}).isVisible());
+   assert(await demoGuide.getByRole('heading',{name:'Por que a fatura apareceu sem assinatura?',level:3,exact:true}).isVisible());
+   assert.match(await demoGuide.innerText(),/setas tracejadas ligam o contrato ao campo descrito.*contínuas ligam o código ao campo/s);
+   await p.keyboard.press('Escape');
+   assert(await guide.isHidden());
+   assert(await guideButton.evaluate(button=>button===document.activeElement));
+   assert.equal(new URL(p.url()).searchParams.get('eg_sim'),null);
+
+   await p.getByRole('button',{name:'Ver evidências',exact:true}).click();
+   await p.waitForURL(url=>url.searchParams.get('eg_view')==='analysis');
+   await p.getByRole('heading',{name:/Stripe · referência de assinatura/}).waitFor();
+   assert(await p.locator('#demoCaseSelect').isHidden());
+   await showResults(p);
+   assert.equal(await p.locator('#demoCaseSelect').inputValue(),'subscription-id');
+  },caseURL);
   await check('Stripe explains the graph and opens the contract source on desktop and mobile',async()=>{
    for(const width of [1440,390]){
     const ctx=await context({width,height:900});
@@ -195,18 +257,14 @@ async function main(){
      const p=await ctx.newPage();
      await open(p,caseURL);
      const map=p.locator('#lineageView');
-     await map.getByRole('heading',{name:'Por que a fatura apareceu sem assinatura?',exact:true}).waitFor();
+     await map.getByRole('heading',{name:'Mapa de dependências',exact:true}).waitFor();
      const guide=map.getByRole('list',{name:'Como ler as setas',exact:true});
+     assert(await guide.isHidden());
 
      if(width===390){
       await map.getByRole('button',{name:/Lista de conexões/}).click();
-      assert(await guide.isHidden());
       await map.locator('[data-explore-row="field-before"]').getByRole('button',{name:'Assinatura na fatura',exact:true}).click();
      }else{
-      assert(await guide.isVisible());
-      assert.deepEqual(await guide.getByRole('listitem').allTextContents(),[
-       'Campo descrito no contrato','Campo que o código procura',
-      ]);
       const field=map.locator('[data-node="field-before"]');
       assert.match(await field.getAttribute('aria-label'),/^Assinatura na fatura, Campo da resposta/);
       await field.click();
@@ -254,10 +312,21 @@ async function main(){
     assert.equal(await pathLabel.textContent(),rawPath);
    }
    assert.equal(await map.locator('.stripe-field-path:visible').count(),2);
+   assert.equal(await map.locator('[data-node]').count(),4);
+   assert.equal(await map.locator('[data-edge]').count(),2);
+   assert(await map.locator('.stripe-node-flag--change').isVisible());
 
    const marker=map.locator('.stripe-node-flag--failure');
    const failure=map.locator('#caseMapFailure');
    const openTest=failure.getByRole('button',{name:'Ver teste da quebra',exact:true});
+   assert(await marker.isHidden());
+   assert(await failure.isHidden());
+   const simulation=map.getByText('Simulação · Faturas fictícias',{exact:true});
+   assert(await simulation.isHidden());
+   await showMapSimulation(p);
+   assert(await simulation.isVisible());
+   assert.equal(await map.locator('[data-node]').count(),6);
+   assert.equal(await map.locator('[data-edge]').count(),4);
    assert(await marker.isVisible());
    await version.selectOption(acacia);
    assert(await node('field-before').isVisible());
@@ -303,15 +372,24 @@ async function main(){
     await showList();
     assert(await row('field-before').isHidden());
     assert(await row('field-after').getByText(fields[1][1],{exact:true}).isVisible());
+    assert(await row('demo-migrated').isVisible());
+    assert.equal(new URL(page.url()).searchParams.get('eg_sim'),'1');
+    await page.getByRole('button',{name:'Ocultar simulação',exact:true}).click();
+    await page.waitForURL(url=>!url.searchParams.has('eg_sim'));
+    assert(await row('demo-migrated').isHidden());
+    assert(await row('field-after').isVisible());
+    assert.equal(new URL(page.url()).searchParams.get('eg_version'),basil);
    }finally{await mobile.close();}
   },caseURL);
   await check('all nine examples keep selection and outcomes in a copied link opened in a fresh context',async(p,ctx)=>{
+   await showResults(p);
    const ids=await p.locator('#demoCaseSelect option').evaluateAll(options=>options.map(o=>o.value));assert.equal(ids.length,9);
    for(const id of ids){await example(p,id);const before=await state(p);assert.equal(before.id,id);const url=await copy(p,ctx);assert.equal(new URL(url).searchParams.get('eg_example'),id);
     const receiver=await context();try{const fresh=await receiver.newPage();await open(fresh,url);assert.deepEqual(await state(fresh),before);if(id==='optional-omitted')await fresh.locator('#consumerDemo').screenshot({path:path.join(out,'exemplo-compartilhado.png')});}finally{await receiver.close();}
    }
   });
   await check('example survives back forward reload and a shared simulated-reader evidence',async(p,ctx)=>{
+   await showResults(p);
    await example(p,'optional-omitted');await example(p,'explicit-null');await p.goBack();await p.waitForFunction(()=>document.querySelector('#demoCaseSelect').value==='optional-omitted');
    await p.goForward();await p.waitForFunction(()=>document.querySelector('#demoCaseSelect').value==='explicit-null');await p.reload({waitUntil:'networkidle'});assert.equal(await p.locator('#demoCaseSelect').inputValue(),'explicit-null');
    await p.locator('[data-demo-detail="demo-migrated"]').click();await p.locator('[data-evidence-id="demo-evidence-migrated"] summary').click();await p.waitForFunction(()=>location.search.includes('eg_evidence='));
@@ -319,6 +397,9 @@ async function main(){
   });
   await check('unknown examples show a clear fallback and do not leak into Aurora',async p=>{
    await open(p,caseAnalysis+'&eg_example=unavailable-example');assert.equal(await p.locator('#demoCaseSelect').inputValue(),'subscription-id');assert.match(await p.locator('#demoLinkStatus').innerText(),/não foi encontrado/);assert.equal(new URL(p.url()).searchParams.get('eg_example'),'subscription-id');
+   await p.reload({waitUntil:'networkidle'});
+   assert(await p.locator('#demoCaseSelect').isVisible());
+   assert.equal(await p.locator('#demoCaseSelect').inputValue(),'subscription-id');
    await example(p,'explicit-null');assert.equal(await p.locator('#demoLinkStatus').innerText(),'');await caseLink(p,'Grupo Aurora').click();await p.waitForURL(url=>url.pathname===new URL(preview).pathname,{waitUntil:'networkidle'});
    assert.equal(await p.locator('#demoCaseSelect').count(),0);assert.equal(new URL(p.url()).searchParams.get('eg_example'),null);assert.match(await p.locator('#workspaceEnvironment').innerText(),/fictícios/);
   });
@@ -341,7 +422,7 @@ async function main(){
       assert(box.y>=0&&box.y+box.height<=900&&(box.y<45||atEnd));
     }
     await p.locator('[data-view="lineage"]').click();
-    await p.getByRole('button',{name:'Ver resumo da revisão',exact:true}).click();
+    await p.getByRole('button',{name:'Ver evidências',exact:true}).click();
     assert.equal(await p.evaluate(()=>document.activeElement.id),'conclusionTitle');
     const overview=await p.locator('#conclusionTitle').boundingBox();
     assert(overview.y>=0&&overview.y+overview.height<=900);
@@ -349,7 +430,20 @@ async function main(){
    }finally{await ctx.close();}}
   });
   await check('posterior contract and adapted reader return to their comparison without inventing consumers',async p=>{
-   for(const [name,target] of [['Examinar contrato posterior','contractComparisonTitle'],['Examinar leitor adaptado','consumerDemoTitle']]){await p.getByRole('button',{name,exact:true}).click();assert(!/Não há revisão de mudança disponível/.test(await p.locator('#detailBody').innerText()));assert.match(await p.locator('[data-case-return]').innerText(),/CASE-001/);assert(!await p.locator('#detailSourceNote').isVisible());await p.locator('[data-case-return]').click();assert(!await p.locator('#detailDialog').isVisible());assert.equal(await p.evaluate(()=>document.activeElement.id),target);}
+   await showResults(p);
+   for(const [name,returnTitle,target] of [
+    ['Examinar contrato posterior','Ver comparação dos contratos','contractComparisonTitle'],
+    ['Examinar leitor adaptado','Ver resultados do exemplo','consumerDemoTitle'],
+   ]){
+    await p.getByRole('button',{name,exact:true}).click();
+    assert(!/Não há revisão de mudança disponível/.test(await p.locator('#detailBody').innerText()));
+    assert(!await p.locator('#detailSourceNote').isVisible());
+    const back=p.locator('#detailDialog').getByRole('button',{name:returnTitle,exact:true});
+    assert.equal(await back.getAttribute('data-case-return'),target);
+    await back.click();
+    assert(!await p.locator('#detailDialog').isVisible());
+    assert.equal(await p.evaluate(()=>document.activeElement.id),target);
+   }
    assert.deepEqual(await p.evaluate(()=>result.consumers),[]);assert.deepEqual(await p.evaluate(()=>data.coverage),[]);assert.equal(await p.evaluate(()=>data.provenance.facts.consumer_runtime_result),'NOT_VERIFIED');
   });
   await check('sidebar keyboard focus contrasts on its dark background and accessible names retain visible labels',async p=>{
@@ -484,6 +578,7 @@ async function main(){
     ['aurora',new URL('?eg_view=lineage&eg_change=CHG-001',preview).href,'aurora-CHG-001','#graphChange','CHG-002'],
    ]){
     await open(p,url);
+    if(scope==='stripe')await showResults(p);
     const card=p.locator('[data-assistant-mount='+scope+'] .assistant-card:visible');
     const scenario=cases.find(item=>item.id===id);
     await card.locator('.assistant-heading').click();
