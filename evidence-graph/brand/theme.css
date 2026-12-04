@@ -135,11 +135,6 @@ eg-theme-picker button:focus-visible {
     background: var(--eg-surface);
     border-color: var(--eg-border);
   }
-  & .assistant-card {
-    --assistant-accent: var(--eg-accent);
-    --assistant-border: var(--eg-border);
-    background: var(--eg-surface);
-  }
   & input, & select, & textarea, & .change-choose select, & .case-version-picker select,
   & .governance-card select, & .consumer-demo select, & .assistant-card :is(select,textarea),
   & .secondary, & .investigate-actions button {
@@ -153,7 +148,7 @@ eg-theme-picker button:focus-visible {
 
   & .workspace-tools .env, & #detailSourceNote, & .change-meta code, & .case-operation code,
   & .inspector-title > span, & .case-simulation-bar, & .consumer-explanation, & .demo-learning,
-  & .assistant-icon, & .assistant-answer, & .case-notice {
+  & .assistant-answer, & .case-notice {
     background: var(--eg-accent-soft);
     color: var(--eg-text);
     border-color: var(--eg-border);
@@ -181,8 +176,7 @@ eg-theme-picker button:focus-visible {
   & .text-btn, & .row-open, & .in-graph, & .graph-guide summary, & .inspector-connections summary,
   & .investigate-actions button span, & .demo-run summary, & .demo-evidence summary, & .demo-evidence a,
   & .contract-comparison a, & .governance-card a, & .dialog-body a, & .skip { color: var(--eg-accent); }
-  & .assistant-heading { background: linear-gradient(115deg,#302f49,var(--eg-panel)); }
-  & .assistant-heading:hover, & .secondary:hover, & .graph-controls button:hover,
+  & .secondary:hover, & .graph-controls button:hover,
   & .investigate-actions button:hover, & .inspector-consumers button:hover, & tbody tr:hover {
     background: var(--eg-hover);
   }

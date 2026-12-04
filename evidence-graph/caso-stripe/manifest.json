@@ -53,7 +53,7 @@
     "demo/replay_consumer.py": "b826dac42e4c5e7c5b8d5d0898b9c34fbf101c3a8ffa6858f866da40049d11ca",
     "demo/result.json": "400f1d2920de1079ff2252e8b5a3a3777709a73e1a99168d13c0b66e8deb2eb9",
     "exploration.js": "8c428651296725dfc4c51272d0d84a8293d117da10654d30b1cd73d2926df708",
-    "index.html": "3175ad126eb67e9a58836d0d96a03ac6403aedf5e303e20f988f67a91fc7fa6b",
+    "index.html": "cb2cd5792e7e79dab0aa2f57afeb07ad7865efcf276f7fa6c61738b1e445ef90",
     "investigation.css": "4782831f34d3c460b540a2720da54c137889a461824d5bfa06a8183f73bb9df8",
     "investigation.js": "067f03ed32921ace8d0bc19b286b4c547e97b996b411239cdabaf5dfcfa59844",
     "lineage.css": "ab8f37216dc863ca048e8f864fe7731ec41d7c1c386644a93caad22e05072cc8",
@@ -66,8 +66,8 @@
     "review-data.js": "be4ed15f32cabbcb76cb9186ab5d4dd16897dec2c401f480422d36535e7b72dd"
   },
   "publication": {
-    "previous_commit": "b0f8700a9d7044c74a192491a64892a9bf2b1a91",
-    "previous_manifest_sha256": "9d317360825da0a72ad1169d95f0ff853d4f018560edfd7bf0ccf6c635aaa258",
+    "previous_commit": "2e6dfa405fa94c41957cb55b46443b14acd3f194",
+    "previous_manifest_sha256": "ae9bd43b1da32904c6f5efe1e17deac4c5b24dfcd6c10e9f53aa31bfeb8d13b7",
     "resource_cache_versions": {
       "styles.css": "816976e282be9827",
       "lineage.css": "ab8f37216dc863ca",
@@ -84,18 +84,18 @@
       "view_bootstrap.js": "e10487de5b5e0b73",
       "../brand/brand.css": "9a248d8292477841",
       "../brand/favicon.svg": "e4fd1542565591fd",
-      "../brand/assistant.css": "150488b5fa7af242",
+      "../brand/assistant.css": "32e5ee3dcda1b050",
       "../brand/assistant.js": "34ccfb432320a649",
       "review-data.js": "be4ed15f32cabbcb",
       "../brand/theme.js": "ae253b22efec64fd",
-      "../brand/theme.css": "83ddbac11dd23451"
+      "../brand/theme.css": "dc754ae400989772"
     },
     "scope": "Public Stripe contracts, local synthetic orders contracts and simulated consumers. Production impact is unknown.",
     "replay": "demo/replay_consumer.py",
     "visual_identity": {
       "name": "Fenda",
       "manifest": "../brand/manifest.json",
-      "sha256": "81d8463ae7bd9e52565eee0b1f75504c167c43d6566f14eec4edf3ee8a382a86",
+      "sha256": "10be7a731710010278b145e9c675b4f8d1e171dcc10322a6c2dd9979de5f3a72",
       "behavior_changed": true
     }
   }
