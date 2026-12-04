@@ -48,7 +48,7 @@
     const hidden=q?q.ids.length-s.ids.length:0;
     $('investigationNote').textContent=q?(q.mode==='process'?'Ativos associados aos processos do foco. Associação não comprova dependência.':`Vínculos do catálogo, não uma previsão de falha. ${q.maxDepth===1?'Somente relações diretas.':`Até ${q.maxDepth} níveis.`}${q.hasMore?' Há conexões além deste alcance.':''}`)+(hidden>0?` ${hidden} ativos ocultos pelos filtros.`:''):'Selecione um ativo para destacar suas conexões. A lista de conexões mostra o mesmo recorte; Lista da análise retorna aos consumidores da mudança.';
     $('depthControl').hidden=!q||q.mode==='process';
-    $('workspaceEnvironment').textContent=data.provenance?.consumer_demo?'Contratos públicos · Faturas fictícias':data.provenance?.kind==='public_contract_case'?'Caso público · contratos documentados':data.provenance?'Fonte em revisão':'Demonstração · dados fictícios';
+    $('workspaceEnvironment').textContent=data.provenance?.consumer_demo?'Contratos públicos':data.provenance?.kind==='public_contract_case'?'Caso público · contratos documentados':data.provenance?'Fonte em revisão':'Demonstração · dados fictícios';
     $('graphAsGraph').classList.toggle('selected',!list);$('graphAsGraph').setAttribute('aria-pressed',String(!list));
     $('graphToList').classList.toggle('selected',list);$('graphToList').setAttribute('aria-pressed',String(list));
     $('graphViewport').hidden=list;$('graphListPanel').hidden=!list;$('graphNavigation').hidden=list;
@@ -116,7 +116,7 @@
   // Share view state and evidence identifiers; local notes and checks never do.
   let navigationReady=false,restoring=false,navigationTimer=null;
   const entryView=document.querySelector('base[data-entry-view]')?.dataset.entryView;
-  const routeKeys=['view','change','open','focus','asset','scope','area','technical','mode','depth','expanded','rep','impact','owner','activity','search','sort','inventory','kind','inventoryArea','page','detail','detailKind','evidence','example','version'];
+  const routeKeys=['view','change','open','focus','asset','scope','area','technical','mode','depth','expanded','rep','impact','owner','activity','search','sort','inventory','kind','inventoryArea','page','detail','detailKind','evidence','example','version','sim'];
   function routeURL(){
     const url=new URL(location.href),s=EGGraph.snapshot();
     for(const key of routeKeys)url.searchParams.delete('eg_'+key);
@@ -129,7 +129,8 @@
       impact:impactFilter,owner:$('ownerFilter').value,activity:$('activityFilter').value,
       search:$('search').value,sort:ascending===null?'':ascending?'asc':'desc',
       inventory:$('inventorySearch').value,kind:$('kindFilter').value,inventoryArea:$('domainFilter').value,
-      page:inventoryPage?String(inventoryPage):'',example:window.EGConsumerDemo?.selection()||'',version:s.caseVersion||'',
+      page:inventoryPage?String(inventoryPage):'',
+      example:window.EGConsumerDemo?.sharedSelection()||'',version:s.caseVersion||'',sim:s.simulation?'1':'',
       detail:$('detailDialog').open?detailContext?.id||'':'',detailKind:$('detailDialog').open?detailContext?.kind||'':'',evidence:$('detailDialog').open?detailContext?.evidence||'':''};
     for(const [key,value] of Object.entries(values))if(value!=='')url.searchParams.set('eg_'+key,value);
     return url;
@@ -159,6 +160,7 @@
     return {view:choice('view',['lineage','analysis','inventory'],'lineage'),change,open,
       root,selected:exists(get('asset'))?get('asset'):root,
       caseVersion:choice('version',data.provenance?.consumer_demo?data.provenance.facts.sources.map(source=>source.version):[],''),
+      simulation:get('sim')==='1'&&Boolean(data.provenance?.consumer_demo),
       mode,depth:Number(choice('depth',['1','2','4'],'1')),
       scope:mode?'investigation':choice('scope',['context','impact','all'],!p.has('eg_view')&&data.provenance?.kind==='public_contract_case'?'all':p.has('eg_view')?'context':'impact'),domain:domain('area'),
       technical:get('technical')==='1'||(!p.has('eg_view')&&data.provenance?.kind==='public_contract_case'),expanded:[...new Set(get('expanded').split(',').filter(exists))],example:get('example'),
