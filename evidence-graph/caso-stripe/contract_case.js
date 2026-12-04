@@ -109,7 +109,7 @@
 
   function installContextualHelp(){
     document.body.insertAdjacentHTML('beforeend',`
-      <section id="caseHelp" popover="auto" role="dialog" aria-labelledby="caseHelpTitle" aria-describedby="caseHelpText caseHelpCheck">
+      <section id="caseHelp" popover="manual" role="dialog" aria-labelledby="caseHelpTitle" aria-describedby="caseHelpText caseHelpCheck">
         <div class="case-help-heading">
           <h3 id="caseHelpTitle"></h3>
           <button type="button" class="case-help-close" aria-label="Fechar ajuda">×</button>
@@ -168,9 +168,15 @@
         trigger=null;preview=false;
       }
     });
+    document.addEventListener('pointerdown',event=>{
+      if(!findButton(event)&&!popup.contains(event.target))dismiss();
+    });
     document.addEventListener('click',event=>{
       const button=findButton(event);
-      if(!button)return;
+      if(!button){
+        if(!popup.contains(event.target))dismiss();
+        return;
+      }
       stopTimer();
       if(button===trigger&&isOpen()){
         if(preview){

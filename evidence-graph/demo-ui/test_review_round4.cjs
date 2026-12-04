@@ -295,6 +295,14 @@ async function main(){
      assert(Math.hypot(horizontalGap,verticalGap)<=32,'O popover deve permanecer junto ao controle.');
      assert(panel.x>=0&&panel.y>=0&&panel.x+panel.width<=viewport.width+1&&panel.y+panel.height<=viewport.height+1);
      await closeCaseHelp(p,status);
+     if(width===1440){
+      await openCaseHelp(p,status);
+      await status.click();
+      await help.waitFor({state:'hidden'});
+      await openCaseHelp(p,status);
+      await review.getByRole('heading',{level:1}).click();
+      await help.waitFor({state:'hidden'});
+     }
 
      const map=p.locator('#lineageView');
      assert(await caseHelpButton(map,'map').isVisible());
