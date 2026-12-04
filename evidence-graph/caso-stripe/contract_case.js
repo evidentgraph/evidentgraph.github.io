@@ -127,7 +127,7 @@
     notice.innerHTML=`
       <div class="case-start">
         <h2 id="invoiceCaseTitle">Por que a fatura apareceu sem assinatura?</h2>
-        <p>A Stripe mudou o lugar onde informa qual assinatura gerou a fatura. No nosso teste, o código antigo ainda procurava no lugar anterior e respondeu “Sem assinatura”.</p>
+        <p>A Stripe mudou o lugar onde informa qual assinatura (plano recorrente) gerou a fatura. No nosso teste, o código antigo ainda procurava no lugar anterior e respondeu “Sem assinatura”.</p>
         <p>O grafo reúne contratos publicados pela Stripe e dois códigos que testamos com faturas fictícias.</p>
       </div>
       <button id="reviewPublicCase" class="primary">Ver resumo da revisão</button>`;
