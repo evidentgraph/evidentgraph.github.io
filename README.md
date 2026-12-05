@@ -115,6 +115,21 @@ Você pode copiar este pedido para uma primeira leitura crítica.
 
 > Analise o estado atual do EvidentGraph em https://github.com/evidentgraph/evidentgraph.github.io. Comece pelo README e pelo AGENTS.md. Explique o que o projeto entrega, o que é demonstrado ou testado e o que ainda é hipótese. Questione uma decisão ou prioridade que mereça revisão. Se encontrar uma melhoria relevante, cite a evidência, explique o custo ou risco principal e proponha um teste ou um próximo passo para decidir. Faça a análise sem editar o projeto.
 
+## Equipe e funções
+
+A equipe da Residência em TIC do SiDi tem dez integrantes. Estas são as funções principais confirmadas pelo grupo. Cada pessoa também pode colaborar em outras frentes.
+
+| Função principal | Integrantes |
+| --- | --- |
+| Dados e Grafo | Gabriel Farias e Fabricio |
+| Backend e Integrações | João Victor e Wesley |
+| Governança e IA | Sthefferson e Cristiano |
+| Interface e Experiência de Uso | Alexsandro e Viviane |
+| Testes e Documentação | Rafael |
+| Coordenação do projeto | Antonio |
+
+O acompanhamento da divisão de responsabilidades está na [issue #8](https://github.com/evidentgraph/evidentgraph.github.io/issues/8).
+
 ## Contribuir
 
 A `main` guarda a versão de referência. O site público e a API de IA são publicados na Vercel. Use [Issues](https://github.com/evidentgraph/evidentgraph.github.io/issues) para combinar o objetivo, o responsável e o critério de aceite de uma tarefa. Use o [modelo de proposta](https://github.com/evidentgraph/evidentgraph.github.io/issues/new?template=proposta.md) para discutir uma mudança de direção. Em um [pull request](https://github.com/evidentgraph/evidentgraph.github.io/pulls), vincule a Issue quando houver, explique a mudança e inclua as verificações com seus resultados e limites. Consulte as [instruções do projeto](AGENTS.md) e a [skill de validação](.agents/skills/validar-entrega-evidentgraph/SKILL.md) para preparar a entrega.
