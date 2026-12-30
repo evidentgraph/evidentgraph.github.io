@@ -141,3 +141,7 @@ A `main` guarda a versão de referência. O site público e a API de IA são pub
 | [`.agents/skills/`](.agents/skills/validar-entrega-evidentgraph/SKILL.md) | Procedimento de validação e entrega. |
 
 Credenciais, dados pessoais e materiais privados permanecem fora do Git público.
+
+## Licença
+
+Este projeto é licenciado sob a [Apache License 2.0](LICENSE) — Copyright 2026 Antonio Sergio Castro de Carvalho Junior.
